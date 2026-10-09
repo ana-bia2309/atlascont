@@ -139,7 +139,10 @@ export default function Estoque() {
         const est = estoqueMap[m.id];
         const total = Number(est?.quantidade_disponivel || 0);
         const emp = Number(empenhado[m.id] || 0);
-        const disp = Math.max(total - emp, 0);
+        // Não trava em 0: se o que está empenhado (lançado em O.S. com orçamento aprovado)
+        // passar do total físico, o saldo disponível fica negativo de propósito — isso
+        // avisa que há mais material comprometido do que existe fisicamente no estoque.
+        const disp = total - emp;
         return {
           id: est?.id,
           material_id: m.id,
@@ -176,14 +179,14 @@ export default function Estoque() {
 
   const stats = useMemo(() => ({
     total: items.length,
-    criticos: items.filter(i => i.quantidade_disponivel === 0).length,
+    criticos: items.filter(i => i.quantidade_disponivel <= 0).length,
     baixos: items.filter(i => i.quantidade_disponivel > 0 && i.quantidade_minima > 0 && i.quantidade_disponivel <= i.quantidade_minima).length,
     ok: items.filter(i => i.quantidade_disponivel > (i.quantidade_minima || 0)).length,
   }), [items]);
 
   const filtered = useMemo(() => {
     return items.filter(i => {
-      if (filterStatus === "zerado" && i.quantidade_disponivel !== 0) return false;
+      if (filterStatus === "zerado" && i.quantidade_disponivel > 0) return false;
       if (filterStatus === "baixo" && !(i.quantidade_disponivel > 0 && i.quantidade_minima > 0 && i.quantidade_disponivel <= i.quantidade_minima)) return false;
       if (filterStatus === "ok" && i.quantidade_disponivel <= (i.quantidade_minima || 0)) return false;
       if (filterSearch.trim()) {
@@ -195,6 +198,8 @@ export default function Estoque() {
   }, [items, filterStatus, filterSearch]);
 
   const getStatusBadge = (item: EstoqueItem) => {
+    if (item.quantidade_disponivel < 0)
+      return <Badge className="bg-red-50 text-red-700 border-red-200 border text-xs">🔴 Negativo ({fmtQtd(item.quantidade_disponivel)})</Badge>;
     if (item.quantidade_disponivel === 0)
       return <Badge className="bg-red-50 text-red-700 border-red-200 border text-xs">🔴 Zerado</Badge>;
     if (item.quantidade_minima > 0 && item.quantidade_disponivel <= item.quantidade_minima)
@@ -315,7 +320,7 @@ export default function Estoque() {
       "Qtd Empenhada": i.quantidade_empenhada,
       "Qtd Total": i.quantidade_total,
       "Qtd Mínima": i.quantidade_minima,
-      "Status": i.quantidade_disponivel === 0 ? "Zerado" : i.quantidade_disponivel <= i.quantidade_minima ? "Baixo" : "OK",
+      "Status": i.quantidade_disponivel < 0 ? "Negativo" : i.quantidade_disponivel === 0 ? "Zerado" : i.quantidade_disponivel <= i.quantidade_minima ? "Baixo" : "OK",
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
     ws["!cols"] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
@@ -426,7 +431,7 @@ export default function Estoque() {
                   <TableRow><TableCell colSpan={7}><EmptyState icon={Package} title="Nenhum material encontrado" className="py-6" /></TableCell></TableRow>
                 ) : filtered.map(item => (
                   <TableRow key={item.material_id} className={cn(
-                    item.quantidade_disponivel === 0 && "bg-red-50/30",
+                    item.quantidade_disponivel <= 0 && "bg-red-50/30",
                     item.quantidade_disponivel > 0 && item.quantidade_minima > 0 && item.quantidade_disponivel <= item.quantidade_minima && "bg-amber-50/30"
                   )}>
                     <TableCell>
@@ -435,7 +440,7 @@ export default function Estoque() {
                         <div className="font-mono text-sm font-semibold text-primary">{item.material.codigo}</div>
                       )}
                     </TableCell>
-                    <TableCell className="text-center font-semibold">
+                    <TableCell className={cn("text-center font-semibold", item.quantidade_disponivel < 0 && "text-red-600")}>
                       {fmtQtd(item.quantidade_disponivel)} {item.material.unidade || ""}
                     </TableCell>
                     <TableCell className="text-center text-amber-700">

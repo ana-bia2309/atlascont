@@ -1006,6 +1006,16 @@ export default function OrdensServico() {
 
     const profileId = await getCurrentProfileId();
 
+    // Ao mudar o status da O.S. para um status de conclusão, confere se há estoque
+    // suficiente para os materiais lançados antes de permitir salvar.
+    if (editing && isFinishedStatus(status) && !isFinishedStatus(editing.status)) {
+      const erroEstoque = await validarEstoqueParaConcluir(editing.id);
+      if (erroEstoque) {
+        toast({ title: "Não é possível concluir esta O.S.", description: erroEstoque, variant: "destructive" });
+        return;
+      }
+    }
+
     // Technicians can only update status
     if (isTecnico && editing) {
       const tecPayload: any = {
@@ -1333,8 +1343,28 @@ export default function OrdensServico() {
       setBulkStatusOpen(false);
       return;
     }
-    setBulkStatusSaving(true);
     const ids = Array.from(selectedIds);
+
+    if (isFinishedStatus(bulkStatusValue)) {
+      const comEstoqueInsuficiente: string[] = [];
+      for (const id of ids) {
+        const os = ordens.find((o) => o.id === id);
+        if (os && isFinishedStatus(os.status)) continue; // já concluída, não precisa reconferir
+        const erroEstoque = await validarEstoqueParaConcluir(id);
+        if (erroEstoque) comEstoqueInsuficiente.push(os?.codigo_os || id);
+      }
+      if (comEstoqueInsuficiente.length > 0) {
+        toast({
+          title: "Não é possível concluir em lote",
+          description: `Estoque insuficiente em: ${comEstoqueInsuficiente.join(", ")}. Regularize o estoque ou desmarque essas O.S.`,
+          variant: "destructive",
+        });
+        setBulkStatusOpen(false);
+        return;
+      }
+    }
+
+    setBulkStatusSaving(true);
     const { error } = await (supabase as any)
       .from("ordens_servico")
       .update({ status: bulkStatusValue })
@@ -1424,6 +1454,47 @@ export default function OrdensServico() {
     toast({ title: `O.S. ${os.codigo_os || ""} reaberta!` });
     fetchData();
   };
+  // Confere se cada material lançado nesta O.S. tem estoque físico suficiente, descontando
+  // o que já está empenhado (comprometido) por outras O.S. com orçamento aprovado. Retorna
+  // null se está tudo certo, ou uma mensagem descrevendo o primeiro material insuficiente.
+  const fmtEstoqueNum = (n: number) => {
+    const r = Math.round((n + Number.EPSILON) * 100) / 100;
+    return r % 1 === 0 ? String(r) : r.toFixed(2);
+  };
+
+  const validarEstoqueParaConcluir = async (osId: string): Promise<string | null> => {
+    const { data: materiaisOs } = await (supabase as any)
+      .from("materiais_os")
+      .select("nome_material, quantidade, material_id, materiais(categoria)")
+      .eq("os_id", osId);
+
+    if (!materiaisOs || materiaisOs.length === 0) return null;
+
+    for (const m of materiaisOs) {
+      if (!m.material_id || m.materiais?.categoria === "Serviço") continue;
+
+      const [{ data: est }, { data: empenhadoOutrasOs }] = await Promise.all([
+        (supabase as any).from("estoque").select("quantidade_disponivel").eq("material_id", m.material_id).eq("company_id", companyId).maybeSingle(),
+        (supabase as any).from("materiais_os")
+          .select("quantidade, ordens_servico!inner(company_id, orcamento_status)")
+          .eq("material_id", m.material_id)
+          .neq("os_id", osId)
+          .eq("ordens_servico.company_id", companyId)
+          .eq("ordens_servico.orcamento_status", "aprovado"),
+      ]);
+
+      const totalFisico = Number(est?.quantidade_disponivel || 0);
+      const empenhadoOutros = (empenhadoOutrasOs || []).reduce((acc: number, r: any) => acc + Number(r.quantidade || 0), 0);
+      const disponivelParaEstaOs = totalFisico - empenhadoOutros;
+      const necessario = Number(m.quantidade || 0);
+
+      if (necessario > disponivelParaEstaOs) {
+        return `O material '${m.nome_material}' está com estoque insuficiente (disponível: ${fmtEstoqueNum(disponivelParaEstaOs)}, necessário: ${fmtEstoqueNum(necessario)}). Regularize o estoque antes de prosseguir.`;
+      }
+    }
+    return null;
+  };
+
   const handleFinalize = async (os: OrdemServico) => {
     if (!can("painel_os.editar")) {
       toast({ title: "Sem permissão para finalizar O.S.", variant: "destructive" });
@@ -1431,32 +1502,14 @@ export default function OrdensServico() {
     }
 
     // Valida estoque dos materiais (serviços não entram nessa checagem — não têm estoque físico)
-    const { data: materiaisOs } = await (supabase as any)
-      .from("materiais_os")
-      .select("nome_material, materiais(id, categoria)")
-      .eq("os_id", os.id);
-
-    if (materiaisOs && materiaisOs.length > 0) {
-      const semEstoque: string[] = [];
-      for (const m of materiaisOs) {
-        if (!m.materiais?.id || m.materiais?.categoria === "Serviço") continue;
-        const { data: est } = await (supabase as any)
-          .from("estoque")
-          .select("quantidade_disponivel")
-          .eq("material_id", m.materiais.id)
-          .maybeSingle();
-        if (est && Number(est.quantidade_disponivel) === 0) {
-          semEstoque.push(m.nome_material);
-        }
-      }
-      if (semEstoque.length > 0) {
-        toast({
-          title: "Não é possível concluir esta O.S.",
-          description: `O material '${semEstoque[0]}' está com estoque zerado. Regularize o estoque antes de prosseguir.`,
-          variant: "destructive",
-        });
-        return;
-      }
+    const erroEstoque = await validarEstoqueParaConcluir(os.id);
+    if (erroEstoque) {
+      toast({
+        title: "Não é possível concluir esta O.S.",
+        description: erroEstoque,
+        variant: "destructive",
+      });
+      return;
     }
 
     // Bloqueia se houver orçamento pendente, reprovado ou não enviado
