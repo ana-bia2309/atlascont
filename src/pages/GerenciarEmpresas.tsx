@@ -7,6 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { COMPANY_MODULES, ALL_MODULE_KEYS } from "@/lib/company-modules";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -34,6 +37,16 @@ interface Company {
   owner_id: string | null;
   logo_url: string | null;
   user_count?: number;
+  modulos_habilitados: string[] | null;
+  plano_id: string | null;
+}
+
+interface Plano {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  modulos: string[];
+  valor_mensal: number | null;
 }
 
 const formatCnpj = (v: string) => {
@@ -73,14 +86,34 @@ export default function GerenciarEmpresas() {
   const [formLogoPreview, setFormLogoPreview] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
+  const [planos, setPlanos] = useState<Plano[]>([]);
+  const [formPlanoId, setFormPlanoId] = useState("");
+  const [formModulos, setFormModulos] = useState<string[]>(ALL_MODULE_KEYS);
+
+  // Gerenciar pacotes
+  const [planosOpen, setPlanosOpen] = useState(false);
+  const [planoEditing, setPlanoEditing] = useState<Plano | null>(null);
+  const [planoFormOpen, setPlanoFormOpen] = useState(false);
+  const [planoNome, setPlanoNome] = useState("");
+  const [planoDescricao, setPlanoDescricao] = useState("");
+  const [planoValor, setPlanoValor] = useState("");
+  const [planoModulos, setPlanoModulos] = useState<string[]>([]);
+  const [planoDeleting, setPlanoDeleting] = useState<Plano | null>(null);
+
   const isSuperAdmin = session?.user?.email === SUPER_ADMIN_EMAIL;
+
+  const fetchPlanos = useCallback(async () => {
+    const { data } = await (supabase as any)
+      .from("planos_modulos").select("id, nome, descricao, modulos, valor_mensal").order("nome");
+    setPlanos((data || []) as Plano[]);
+  }, []);
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true);
     try {
       const { data: companiesData, error } = await (supabase as any)
         .from("companies")
-        .select("id, name, cnpj, endereco, telefone, is_active, created_at, owner_id, logo_url")
+        .select("id, name, cnpj, endereco, telefone, is_active, created_at, owner_id, logo_url, modulos_habilitados, plano_id")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -106,14 +139,15 @@ export default function GerenciarEmpresas() {
   }, []);
 
   useEffect(() => {
-    if (isSuperAdmin) fetchCompanies();
+    if (isSuperAdmin) { fetchCompanies(); fetchPlanos(); }
     else setLoading(false);
-  }, [isSuperAdmin, fetchCompanies]);
+  }, [isSuperAdmin, fetchCompanies, fetchPlanos]);
 
   const resetForm = () => {
     setFormName(""); setFormCnpj(""); setFormEndereco("");
     setFormTelefone(""); setFormAdminEmail(""); setFormAdminNome("");
     setFormLogoFile(null); setFormLogoPreview(null);
+    setFormPlanoId(""); setFormModulos(ALL_MODULE_KEYS);
     setEditing(null);
   };
 
@@ -134,6 +168,8 @@ export default function GerenciarEmpresas() {
     setFormAdminNome("");
     setFormLogoFile(null);
     setFormLogoPreview(company.logo_url || null);
+    setFormPlanoId(company.plano_id || "");
+    setFormModulos(company.modulos_habilitados ?? ALL_MODULE_KEYS);
     setDialogOpen(true);
   };
 
@@ -179,9 +215,60 @@ export default function GerenciarEmpresas() {
     fetchCompanies();
   };
 
+  const toggleModulo = (key: string, checked: boolean) => {
+    setFormModulos((prev) => checked ? Array.from(new Set([...prev, key])) : prev.filter((k) => k !== key));
+    setFormPlanoId(""); // mexeu à mão = personalizado
+  };
+
+  const handleSelectPlano = (id: string) => {
+    if (id === "__custom__") { setFormPlanoId(""); return; }
+    const plano = planos.find((p) => p.id === id);
+    if (!plano) return;
+    setFormPlanoId(id);
+    setFormModulos(plano.modulos);
+  };
+
+  const openPlanoForm = (plano: Plano | null) => {
+    setPlanoEditing(plano);
+    setPlanoNome(plano?.nome || "");
+    setPlanoDescricao(plano?.descricao || "");
+    setPlanoValor(plano?.valor_mensal != null ? String(plano.valor_mensal) : "");
+    setPlanoModulos(plano?.modulos || []);
+    setPlanoFormOpen(true);
+  };
+
+  const handleSavePlano = async () => {
+    if (!planoNome.trim()) { toast({ title: "Nome do pacote é obrigatório", variant: "destructive" }); return; }
+    if (planoModulos.length === 0) { toast({ title: "Selecione ao menos um módulo", variant: "destructive" }); return; }
+    const valor = planoValor.trim() ? Number(planoValor.replace(",", ".")) : null;
+    if (valor !== null && Number.isNaN(valor)) { toast({ title: "Valor inválido", variant: "destructive" }); return; }
+    const payload = { nome: planoNome.trim(), descricao: planoDescricao.trim() || null, modulos: planoModulos, valor_mensal: valor };
+    const { error } = planoEditing
+      ? await (supabase as any).from("planos_modulos").update(payload).eq("id", planoEditing.id)
+      : await (supabase as any).from("planos_modulos").insert(payload);
+    if (error) { toast({ title: "Erro ao salvar pacote", description: error.message, variant: "destructive" }); return; }
+    toast({ title: planoEditing ? "Pacote atualizado" : "Pacote criado", description: planoEditing ? "Empresas que já usam este pacote não mudam automaticamente — edite a empresa para aplicar." : undefined });
+    setPlanoFormOpen(false);
+    fetchPlanos();
+  };
+
+  const handleDeletePlano = async () => {
+    if (!planoDeleting) return;
+    const { error } = await (supabase as any).from("planos_modulos").delete().eq("id", planoDeleting.id);
+    if (error) toast({ title: "Erro ao excluir pacote", description: error.message, variant: "destructive" });
+    else { toast({ title: "Pacote excluído" }); fetchPlanos(); fetchCompanies(); }
+    setPlanoDeleting(null);
+  };
+
+  const fmtValor = (v: number | null) => v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
   const handleSave = async () => {
     if (!formName.trim()) {
       toast({ title: "Nome da empresa é obrigatório", variant: "destructive" });
+      return;
+    }
+    if (formModulos.length === 0) {
+      toast({ title: "Selecione ao menos um módulo para a empresa", variant: "destructive" });
       return;
     }
     if (!editing && !formAdminEmail.trim()) {
@@ -209,6 +296,8 @@ export default function GerenciarEmpresas() {
             endereco: formEndereco.trim() || null,
             telefone: formTelefone.replace(/\D/g, "") || null,
             logo_url: logoUrl,
+            modulos_habilitados: formModulos,
+            plano_id: formPlanoId || null,
           })
           .eq("id", editing.id);
 
@@ -223,6 +312,8 @@ export default function GerenciarEmpresas() {
             endereco: formEndereco.trim() || null,
             telefone: formTelefone.replace(/\D/g, "") || null,
             is_active: true,
+            modulos_habilitados: formModulos,
+            plano_id: formPlanoId || null,
           })
           .select("id")
           .single();
@@ -327,6 +418,9 @@ export default function GerenciarEmpresas() {
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" onClick={fetchCompanies} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+          <Button variant="outline" onClick={() => setPlanosOpen(true)}>
+            Pacotes
           </Button>
           <Button onClick={openCreate}>
             <Plus className="mr-2 h-4 w-4" /> Nova Empresa
@@ -481,6 +575,17 @@ export default function GerenciarEmpresas() {
                     {viewing.is_active ? "Ativa" : "Inativa"}
                   </Badge>
                 </div>
+                <div className="col-span-2">
+                  <span className="text-muted-foreground">Módulos liberados:</span>{" "}
+                  <span className="font-medium">
+                    {viewing.modulos_habilitados == null
+                      ? "Todos"
+                      : COMPANY_MODULES.filter((m) => viewing.modulos_habilitados!.includes(m.key)).map((m) => m.label).join(", ") || "Nenhum"}
+                  </span>
+                  {viewing.plano_id && planos.find((p) => p.id === viewing.plano_id) && (
+                    <span className="text-muted-foreground"> (pacote {planos.find((p) => p.id === viewing.plano_id)!.nome})</span>
+                  )}
+                </div>
                 <div>
                   <span className="text-muted-foreground">Criada em:</span>{" "}
                   <span className="font-medium">{fmtDate(viewing.created_at)}</span>
@@ -576,6 +681,33 @@ export default function GerenciarEmpresas() {
               )}
             </div>
 
+            <div className="border-t pt-4">
+              <p className="text-sm font-medium mb-1">Pacote e módulos liberados</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                O que não for marcado fica oculto e bloqueado para esta empresa (o Dashboard é sempre liberado).
+              </p>
+              <Select value={formPlanoId || "__custom__"} onValueChange={handleSelectPlano}>
+                <SelectTrigger><SelectValue placeholder="Escolha um pacote" /></SelectTrigger>
+                <SelectContent>
+                  {planos.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.nome}{p.valor_mensal != null ? ` — ${fmtValor(p.valor_mensal)}/mês` : ""}</SelectItem>
+                  ))}
+                  <SelectItem value="__custom__">Personalizado</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="mt-3 space-y-2">
+                {COMPANY_MODULES.map((m) => (
+                  <label key={m.key} className="flex items-start gap-2 rounded-md border p-2.5 cursor-pointer hover:bg-muted/30">
+                    <Checkbox checked={formModulos.includes(m.key)} onCheckedChange={(c) => toggleModulo(m.key, c === true)} className="mt-0.5" />
+                    <span>
+                      <span className="text-sm font-medium block">{m.label}</span>
+                      <span className="text-xs text-muted-foreground">{m.description}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
             {!editing && (
               <div className="border-t pt-4">
                 <p className="text-sm font-medium mb-3">Administrador Inicial</p>
@@ -603,6 +735,93 @@ export default function GerenciarEmpresas() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog Pacotes */}
+      <Dialog open={planosOpen} onOpenChange={setPlanosOpen}>
+        <DialogContent className="sm:max-w-[560px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Pacotes</DialogTitle>
+            <DialogDescription>Combinações de módulos e o valor de cada uma, para escolher ao criar uma empresa.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            {planos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum pacote cadastrado.</p>}
+            {planos.map((p) => (
+              <div key={p.id} className="flex items-center gap-3 rounded-lg border p-3">
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm">{p.nome} <span className="text-muted-foreground font-normal">· {fmtValor(p.valor_mensal)}/mês</span></p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {COMPANY_MODULES.filter((m) => p.modulos.includes(m.key)).map((m) => m.label).join(", ")}
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => openPlanoForm(p)}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setPlanoDeleting(p)}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlanosOpen(false)}>Fechar</Button>
+            <Button onClick={() => openPlanoForm(null)}><Plus className="mr-2 h-4 w-4" /> Novo pacote</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={planoFormOpen} onOpenChange={setPlanoFormOpen}>
+        <DialogContent className="sm:max-w-[480px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{planoEditing ? "Editar pacote" : "Novo pacote"}</DialogTitle>
+            <DialogDescription className="sr-only">Formulário de pacote.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <label className="text-sm font-medium mb-1 block">Nome *</label>
+              <Input value={planoNome} onChange={(e) => setPlanoNome(e.target.value)} placeholder="Ex: Essencial" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Descrição</label>
+              <Input value={planoDescricao} onChange={(e) => setPlanoDescricao(e.target.value)} placeholder="Opcional" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1 block">Valor mensal (R$)</label>
+              <Input value={planoValor} onChange={(e) => setPlanoValor(e.target.value)} placeholder="0,00" inputMode="decimal" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium block">Módulos incluídos *</label>
+              {COMPANY_MODULES.map((m) => (
+                <label key={m.key} className="flex items-start gap-2 rounded-md border p-2.5 cursor-pointer hover:bg-muted/30">
+                  <Checkbox
+                    checked={planoModulos.includes(m.key)}
+                    onCheckedChange={(c) => setPlanoModulos((prev) => c === true ? Array.from(new Set([...prev, m.key])) : prev.filter((k) => k !== m.key))}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="text-sm font-medium block">{m.label}</span>
+                    <span className="text-xs text-muted-foreground">{m.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlanoFormOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSavePlano}>Salvar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!planoDeleting} onOpenChange={(open) => !open && setPlanoDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir pacote "{planoDeleting?.nome}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              As empresas que usam este pacote continuam com os módulos que já têm; só deixam de estar associadas a ele.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeletePlano} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

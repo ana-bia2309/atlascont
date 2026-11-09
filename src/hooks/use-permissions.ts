@@ -1,8 +1,10 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/use-user-role";
 import { ALL_MENU_KEYS, getParentMenuKey, ROUTE_TO_MENU_KEY } from "@/lib/menu-permissions";
+import { useCompanyModules } from "@/hooks/use-company-modules";
+import { moduleBlockingMenu, moduleBlockingPermission } from "@/lib/company-modules";
 
 /**
  * Granular permission keys: screen.action
@@ -266,9 +268,21 @@ interface UsePermissions {
 export function usePermissions(): UsePermissions {
   const { session } = useAuth();
   const { isAdmin, loading: roleLoading } = useUserRole();
-  const [permissions, setPermissions] = useState<Set<string>>(new Set());
-  const [menuPermissions, setMenuPermissions] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const { modules: companyModules, loading: modulesLoading } = useCompanyModules();
+  const [rawPermissions, setPermissions] = useState<Set<string>>(new Set());
+  const [rawMenuPermissions, setMenuPermissions] = useState<Set<string>>(new Set());
+  const [rawLoading, setLoading] = useState(true);
+  const loading = rawLoading || modulesLoading;
+
+  // Remove o que a empresa não contratou (pacote), valendo até para administradores da empresa
+  const permissions = useMemo(
+    () => new Set([...rawPermissions].filter((k) => !moduleBlockingPermission(companyModules, k))),
+    [rawPermissions, companyModules]
+  );
+  const menuPermissions = useMemo(
+    () => new Set([...rawMenuPermissions].filter((k) => !moduleBlockingMenu(companyModules, k))),
+    [rawMenuPermissions, companyModules]
+  );
   const fetchIdRef = useRef(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -437,11 +451,14 @@ const finalMenuSet = new Set([
   }, [isAdmin, roleLoading, session?.user?.id, refreshKey]);
 
  const can = (key: string) => {
+  if (moduleBlockingPermission(companyModules, key)) return false;
   if (isAdmin) return true;
 
   return permissions.has(key);
 };
   const canMenu = (menuKey: string) => {
+
+  if (moduleBlockingMenu(companyModules, menuKey)) return false;
 
   if (isAdmin) return true;
 
