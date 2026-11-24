@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useImperativeHandle, forwardRef, useR
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useCompany } from "@/hooks/use-company";
+import { useCompanyModules } from "@/hooks/use-company-modules";
+import { isModuleEnabled } from "@/lib/company-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Pencil, Trash2, Save, X, Send, ShoppingCart, Package, Wrench, Shield, Hammer, ClipboardCopy } from "@/lib/icons";
@@ -248,6 +250,7 @@ function MaterialForm({
   const [busca, setBusca] = useState("");
   const [showList, setShowList] = useState(false);
   const [estoqueInfo, setEstoqueInfo] = useState<{ disponivel: number; unidade: string } | null>(null);
+  const { modules: companyModules } = useCompanyModules();
   const [materialId, setMaterialId] = useState<string | null>(null);
   const qtdNum = parseFloat(draft.quantidade) || 0;
   const qtdInsuficiente = estoqueInfo !== null && estoqueInfo.disponivel > 0 && qtdNum > estoqueInfo.disponivel;
@@ -296,8 +299,9 @@ function MaterialForm({
     setMaterialId(m.id);
     onMaterialSelect?.(m.id);
 
-    // Serviços não têm controle de estoque físico — pula a checagem
-    if (m.categoria === "Serviço") {
+    // Serviços não têm controle de estoque físico — pula a checagem.
+    // Empresas sem o módulo Almoxarifado também não controlam estoque.
+    if (m.categoria === "Serviço" || !isModuleEnabled(companyModules, "almoxarifado")) {
       setEstoqueInfo(null);
       return;
     }

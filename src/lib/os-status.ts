@@ -30,6 +30,11 @@ export function isFinishedStatus(status: string | null | undefined): boolean {
   return FINISHED_STATUSES.includes((status || "").toLowerCase().trim());
 }
 
+/** Só "Concluída" (não inclui Cancelada): é o status que consome o material do estoque */
+export function isConcludedStatus(status: string | null | undefined): boolean {
+  return ["concluída", "concluida"].includes((status || "").toLowerCase().trim());
+}
+
 export function isPausedStatus(status: string | null | undefined): boolean {
   return PAUSED_STATUSES.includes((status || "").toLowerCase().trim());
 }

@@ -28,6 +28,13 @@ begin
   from ordens_servico where id = p_os_id;
   if not found then return; end if;
 
+  -- Empresa que não contratou o Almoxarifado não controla estoque
+  if exists (select 1 from companies c where c.id = v_os.company_id
+             and c.modulos_habilitados is not null
+             and not ('almoxarifado' = any(c.modulos_habilitados))) then
+    return;
+  end if;
+
   v_concluida := lower(trim(coalesce(v_os.status, ''))) in ('concluída', 'concluida');
 
   for r in

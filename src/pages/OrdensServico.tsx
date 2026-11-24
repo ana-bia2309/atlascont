@@ -58,7 +58,9 @@ import SignatureCanvas from "react-signature-canvas";
 import { cn } from "@/lib/utils";
 import { logActivity, computeDiff } from "@/lib/activity-log";
 import { computeSlaStatus, formatSlaDeadline, computePrazoStatus } from "@/lib/sla-utils";
-import { STATUS_OPTIONS, getStatusColor, isFinishedStatus } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusColor, isFinishedStatus, isConcludedStatus } from "@/lib/os-status";
+import { useCompanyModules } from "@/hooks/use-company-modules";
+import { isModuleEnabled } from "@/lib/company-modules";
 import AtivoQuickModal from "@/components/os/AtivoQuickModal";
 import AtivoDisponibilidadeSection, { AtivoDisponibilidadeHandle } from "@/components/os/AtivoDisponibilidadeSection";
 
@@ -171,6 +173,7 @@ function AtivoStatusBadge({ ativoId, nome }: { ativoId: string; nome: string }) 
 }
 export default function OrdensServico() {
   const { companyId } = useCompany();
+  const { modules: companyModules } = useCompanyModules();
   const { can } = usePermissions();
   const { role } = useUserRole();
   const { session } = useAuth();
@@ -919,6 +922,16 @@ export default function OrdensServico() {
     const statusAnterior = arquivarConfirmOS.status;
     const statusMudou = statusAoArquivar && statusAoArquivar !== statusAnterior;
 
+    // Arquivar como "Concluída" também consome o material: confere o estoque antes
+    if (statusMudou && isConcludedStatus(statusAoArquivar) && !isConcludedStatus(statusAnterior)) {
+      const erroEstoque = await validarEstoqueParaConcluir(arquivarConfirmOS.id);
+      if (erroEstoque) {
+        toast({ title: "Não é possível arquivar como concluída", description: erroEstoque, variant: "destructive" });
+        setArquivarConfirmOS(null);
+        return;
+      }
+    }
+
     const payload: any = { arquivada: true, arquivada_em: new Date().toISOString(), arquivada_por: profileId };
     if (statusMudou) payload.status = statusAoArquivar;
 
@@ -1008,7 +1021,7 @@ export default function OrdensServico() {
 
     // Ao mudar o status da O.S. para um status de conclusão, confere se há estoque
     // suficiente para os materiais lançados antes de permitir salvar.
-    if (editing && isFinishedStatus(status) && !isFinishedStatus(editing.status)) {
+    if (editing && isConcludedStatus(status) && !isConcludedStatus(editing.status)) {
       const erroEstoque = await validarEstoqueParaConcluir(editing.id);
       if (erroEstoque) {
         toast({ title: "Não é possível concluir esta O.S.", description: erroEstoque, variant: "destructive" });
@@ -1345,11 +1358,11 @@ export default function OrdensServico() {
     }
     const ids = Array.from(selectedIds);
 
-    if (isFinishedStatus(bulkStatusValue)) {
+    if (isConcludedStatus(bulkStatusValue)) {
       const comEstoqueInsuficiente: string[] = [];
       for (const id of ids) {
         const os = ordens.find((o) => o.id === id);
-        if (os && isFinishedStatus(os.status)) continue; // já concluída, não precisa reconferir
+        if (os && isConcludedStatus(os.status)) continue; // já concluída, não precisa reconferir
         const erroEstoque = await validarEstoqueParaConcluir(id);
         if (erroEstoque) comEstoqueInsuficiente.push(os?.codigo_os || id);
       }
@@ -1463,6 +1476,8 @@ export default function OrdensServico() {
   };
 
   const validarEstoqueParaConcluir = async (osId: string): Promise<string | null> => {
+    // Empresa sem o módulo Almoxarifado não controla estoque: nada a conferir
+    if (!isModuleEnabled(companyModules, "almoxarifado")) return null;
     const { data: materiaisOs } = await (supabase as any)
       .from("materiais_os")
       .select("nome_material, quantidade, material_id, materiais(categoria)")
