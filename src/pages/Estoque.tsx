@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { isFinishedStatus } from "@/lib/os-status";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -12,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Plus, RefreshCw, Search, Package, TrendingDown, TrendingUp, History, X, Download, Check, ChevronDown } from "@/lib/icons";
+import { Plus, RefreshCw, Search, Package, TrendingDown, TrendingUp, History, X, Download, Check, ChevronDown, ClipboardCheck } from "@/lib/icons";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -98,6 +99,13 @@ export default function Estoque() {
   const [materiais, setMateriais] = useState<Material[]>([]);
   const [configOpen, setConfigOpen] = useState(false);
   const [configItem, setConfigItem] = useState<EstoqueItem | null>(null);
+
+  // Ajuste de inventário (contagem física)
+  const [ajusteOpen, setAjusteOpen] = useState(false);
+  const [ajusteContagens, setAjusteContagens] = useState<Record<string, string>>({});
+  const [ajusteBusca, setAjusteBusca] = useState("");
+  const [ajusteObs, setAjusteObs] = useState("");
+  const [ajusteSaving, setAjusteSaving] = useState(false);
   const [configMin, setConfigMin] = useState("");
   const [configMax, setConfigMax] = useState("");
 
@@ -120,14 +128,18 @@ export default function Estoque() {
         (supabase as any).from("materiais").select("id, codigo, descricao, unidade, valor_unitario, tipo_sistema, categoria").eq("company_id", companyId).eq("status", "ativo").order("codigo", { ascending: true }),
         (supabase as any).from("estoque").select("*").eq("company_id", companyId),
         (supabase as any).from("estoque_movimentacoes").select("*, materiais(descricao)").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
-        (supabase as any).from("materiais_os").select("nome_material, quantidade, material_id, ordens_servico!inner(company_id, orcamento_status)").eq("ordens_servico.company_id", companyId).eq("ordens_servico.orcamento_status", "aprovado"),
+        (supabase as any).from("materiais_os").select("nome_material, quantidade, material_id, ordens_servico!inner(company_id, orcamento_status, status)").eq("ordens_servico.company_id", companyId).eq("ordens_servico.orcamento_status", "aprovado"),
       ]);
 
       // Serviços não têm controle de estoque físico — exclui da lista de Entrada/Saída
       setMateriais((matsRes.data || []).filter((m: any) => m.categoria !== "Serviço"));
 
       const empenhado: Record<string, number> = {};
+      // Empenhado = material lançado em O.S. aprovadas que ainda estão em aberto.
+      // O.S. concluídas já tiveram a baixa (saída) registrada no estoque, e as
+      // canceladas não vão consumir o material — nenhuma das duas reserva mais nada.
       (osMatRes.data || []).forEach((m: any) => {
+        if (isFinishedStatus(m.ordens_servico?.status)) return;
         const id = m.material_id;
         if (id) empenhado[id] = (empenhado[id] || 0) + Number(m.quantidade);
       });
@@ -288,6 +300,50 @@ export default function Estoque() {
       setSaidaSaving(false);
     }
   };
+  const abrirAjuste = () => {
+    setAjusteContagens({});
+    setAjusteBusca("");
+    setAjusteObs("");
+    setAjusteOpen(true);
+  };
+
+  const ajustesPendentes = items
+    .filter(i => (ajusteContagens[i.material_id] ?? "").trim() !== "")
+    .map(i => ({ item: i, contagem: Number(ajusteContagens[i.material_id].replace(",", ".")) }))
+    .filter(a => !Number.isNaN(a.contagem) && a.contagem >= 0 && a.contagem !== a.item.quantidade_total);
+
+  const handleAjuste = async () => {
+    if (ajustesPendentes.length === 0) {
+      toast({ title: "Nenhuma diferença para ajustar", description: "Preencha a contagem dos materiais que estão diferentes do sistema." });
+      return;
+    }
+    setAjusteSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const hoje = format(new Date(), "yyyy-MM-dd");
+      for (const { item, contagem } of ajustesPendentes) {
+        const diferenca = contagem - item.quantidade_total;
+        const { error: movError } = await (supabase as any).from("estoque_movimentacoes").insert({
+          material_id: item.material_id, company_id: companyId, tipo: "ajuste",
+          quantidade: diferenca, data_movimentacao: hoje, created_by: user?.id,
+          observacoes: `Contagem física: ${fmtQtd(contagem)} (sistema tinha ${fmtQtd(item.quantidade_total)})${ajusteObs.trim() ? " | " + ajusteObs.trim() : ""}`,
+        });
+        if (movError) throw movError;
+        const { error: estError } = item.id
+          ? await (supabase as any).from("estoque").update({ quantidade_disponivel: contagem, updated_at: new Date().toISOString() }).eq("id", item.id)
+          : await (supabase as any).from("estoque").insert({ material_id: item.material_id, company_id: companyId, quantidade_disponivel: contagem });
+        if (estError) throw estError;
+      }
+      toast({ title: `${ajustesPendentes.length} material(is) ajustado(s) pela contagem física` });
+      setAjusteOpen(false);
+      fetchData();
+    } catch (e: any) {
+      toast({ title: "Erro ao salvar ajuste", description: e.message, variant: "destructive" });
+    } finally {
+      setAjusteSaving(false);
+    }
+  };
+
   const handleConfig = async () => {
     if (!configItem) return;
     try {
@@ -346,6 +402,9 @@ export default function Estoque() {
             <Download className="h-4 w-4 mr-2" /> Excel
           </Button>
           <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+          <Button variant="outline" onClick={abrirAjuste} disabled={items.length === 0}>
+            <ClipboardCheck className="h-4 w-4 mr-2" /> Ajuste de inventário
+          </Button>
           <Button variant="destructive" onClick={() => { resetSaida(); setSaidaOpen(true); }}>
             <TrendingDown className="h-4 w-4 mr-2" /> Registrar Saída
           </Button>
@@ -517,7 +576,7 @@ export default function Estoque() {
                       {m.tipo === "entrada" ? "⬆ Entrada" : m.tipo === "saida" ? "⬇ Saída" : "↕ Ajuste"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-center font-semibold">{m.quantidade}</TableCell>
+                  <TableCell className="text-center font-semibold">{m.tipo === "ajuste" && Number(m.quantidade) > 0 ? "+" : ""}{m.quantidade}</TableCell>
                   <TableCell className="text-sm">{m.fornecedor || "—"}</TableCell>
                   <TableCell className="text-sm font-mono">{m.numero_nf || "—"}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{m.observacoes || "—"}</TableCell>
@@ -831,6 +890,72 @@ export default function Estoque() {
               variant="destructive"
             >
               {saidaSaving ? "Registrando..." : `Registrar ${saidaItens.filter(i => i.material_id && Number(i.quantidade) > 0).length} saída(s)`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Ajuste de inventário */}
+      <Dialog open={ajusteOpen} onOpenChange={o => { if (!o) setAjusteOpen(false); }}>
+        <DialogContent className="sm:max-w-[720px] max-h-[88vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Ajuste de inventário</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Informe a quantidade contada fisicamente só nos materiais que estiverem diferentes do sistema.
+            O total passa a ser o valor contado, e a diferença fica registrada no histórico como "Ajuste".
+          </p>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input className="pl-8" placeholder="Buscar material..." value={ajusteBusca} onChange={e => setAjusteBusca(e.target.value)} />
+          </div>
+          <div className="flex-1 overflow-y-auto border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Material</TableHead>
+                  <TableHead className="text-center w-32">No sistema</TableHead>
+                  <TableHead className="text-center w-36">Contagem física</TableHead>
+                  <TableHead className="text-center w-28">Diferença</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items
+                  .filter(i => !ajusteBusca.trim() || `${i.material.codigo} ${i.material.descricao}`.toLowerCase().includes(ajusteBusca.trim().toLowerCase()))
+                  .map(i => {
+                    const raw = ajusteContagens[i.material_id] ?? "";
+                    const contagem = raw.trim() === "" ? null : Number(raw.replace(",", "."));
+                    const diff = contagem === null || Number.isNaN(contagem) ? null : contagem - i.quantidade_total;
+                    return (
+                      <TableRow key={i.material_id}>
+                        <TableCell>
+                          <p className="text-sm font-medium">{i.material.descricao}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{i.material.codigo}</p>
+                        </TableCell>
+                        <TableCell className="text-center text-sm">{fmtQtd(i.quantidade_total)} {i.material.unidade || ""}</TableCell>
+                        <TableCell>
+                          <Input
+                            className="h-8 text-center" inputMode="decimal" placeholder="—" value={raw}
+                            onChange={e => setAjusteContagens(prev => ({ ...prev, [i.material_id]: e.target.value }))}
+                          />
+                        </TableCell>
+                        <TableCell className={cn("text-center text-sm font-semibold", diff !== null && diff < 0 && "text-red-600", diff !== null && diff > 0 && "text-emerald-600")}>
+                          {diff === null || diff === 0 ? "—" : `${diff > 0 ? "+" : ""}${fmtQtd(diff)}`}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+              </TableBody>
+            </Table>
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-1 block">Observação (opcional)</label>
+            <Input value={ajusteObs} onChange={e => setAjusteObs(e.target.value)} placeholder="Ex.: Inventário de janeiro" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAjusteOpen(false)}>Cancelar</Button>
+            <Button onClick={handleAjuste} disabled={ajusteSaving || ajustesPendentes.length === 0}>
+              {ajusteSaving ? "Salvando..." : `Ajustar ${ajustesPendentes.length} material(is)`}
             </Button>
           </DialogFooter>
         </DialogContent>

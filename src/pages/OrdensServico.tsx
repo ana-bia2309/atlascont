@@ -1476,7 +1476,7 @@ export default function OrdensServico() {
       const [{ data: est }, { data: empenhadoOutrasOs }] = await Promise.all([
         (supabase as any).from("estoque").select("quantidade_disponivel").eq("material_id", m.material_id).eq("company_id", companyId).maybeSingle(),
         (supabase as any).from("materiais_os")
-          .select("quantidade, ordens_servico!inner(company_id, orcamento_status)")
+          .select("quantidade, ordens_servico!inner(company_id, orcamento_status, status)")
           .eq("material_id", m.material_id)
           .neq("os_id", osId)
           .eq("ordens_servico.company_id", companyId)
@@ -1484,7 +1484,10 @@ export default function OrdensServico() {
       ]);
 
       const totalFisico = Number(est?.quantidade_disponivel || 0);
-      const empenhadoOutros = (empenhadoOutrasOs || []).reduce((acc: number, r: any) => acc + Number(r.quantidade || 0), 0);
+      // Só O.S. em aberto reservam material: as concluídas já deram baixa no total físico
+      const empenhadoOutros = (empenhadoOutrasOs || [])
+        .filter((r: any) => !isFinishedStatus(r.ordens_servico?.status))
+        .reduce((acc: number, r: any) => acc + Number(r.quantidade || 0), 0);
       const disponivelParaEstaOs = totalFisico - empenhadoOutros;
       const necessario = Number(m.quantidade || 0);
 
