@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { comAtivosVinculados } from "@/lib/os-ativos";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { AlertTriangle, TrendingUp, Wrench, RefreshCw } from "@/lib/icons";
@@ -43,13 +44,22 @@ export default function InvestigadorAutomatico() {
 
       if (!osData?.length) { setPadroes([]); setLoading(false); return; }
 
-      // Agrupa por ativo
+      // Agrupa por ativo (uma O.S. com vários equipamentos conta para cada um deles)
+      const osComAtivos = await comAtivosVinculados<any>(osData);
       const porAtivo: Record<string, any[]> = {};
-      osData.forEach((os: any) => {
-        if (!os.ativo_id) return;
-        if (!porAtivo[os.ativo_id]) porAtivo[os.ativo_id] = [];
-        porAtivo[os.ativo_id].push(os);
+      osComAtivos.forEach((os: any) => {
+        os.ativo_ids.forEach((aid: string) => {
+          if (!porAtivo[aid]) porAtivo[aid] = [];
+          porAtivo[aid].push(os);
+        });
       });
+
+      // Nome/código de cada ativo (o join acima só traz o primeiro ativo da O.S.)
+      const idsAtivos = Object.keys(porAtivo);
+      const { data: ativosInfo } = idsAtivos.length
+        ? await (supabase as any).from("ativos").select("id, nome, codigo_identificacao").in("id", idsAtivos)
+        : { data: [] };
+      const ativosMap: Record<string, any> = Object.fromEntries((ativosInfo || []).map((a: any) => [a.id, a]));
 
       // Detecta padrões — ativos com 2+ OS em 6 meses
       const padroesDet: Padrao[] = [];
@@ -59,7 +69,7 @@ export default function InvestigadorAutomatico() {
         const tipos = Array.from(new Set(osList.map((os: any) => os.tipo_servico).filter(Boolean)));
         const primeiraOs = osList[osList.length - 1];
         const ultimaOs = osList[0];
-        const ativo = primeiraOs.ativos;
+        const ativo = ativosMap[ativoId] || (primeiraOs.ativo_id === ativoId ? primeiraOs.ativos : null);
         const bloco = primeiraOs.blocos;
 
         // Calcula período real entre primeira e última OS

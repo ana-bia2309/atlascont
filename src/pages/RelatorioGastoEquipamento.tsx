@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { comAtivosVinculados } from "@/lib/os-ativos";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -38,6 +39,8 @@ type OSRow = {
   status: string | null;
   created_at: string | null;
   titulo: string | null;
+  /** todos os ativos da O.S. (vinculados + campo antigo) */
+  ativo_ids?: string[];
 };
 
 type MatOS = {
@@ -86,14 +89,14 @@ export default function RelatorioGastoEquipamento() {
         (supabase as any).from("ordens_servico")
           .select("id, codigo_os, ativo_id, status, created_at, titulo")
           .eq("company_id", companyId)
-          .eq("arquivada", false)
-          .not("ativo_id", "is", null),
+          .eq("arquivada", false),
         (supabase as any).from("materiais_os")
           .select("id, os_id, nome_material, quantidade, unidade, custo_unitario, custo_total_item, created_at")
           .eq("company_id", companyId),
       ]);
       setAtivos(ativosRes?.data || []);
-      setOsList(osRes?.data || []);
+      // Uma O.S. pode ter vários equipamentos: o gasto dela aparece em cada um deles
+      setOsList((await comAtivosVinculados<OSRow>(osRes?.data || [])).filter(os => os.ativo_ids.length > 0));
       setMateriais(matRes?.data || []);
     } catch (err: any) {
       toast({ title: "Erro ao carregar dados", description: err.message, variant: "destructive" });
@@ -109,7 +112,7 @@ export default function RelatorioGastoEquipamento() {
   // O.S. vinculadas ao ativo selecionado
   const osDoAtivo = useMemo(() => {
     if (!ativoId) return [];
-    return osList.filter(os => os.ativo_id === ativoId);
+    return osList.filter(os => (os.ativo_ids || []).includes(ativoId));
   }, [osList, ativoId]);
 
   const osDoAtivoMap = useMemo(() => Object.fromEntries(osDoAtivo.map(os => [os.id, os])), [osDoAtivo]);

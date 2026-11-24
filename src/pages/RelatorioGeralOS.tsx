@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { comAtivosVinculados } from "@/lib/os-ativos";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -36,6 +37,8 @@ type OSRow = {
   criado_por: string | null;
   bloco_id: string | null;
   ativo_id: string | null;
+  /** todos os ativos da O.S. (vinculados + campo antigo) */
+  ativo_ids?: string[];
   custo_total: number | null;
   equipamentos: string | null;
   numero_os_externo: string | null;
@@ -103,7 +106,7 @@ export default function RelatorioGeralOS() {
         (supabase as any).from("blocos").select("id, nome").eq("company_id", companyId).order("nome"),
         (supabase as any).from("ativos").select("id, nome").eq("company_id", companyId).order("nome"),
       ]);
-      setOsList(osRes?.data || []);
+      setOsList(await comAtivosVinculados<OSRow>(osRes?.data || []));
       setMateriais(matRes?.data || []);
       setProfiles(profRes?.data || []);
       setBlocos(blocoRes?.data || []);
@@ -120,6 +123,7 @@ export default function RelatorioGeralOS() {
   const profilesMap = useMemo(() => Object.fromEntries(profiles.map(p => [p.id, p.nome])), [profiles]);
   const blocosMap = useMemo(() => Object.fromEntries(blocos.map(b => [b.id, b.nome || "—"])), [blocos]);
   const ativosMap = useMemo(() => Object.fromEntries(ativos.map(a => [a.id, a.nome])), [ativos]);
+  const nomesAtivos = (os: OSRow) => (os.ativo_ids || []).map(id => ativosMap[id] || "—").join(", ");
   const materiaisByOs = useMemo(() => {
     const map: Record<string, Material[]> = {};
     materiais.forEach(m => {
@@ -134,7 +138,7 @@ export default function RelatorioGeralOS() {
       if (filterStatus !== "__all__" && (os.status || "").trim().toLowerCase() !== filterStatus.trim().toLowerCase()) return false;
       if (filterTecnico !== "__all__" && os.responsible_user_id !== filterTecnico) return false;
       if (filterBloco !== "__all__" && os.bloco_id !== filterBloco) return false;
-      if (filterAtivo !== "__all__" && os.ativo_id !== filterAtivo) return false;
+      if (filterAtivo !== "__all__" && !(os.ativo_ids || []).includes(filterAtivo)) return false;
       if (filterOrigem !== "__all__" && os.origem !== filterOrigem) return false;
       
       // -------------------------------------------------------------
@@ -181,7 +185,7 @@ export default function RelatorioGeralOS() {
       "Portal do Cliente": os.origem === "Portal do Cliente" ? `Sim (${os.numero_os_externo || ""})` : "Não",
       "Técnico": os.responsible_user_id ? profilesMap[os.responsible_user_id] || "—" : "—",
       "Bloco": os.bloco_id ? blocosMap[os.bloco_id] || "—" : "—",
-      "Ativo": os.ativo_id ? ativosMap[os.ativo_id] || "—" : "—",
+      "Ativo": nomesAtivos(os) || "—",
       "Data Abertura": fmtDate(os.created_at),
       "Data Início": fmtDate(os.data_inicio),
       "Data Conclusão": fmtDate(os.finalizado_em || os.data_termino),
@@ -393,7 +397,7 @@ export default function RelatorioGeralOS() {
                     <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
                       {os.responsible_user_id && <span>👤 {profilesMap[os.responsible_user_id] || "—"}</span>}
                       {os.bloco_id && <span>📍 {blocosMap[os.bloco_id] || "—"}</span>}
-                      {os.ativo_id && <span>🔧 {ativosMap[os.ativo_id] || "—"}</span>}
+                      {(os.ativo_ids || []).length > 0 && <span>🔧 {nomesAtivos(os)}</span>}
                       <span>📅 {fmtDate(os.created_at)}</span>
                       {(os.finalizado_em || os.data_termino) && <span>✅ {fmtDate(os.finalizado_em || os.data_termino)}</span>}
                       {mats.length > 0 && <span>📦 {mats.length} material(is)</span>}
@@ -433,7 +437,7 @@ export default function RelatorioGeralOS() {
                 <div><span className="text-muted-foreground">Técnico:</span> <strong>{viewing.responsible_user_id ? profilesMap[viewing.responsible_user_id] || "—" : "—"}</strong></div>
                 <div><span className="text-muted-foreground">Prioridade:</span> <strong>{viewing.prioridade || "—"}</strong></div>
                 <div><span className="text-muted-foreground">Bloco:</span> <strong>{viewing.bloco_id ? blocosMap[viewing.bloco_id] || "—" : "—"}</strong></div>
-                <div><span className="text-muted-foreground">Ativo:</span> <strong>{viewing.ativo_id ? ativosMap[viewing.ativo_id] || "—" : "—"}</strong></div>
+                <div><span className="text-muted-foreground">Ativo:</span> <strong>{nomesAtivos(viewing) || "—"}</strong></div>
                 <div><span className="text-muted-foreground">Abertura:</span> <strong>{fmtDateTime(viewing.created_at)}</strong></div>
                 <div><span className="text-muted-foreground">Conclusão:</span> <strong>{fmtDate(viewing.finalizado_em || viewing.data_termino)}</strong></div>
                 <div><span className="text-muted-foreground">Origem:</span> <strong>{viewing.origem || "—"}</strong></div>

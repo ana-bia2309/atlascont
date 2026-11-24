@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { comAtivosVinculados } from "@/lib/os-ativos";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { useNavigate } from "react-router-dom";
@@ -91,11 +92,11 @@ export default function RelatorioSaudeAtivos() {
       const blocoMap: Record<string, string> = {};
       (blocosRes?.data || []).forEach((b: any) => { blocoMap[b.id] = b.nome; });
 
-      const osList: any[] = osRes?.data || [];
+      const osList: any[] = await comAtivosVinculados(osRes?.data || []);
       const opList: any[] = opRes?.data || [];
 
       const result: AtivoSaude[] = (ativosRes?.data || []).map((ativo: any) => {
-        const osDoAtivo = osList.filter(os => os.ativo_id === ativo.id);
+        const osDoAtivo = osList.filter(os => os.ativo_ids.includes(ativo.id));
         const opDoAtivo = opList.filter(op => op.ativo_id === ativo.id);
 
         const osAbertas = osDoAtivo.filter(os => {

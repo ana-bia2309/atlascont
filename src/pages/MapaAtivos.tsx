@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { comAtivosVinculados } from "@/lib/os-ativos";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { useNavigate } from "react-router-dom";
@@ -78,12 +79,13 @@ export default function MapaAtivos() {
     try {
       const [ativosRes, osRes] = await Promise.all([
         (supabase as any).from("ativos").select("id, nome, codigo_identificacao, status, sistema, tipo").eq("bloco_id", blocoId).neq("status", "excluído").order("nome"),
-        (supabase as any).from("ordens_servico").select("ativo_id, status").eq("bloco_id", blocoId).not("status", "in", "(Concluída,Cancelada,Encerrado)"),
+        (supabase as any).from("ordens_servico").select("id, ativo_id, status").eq("bloco_id", blocoId).not("status", "in", "(Concluída,Cancelada,Encerrado)"),
       ]);
 
+      // Conta cada O.S. aberta para todos os equipamentos vinculados a ela
       const osPorAtivo: Record<string, number> = {};
-      (osRes.data || []).forEach((os: any) => {
-        if (os.ativo_id) osPorAtivo[os.ativo_id] = (osPorAtivo[os.ativo_id] || 0) + 1;
+      (await comAtivosVinculados<any>(osRes.data || [])).forEach((os: any) => {
+        os.ativo_ids.forEach((aid: string) => { osPorAtivo[aid] = (osPorAtivo[aid] || 0) + 1; });
       });
 
       setAtivosBloco((ativosRes.data || []).map((a: any) => ({

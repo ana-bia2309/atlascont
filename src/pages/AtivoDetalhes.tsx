@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { filtroOsDoAtivo } from "@/lib/os-ativos";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -87,8 +88,9 @@ export default function AtivoDetalhes() {
   const fetchOS = useCallback(async () => {
     if (!id) return;
     setLoadingOs(true);
+    const filtro = await filtroOsDoAtivo(id);
     const { data } = await (supabase.from("ordens_servico").select("id, codigo_os, status, custo_total, equipamentos, created_at") as any)
-      .eq("ativo_id", id).neq("origem", "Chamado").order("created_at", { ascending: false });
+      .or(filtro).neq("origem", "Chamado").order("created_at", { ascending: false });
     setOsVinculadas((data as any[]) || []);
     setLoadingOs(false);
   }, [id]);
@@ -96,8 +98,9 @@ export default function AtivoDetalhes() {
   const fetchChamados = useCallback(async () => {
     if (!id) return;
     setLoadingChamados(true);
+    const filtro = await filtroOsDoAtivo(id);
     const { data } = await (supabase.from("ordens_servico").select("id, codigo_os, status, descricao, observacoes, responsible_user_id, created_at") as any)
-      .eq("ativo_id", id).eq("origem", "Chamado").order("created_at", { ascending: false });
+      .or(filtro).eq("origem", "Chamado").order("created_at", { ascending: false });
     const list = (data as Chamado[]) || [];
     setChamados(list);
     const ids = Array.from(new Set(list.map(c => c.responsible_user_id).filter(Boolean))) as string[];
@@ -121,7 +124,8 @@ export default function AtivoDetalhes() {
 
   const fetchPecas = useCallback(async () => {
     if (!id) return;
-    const { data: osIds } = await (supabase.from("ordens_servico").select("id") as any).eq("ativo_id", id);
+    const filtro = await filtroOsDoAtivo(id);
+    const { data: osIds } = await (supabase.from("ordens_servico").select("id") as any).or(filtro);
     if (!osIds?.length) return;
     const ids = osIds.map((o: any) => o.id);
     const { data } = await (supabase.from("materiais_os" as any).select("*, ordens_servico(codigo_os, created_at)") as any).in("os_id", ids).order("created_at", { ascending: false });
