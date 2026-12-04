@@ -308,8 +308,8 @@ export function EmprestimoCard({
                             {emp.data_devolucao && <div><span className="text-muted-foreground">Devolvido em:</span> {fmtDataHora(emp.data_devolucao)}</div>}
                             {emp.observacoes && <div className="sm:col-span-2"><span className="text-muted-foreground">Obs:</span> {emp.observacoes}</div>}
                             {emp.observacoes_conferencia && <div className="sm:col-span-2"><span className="text-muted-foreground">Obs. conferência:</span> {emp.observacoes_conferencia}</div>}
-                            {emp.possui_avaria && <div className="text-amber-700 font-medium">⚠ Avaria registrada</div>}
-                            {emp.encaminhar_manutencao && <div className="text-orange-700 font-medium">🔧 Encaminhado para manutenção</div>}
+                            {emp.possui_avaria && <StatusDot tone="atencao" className="text-xs">Avaria registrada</StatusDot>}
+                            {emp.encaminhar_manutencao && <StatusDot tone="laranja" className="text-xs">Encaminhado para manutenção</StatusDot>}
                         </div>
                         <div>
                             <p className="text-xs font-medium text-muted-foreground mb-2">ITENS</p>

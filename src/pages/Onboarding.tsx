@@ -1,81 +1,47 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
+/**
+ * Tela para quem entrou no sistema mas ainda não está ligado a nenhuma empresa.
+ *
+ * Antes esta tela tinha um formulário "Criar empresa" que chamava uma função do
+ * banco que não existe mais (create_company_for_current_user), então sempre dava
+ * erro. Como as empresas são criadas pelo administrador da plataforma em
+ * "Gerenciar Empresas", aqui a pessoa só é orientada a aguardar a liberação.
+ */
 const Onboarding = () => {
   const navigate = useNavigate();
-  const [companyName, setCompanyName] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const createSlug = (name: string) =>
-    name
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)+/g, "");
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!companyName.trim()) return;
-
-    setLoading(true);
-
-    const { error } = await (supabase as any).rpc("create_company_for_current_user", {
-      company_name: companyName.trim(),
-      company_slug: createSlug(companyName),
-    });
-
-    setLoading(false);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    navigate("/dashboard");
+  const sair = async () => {
+    await supabase.auth.signOut();
+    navigate("/login", { replace: true });
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-lg border bg-card p-8"
-      >
-        <div className="mb-6 flex items-center justify-center gap-2">
-          <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
-          <span className="font-bold text-primary">Atlas Control</span>
+      <div className="w-full max-w-md space-y-5 rounded-lg border bg-card p-8">
+        <div className="flex items-center gap-2.5">
+          <img src="/icons/icon-128.png" alt="" className="h-9 w-9 object-contain" />
+          <span className="text-[15px] font-bold tracking-tight text-primary">Atlas Control</span>
         </div>
 
-        <h1 className="text-xl font-bold text-foreground">
-          Criar empresa
-        </h1>
-
-        <p className="mt-2 text-sm text-muted-foreground">
-          Configure a empresa principal para começar a usar o Atlas.
-        </p>
-
-        <div className="mt-6">
-          <Label htmlFor="onboarding-company-name">
-            Nome da empresa
-          </Label>
-          <Input
-            id="onboarding-company-name"
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-            placeholder="Ex: Atlas Engenharia"
-            className="mt-2"
-          />
+        <div className="space-y-2">
+          <h1 className="text-xl font-bold tracking-tight text-foreground">Sua conta ainda não foi liberada</h1>
+          <p className="text-sm text-muted-foreground">
+            O seu acesso foi criado, mas ainda não está ligado a nenhuma empresa. Assim que o
+            administrador liberar, é só entrar de novo e o sistema abre normalmente.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Se você já devia ter acesso, fale com o responsável pelo Atlas Control na sua empresa.
+          </p>
         </div>
 
-        <Button type="submit" disabled={loading} className="mt-6 w-full">
-          {loading ? "Criando..." : "Criar empresa"}
-        </Button>
-      </form>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => { window.location.href = "/"; }}>Tentar de novo</Button>
+          <Button variant="outline" onClick={sair}>Sair</Button>
+        </div>
+      </div>
     </div>
   );
 };

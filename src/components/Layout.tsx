@@ -9,6 +9,7 @@ import { ROUTE_TO_MENU_KEY } from "@/lib/menu-permissions";
 import { logActivity } from "@/lib/activity-log";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { BoasVindasDialog } from "@/components/BoasVindasDialog";
 import { useUserRole } from "@/hooks/use-user-role";
 
 type ProfileStatus = "loading" | "active" | "inactive" | "no_profile" | "error";
@@ -286,6 +287,8 @@ return (
           <main className="flex-1 p-6">
             <Outlet />
           </main>
+          {/* Painel de boas-vindas: só no primeiro acesso de cada usuário */}
+          <BoasVindasDialog />
         </div>
       </div>
     </SidebarProvider>
