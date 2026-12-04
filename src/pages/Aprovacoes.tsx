@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -381,10 +382,10 @@ export default function Aprovacoes() {
               </SelectContent>
             </Select>
             <div className="flex items-center gap-2">
-              <Input type="date" value={filterDateFrom} onChange={(e) => setFilterDateFrom(e.target.value)}
+              <DateInput value={filterDateFrom} onChange={(e) => setFilterDateFrom(e.target.value)}
                 className="h-10 w-36 text-xs bg-slate-50 border-slate-200 rounded-xl" />
               <span className="text-xs text-slate-400">até</span>
-              <Input type="date" value={filterDateTo} onChange={(e) => setFilterDateTo(e.target.value)}
+              <DateInput value={filterDateTo} onChange={(e) => setFilterDateTo(e.target.value)}
                 className="h-10 w-36 text-xs bg-slate-50 border-slate-200 rounded-xl" />
             </div>
             {hasActiveFilters && (

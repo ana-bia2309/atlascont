@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { STATUS_TONES } from "@/lib/os-status";
 
 type AtivoPublicoData = {
   id: string;
@@ -57,25 +59,31 @@ type OPResumo = {
   finalizado_em: string | null;
 };
 
-const STATUS_MAP: Record<string, { label: string; className: string }> = {
-  ativo: { label: "Ativo", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  inativo: { label: "Inativo", className: "bg-zinc-100 text-zinc-600 border-zinc-200" },
-  "manutenção": { label: "Manutenção", className: "bg-yellow-50 text-yellow-700 border-yellow-200" },
+const STATUS_MAP: Record<string, { label: string; tone: StatusTone }> = {
+  ativo: { label: "Ativo", tone: "sucesso" },
+  inativo: { label: "Inativo", tone: "apagado" },
+  "manutenção": { label: "Manutenção", tone: "atencao" },
 };
 
-const OS_STATUS_MAP: Record<string, string> = {
-  "Concluída": "bg-emerald-50 text-emerald-700 border-emerald-200",
-  "Em execução": "bg-sky-50 text-sky-700 border-sky-200",
-  "Em andamento": "bg-sky-50 text-sky-700 border-sky-200",
-  "Não Iniciada": "bg-zinc-100 text-zinc-600 border-zinc-200",
-  "Não iniciado": "bg-zinc-100 text-zinc-600 border-zinc-200",
-  "Pendente": "bg-zinc-100 text-zinc-600 border-zinc-200",
-  "Pausada": "bg-amber-50 text-amber-700 border-amber-200",
-  "Em triagem": "bg-violet-50 text-violet-700 border-violet-200",
-  "Aguardando material": "bg-orange-50 text-orange-700 border-orange-200",
-  "Aguardando acesso": "bg-yellow-50 text-yellow-700 border-yellow-200",
-  "Cancelada": "bg-red-50 text-red-700 border-red-200",
+// Status padrão de O.S. + status usados por Ordens Preventivas
+const OS_STATUS_TONES: Record<string, StatusTone> = {
+  ...STATUS_TONES,
+  "Em andamento": "info",
+  "Não iniciado": "neutro",
+  "Pendente": "atencao",
+  "Pausada": "atencao",
 };
+
+const osTone = (status: string | null) => OS_STATUS_TONES[status || ""] || "neutro";
+
+function PublicBrand() {
+  return (
+    <div className="flex items-center gap-2">
+      <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
+      <span className="font-bold text-primary">Atlas Control</span>
+    </div>
+  );
+}
 
 const formatDate = (value: string | null) => {
   if (!value) return "—";
@@ -110,10 +118,6 @@ export default function AtivoPublico() {
   const [opList, setOpList] = useState<OPResumo[]>([]);
   const [loading, setLoading] = useState(true);
 
-  console.log("=== DEBUG ATIVO ===");
-console.log("ID vindo da rota:", id);
-console.log("URL:", window.location.href);
-console.log("===================");
 
   const fetchData = useCallback(async () => {
     if (!id) {
@@ -126,9 +130,6 @@ console.log("===================");
 
     setLoading(true);
 
-  console.log("URL COMPLETA:", window.location.href);
-  console.log("ID PURO:", id);
-  console.log("ID JSON:", JSON.stringify(id));
 
     const { data: ativoData } =
   await ((supabase as any)
@@ -138,8 +139,6 @@ console.log("===================");
     ))
     .eq("id", id?.trim())
     .maybeSingle();
-    console.log("[DEBUG ID RAW]:", JSON.stringify(id));
-    console.log("[DEBUG LENGTH]:", id?.length);
 
     if (!ativoData) {
       setAtivo(null);
@@ -210,7 +209,8 @@ console.log("===================");
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-4">
+        <PublicBrand />
         <p className="text-sm text-muted-foreground">Carregando ativo...</p>
       </div>
     );
@@ -218,19 +218,22 @@ console.log("===================");
 
   if (!ativo) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6">
-        <Building2 className="h-12 w-12 text-muted-foreground/50" />
-        <p className="text-center text-muted-foreground">Ativo não encontrado.</p>
-        <Button variant="outline" size="sm" onClick={() => navigate("/")}>
-          Voltar ao início
-        </Button>
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border bg-card p-8 text-center">
+          <PublicBrand />
+          <Building2 className="h-10 w-10 text-muted-foreground/50" />
+          <p className="text-muted-foreground">Ativo não encontrado.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/")}>
+            Voltar ao início
+          </Button>
+        </div>
       </div>
     );
   }
 
   const statusInfo = STATUS_MAP[ativo.status] || {
     label: ativo.status,
-    className: "bg-muted text-muted-foreground border-border",
+    tone: "neutro" as StatusTone,
   };
 
   const locationSummary = [
@@ -244,9 +247,9 @@ console.log("===================");
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atlas Control</span>
+          <PublicBrand />
           <Button variant="ghost" size="sm" className="text-xs" onClick={() => navigate(`/ativos/${ativo.id}`)}>
             Ver completo <ArrowRight className="ml-1 h-3 w-3" />
           </Button>
@@ -258,19 +261,14 @@ console.log("===================");
           <CardContent className="space-y-4 pt-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-xl font-bold leading-tight">{ativo.nome}</h1>
+                <h1 className="text-xl font-bold leading-tight text-foreground">{ativo.nome}</h1>
                 <p className="mt-1 text-sm font-mono text-muted-foreground">
                   {ativo.codigo_identificacao || "Sem identificação"}
                 </p>
               </div>
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-                  statusInfo.className,
-                )}
-              >
+              <StatusDot tone={statusInfo.tone} className="mt-1 shrink-0">
                 {statusInfo.label}
-              </span>
+              </StatusDot>
             </div>
 
             <Separator />
@@ -391,14 +389,9 @@ console.log("===================");
                             {isOverdue ? " • Atrasada" : ""}
                           </p>
                         </div>
-                        <span
-                          className={cn(
-                            "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-                            OS_STATUS_MAP[os.status || ""] || "bg-muted text-muted-foreground border-border",
-                          )}
-                        >
+                        <StatusDot tone={osTone(os.status)} className="shrink-0">
                           {os.status || "—"}
-                        </span>
+                        </StatusDot>
                       </div>
 
                       <Button
@@ -463,14 +456,9 @@ console.log("===================");
                             {isOverdue ? " • Atrasada" : ""}
                           </p>
                         </div>
-                        <span
-                          className={cn(
-                            "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
-                            OS_STATUS_MAP[op.status] || "bg-muted text-muted-foreground border-border",
-                          )}
-                        >
+                        <StatusDot tone={osTone(op.status)} className="shrink-0">
                           {op.status}
-                        </span>
+                        </StatusDot>
                       </div>
 
                       <Button

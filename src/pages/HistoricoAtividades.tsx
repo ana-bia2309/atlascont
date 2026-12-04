@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/hooks/use-toast";
@@ -174,11 +175,11 @@ export default function HistoricoAtividades() {
         </div>
         <div className="min-w-[140px]">
           <label className="text-xs font-medium text-muted-foreground mb-1 block">De</label>
-          <Input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="h-9" />
+          <DateInput value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="h-9" />
         </div>
         <div className="min-w-[140px]">
           <label className="text-xs font-medium text-muted-foreground mb-1 block">Até</label>
-          <Input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="h-9" />
+          <DateInput value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="h-9" />
         </div>
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" onClick={() => { setFilterSearch(""); setFilterAction("__all__"); setFilterModule("__all__"); setFilterDateFrom(""); setFilterDateTo(""); }} className="text-muted-foreground">

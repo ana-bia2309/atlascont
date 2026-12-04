@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, memo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -343,7 +344,7 @@ export default function AtivoQuickModal({ open, onClose, onSelect, companyId }: 
                 <FieldText label="Responsável Técnico" value={form.responsavel_tecnico} onChange={setField("responsavel_tecnico")} placeholder="Nome" />
                 <div>
                   <label className="text-xs font-medium mb-1 block">Data de Instalação</label>
-                  <Input type="date" value={form.data_instalacao}
+                  <DateInput value={form.data_instalacao}
                     onChange={e => setForm(f => ({ ...f, data_instalacao: e.target.value }))}
                     className="h-8 text-sm" />
                 </div>

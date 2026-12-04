@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/use-user-role";
@@ -1203,7 +1204,7 @@ const companyId = profile.company_id;
                 <div className="mt-3 space-y-3">
                   <div>
                     <label className="text-sm font-medium mb-1 block">Data de início da escala</label>
-                    <Input type="date" value={formScaleStartDate} onChange={(e) => setFormScaleStartDate(e.target.value)} />
+                    <DateInput value={formScaleStartDate} onChange={(e) => setFormScaleStartDate(e.target.value)} />
                   </div>
                   <div>
                     <label className="text-sm font-medium mb-1 block">Inicia</label>

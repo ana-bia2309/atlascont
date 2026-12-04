@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog";
@@ -70,30 +70,30 @@ type StatCardProps = {
 };
 
 function StatCard({ label, value, accent, active, onClick }: StatCardProps) {
-  const accentMap: Record<string, { border: string; label: string; ring: string }> = {
-    sky: { border: "hover:border-sky-400", label: "text-sky-600", ring: "ring-sky-400" },
-    amber: { border: "hover:border-amber-400", label: "text-amber-600", ring: "ring-amber-400" },
-    emerald: { border: "hover:border-emerald-400", label: "text-emerald-600", ring: "ring-emerald-400" },
-    rose: { border: "hover:border-rose-400", label: "text-rose-600", ring: "ring-rose-400" },
-    violet: { border: "hover:border-violet-400", label: "text-violet-600", ring: "ring-violet-400" },
+  // Cor da bolinha do rótulo (o card em si fica neutro)
+  const toneMap: Record<string, StatusTone | null> = {
+    sky: "atencao",
+    emerald: "sucesso",
+    rose: "perigo",
+    violet: "neutro",
+    amber: null,
   };
-  const a = accentMap[accent] ?? accentMap["sky"];
+  const tone = toneMap[accent] ?? null;
 
   return (
     <button
       onClick={onClick}
       className={cn(
-        "group relative overflow-hidden bg-white border rounded-2xl p-5 text-left transition-all duration-200",
-        "shadow-sm hover:shadow-md hover:-translate-y-0.5",
-        a.border,
-        active && `ring-2 ${a.ring} border-transparent`
+        "bg-card border rounded-lg p-4 text-left transition-colors hover:border-primary/40",
+        active && "ring-2 ring-primary border-transparent"
       )}
     >
-      <p className={cn("text-[10px] font-black uppercase tracking-widest mb-2", a.label)}>{label}</p>
-      <p className="text-3xl font-black text-slate-900">{value}</p>
-      <div className="absolute bottom-0 right-0 p-3 opacity-[0.04] group-hover:opacity-[0.08] transition-opacity">
-        <div className={cn("w-12 h-12 rounded-full border-4", `border-current ${a.label}`)} />
-      </div>
+      {tone ? (
+        <StatusDot tone={tone} className="text-xs text-muted-foreground mb-2">{label}</StatusDot>
+      ) : (
+        <p className="text-xs font-medium text-muted-foreground mb-2">{label}</p>
+      )}
+      <p className="text-2xl font-bold text-foreground">{value}</p>
     </button>
   );
 }
@@ -113,10 +113,10 @@ function TabBtn({
     <button
       onClick={onClick}
       className={cn(
-        "px-5 py-2 rounded-lg text-sm font-semibold transition-all",
+        "px-4 py-1.5 rounded-md text-sm font-medium transition-colors",
         active
-          ? "bg-white text-indigo-700 shadow-sm font-bold"
-          : "text-slate-500 hover:text-slate-700"
+          ? "bg-card text-primary shadow-sm font-semibold"
+          : "text-muted-foreground hover:text-foreground"
       )}
     >
       {children}
@@ -129,67 +129,61 @@ function TabBtn({
 function TicketCard({ c, onClick }: { c: Chamado; onClick: () => void }) {
   const resultado = getResultado(c);
 
-  const statusStyle = {
-    "Em análise": "bg-sky-50 text-sky-700 border-sky-200",
-    Encerrado: "bg-zinc-100 text-zinc-600 border-zinc-300",
+  const statusTone: Record<string, StatusTone> = {
+    "Em análise": "atencao",
+    Encerrado: "neutro",
   };
 
-  const resultadoStyle = {
-    Aprovado: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Recusado: "bg-rose-50 text-rose-700 border-rose-200",
+  const resultadoTone: Record<"Aprovado" | "Recusado", StatusTone> = {
+    Aprovado: "sucesso",
+    Recusado: "perigo",
   };
 
   return (
     <button
       onClick={onClick}
-      className="group w-full text-left bg-white border border-slate-200 rounded-2xl p-5 shadow-sm
-                 hover:shadow-lg hover:shadow-slate-200/60 hover:border-indigo-200
-                 transition-all duration-200 flex flex-col justify-between"
+      className="group w-full text-left bg-card border rounded-lg p-4
+                 hover:border-primary/40 hover:shadow-sm
+                 transition-colors flex flex-col justify-between"
     >
       {/* Top row */}
       <div>
         <div className="flex items-start justify-between gap-2 mb-3">
-          <span className="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-1 rounded border border-slate-200 font-mono">
+          <span className="text-xs text-muted-foreground font-mono">
             {c.codigo}
           </span>
-          <div className="flex flex-wrap gap-1.5 justify-end">
-            <Badge
-              variant="outline"
-              className={cn("text-[10px] border h-5 px-1.5", statusStyle[c.status as keyof typeof statusStyle] ?? statusStyle["Em análise"])}
-            >
+          <div className="flex flex-wrap gap-x-3 gap-y-1 justify-end">
+            <StatusDot tone={statusTone[c.status] ?? statusTone["Em análise"]} className="text-xs">
               {c.status}
-            </Badge>
+            </StatusDot>
             {resultado && (
-              <Badge
-                variant="outline"
-                className={cn("text-[10px] border h-5 px-1.5", resultadoStyle[resultado])}
-              >
+              <StatusDot tone={resultadoTone[resultado]} className="text-xs">
                 {resultado}
-              </Badge>
+              </StatusDot>
             )}
           </div>
         </div>
 
-        <h4 className="font-bold text-slate-800 text-sm mb-1 group-hover:text-indigo-600 transition-colors truncate">
+        <h4 className="font-semibold text-foreground text-sm mb-1 group-hover:text-primary transition-colors truncate">
           {c.ativo_nome || "Equipamento"}
         </h4>
         {c.descricao_problema && (
-          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-3">
+          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-3">
             {c.descricao_problema}
           </p>
         )}
       </div>
 
       {/* Bottom row */}
-      <div className="space-y-1.5 pt-3 border-t border-slate-100 mt-2">
+      <div className="space-y-1.5 pt-3 border-t mt-2">
         {(c.bloco_nome || c.andar || c.sala) && (
-          <p className="text-[11px] text-slate-600 flex items-center gap-1.5 font-medium">
+          <p className="text-xs text-foreground flex items-center gap-1.5">
             <MapPin className="h-3 w-3 shrink-0" />
             {[c.bloco_nome, c.andar, c.sala].filter(Boolean).join(" · ")}
           </p>
         )}
         {c.created_at && (
-          <p className="text-[10px] text-slate-400 flex items-center gap-1.5">
+          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
             <Calendar className="h-3 w-3 shrink-0" />
             {format(new Date(c.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
           </p>
@@ -401,27 +395,25 @@ export default function PortalCliente() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-background text-foreground">
 
       {/* ── Header ── */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      <header className="bg-card border-b sticky top-0 z-10">
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           {/* Left: brand */}
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-base shadow-md shadow-indigo-200">
-              P
-            </div>
-            <div className="hidden sm:block">
-              <p className="text-base font-extrabold tracking-tight leading-tight">Portal de Chamados</p>
-              <p className="text-xs text-slate-500 italic leading-tight">Olá, {profileNome.split(" ")[0]}</p>
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain shrink-0" />
+            <div className="min-w-0">
+              <p className="font-bold text-primary leading-tight">Atlas Control</p>
+              <p className="hidden sm:block text-xs text-muted-foreground leading-tight">Portal de Chamados · Olá, {profileNome.split(" ")[0]}</p>
             </div>
           </div>
 
           {/* Right: actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button
               size="sm"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-100 gap-1.5 font-bold"
+              className="gap-1.5"
               onClick={() => { setFormNome(profileNome); setNovoChamadoOpen(true); }}
             >
               <Plus className="h-4 w-4" />
@@ -431,10 +423,10 @@ export default function PortalCliente() {
             <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-            <div className="w-9 h-9 rounded-full bg-slate-200 border-2 border-white shadow-sm flex items-center justify-center text-[11px] font-bold text-slate-600 select-none">
+            <div className="hidden sm:flex w-9 h-9 rounded-full bg-muted items-center justify-center text-xs font-semibold text-muted-foreground select-none">
               {profileNome ? getInitials(profileNome) : "?"}
             </div>
-            <Button variant="ghost" size="icon" onClick={handleLogout} title="Sair" className="text-slate-400 hover:text-slate-700">
+            <Button variant="ghost" size="icon" onClick={handleLogout} title="Sair" className="text-muted-foreground hover:text-foreground">
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
@@ -442,26 +434,26 @@ export default function PortalCliente() {
       </header>
 
       {/* ── Main ── */}
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+      <main className="max-w-screen-xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
 
         {/* Dashboard section */}
         <section>
-          <div className="mb-5 flex items-end justify-between">
+          <div className="mb-5 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-bold text-slate-800">Minhas Solicitações</h2>
-              <p className="text-sm text-slate-500">Acompanhe e gerencie seus chamados em tempo real.</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground">Minhas Solicitações</h1>
+              <p className="text-sm text-muted-foreground">Acompanhe e gerencie seus chamados em tempo real.</p>
             </div>
             {hasFilters && (
               <button
                 onClick={clearFilters}
-                className="text-indigo-600 text-xs font-bold hover:underline flex items-center gap-1"
+                className="text-primary text-xs font-semibold hover:underline flex items-center gap-1 shrink-0"
               >
                 <X className="h-3 w-3" /> Limpar filtros
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {statCards.map(s => (
               <StatCard
                 key={s.key}
@@ -478,9 +470,9 @@ export default function PortalCliente() {
         {/* List section */}
         <section className="space-y-5">
           {/* Tabs + Search row */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5">
             {/* Tabs */}
-            <nav className="flex gap-1 bg-slate-200/50 p-1 rounded-xl w-fit">
+            <nav className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
               <TabBtn active={activeTab === "ativos"} onClick={() => setActiveTab("ativos")}>    Ativos    </TabBtn>
               <TabBtn active={activeTab === "historico"} onClick={() => setActiveTab("historico")}> Histórico </TabBtn>
               <TabBtn active={activeTab === "todos"} onClick={() => setActiveTab("todos")}>     Ver Todos </TabBtn>
@@ -488,22 +480,22 @@ export default function PortalCliente() {
 
             {/* Search + sort */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-[260px]">
-                <Search className="absolute inset-y-0 left-3 my-auto h-4 w-4 text-slate-400 pointer-events-none" />
+              <div className="relative w-full sm:w-auto sm:min-w-[260px]">
+                <Search className="absolute inset-y-0 left-3 my-auto h-4 w-4 text-muted-foreground pointer-events-none" />
                 <input
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Buscar por código ou equipamento..."
-                  className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm
-                             focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                  className="w-full h-10 pl-9 pr-4 bg-card border border-input rounded-md text-sm
+                             placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
                 />
               </div>
               <select
                 value={sort}
                 onChange={e => setSort(e.target.value as "recente" | "antigo")}
-                className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium
-                           focus:outline-none cursor-pointer"
+                className="h-10 px-3 bg-card border border-input rounded-md text-sm
+                           focus:outline-none focus:ring-2 focus:ring-ring/30 cursor-pointer"
               >
                 <option value="recente">Mais Recentes</option>
                 <option value="antigo">Mais Antigos</option>
@@ -517,13 +509,13 @@ export default function PortalCliente() {
               {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
             </div>
           ) : displayedChamados.length === 0 ? (
-            <div className="py-24 text-center">
-              <div className="text-5xl mb-4">📂</div>
-              <h3 className="text-base font-bold text-slate-800">Nenhum chamado nesta categoria</h3>
-              <p className="text-sm text-slate-500 mt-1">Altere os filtros ou abra um novo chamado.</p>
+            <div className="rounded-lg border bg-card py-16 px-4 text-center">
+              <MessagesSquare className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" />
+              <h3 className="text-base font-semibold text-foreground">Nenhum chamado nesta categoria</h3>
+              <p className="text-sm text-muted-foreground mt-1">Altere os filtros ou abra um novo chamado.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {displayedChamados.map(c => (
                 <TicketCard key={c.id} c={c} onClick={() => setViewing(c)} />
               ))}
@@ -536,25 +528,17 @@ export default function PortalCliente() {
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 flex-wrap">
+            <DialogTitle className="flex items-center gap-x-3 gap-y-1 flex-wrap">
               <span className="font-mono text-sm">{viewing?.codigo}</span>
               {viewing && (
-                <Badge variant="outline" className={cn("text-xs border",
-                  viewing.status === "Em análise"
-                    ? "bg-sky-50 text-sky-700 border-sky-200"
-                    : "bg-zinc-100 text-zinc-600 border-zinc-300"
-                )}>
+                <StatusDot tone={viewing.status === "Em análise" ? "atencao" : "neutro"} className="text-xs">
                   {viewing.status}
-                </Badge>
+                </StatusDot>
               )}
               {viewing?.status === "Encerrado" && (
-                <Badge variant="outline" className={cn("text-xs border",
-                  viewing.os_id
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-rose-50 text-rose-700 border-rose-200"
-                )}>
+                <StatusDot tone={viewing.os_id ? "sucesso" : "perigo"} className="text-xs">
                   {viewing.os_id ? "Aprovado" : "Recusado"}
-                </Badge>
+                </StatusDot>
               )}
             </DialogTitle>
             <DialogDescription>Detalhes do chamado</DialogDescription>
@@ -693,7 +677,7 @@ export default function PortalCliente() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setNovoChamadoOpen(false); resetForm(); }}>Cancelar</Button>
-            <Button onClick={handleNovoChamado} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700">
+            <Button onClick={handleNovoChamado} disabled={saving}>
               {saving ? "Abrindo..." : "Abrir Chamado"}
             </Button>
           </DialogFooter>

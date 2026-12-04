@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
 import { toast } from "@/hooks/use-toast";
@@ -464,7 +465,7 @@ export default function Materiais() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1 block">Data de Compra</label>
-                <Input type="date" value={form.data_compra} onChange={e => setForm(f => ({ ...f, data_compra: e.target.value }))} />
+                <DateInput value={form.data_compra} onChange={e => setForm(f => ({ ...f, data_compra: e.target.value }))} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Status</label>

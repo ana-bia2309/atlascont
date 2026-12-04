@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { Plus, Pencil, Trash2, Save, X, CalendarClock } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -261,11 +262,11 @@ function AtividadeForm({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="text-xs text-muted-foreground">Início *</label>
-          <Input type="date" value={draft.data_inicio} onChange={(e) => setDraft({ ...draft, data_inicio: e.target.value })} className="h-8 text-sm" />
+          <DateInput value={draft.data_inicio} onChange={(e) => setDraft({ ...draft, data_inicio: e.target.value })} className="h-8 text-sm" />
         </div>
         <div>
           <label className="text-xs text-muted-foreground">Término *</label>
-          <Input type="date" value={draft.data_termino} onChange={(e) => setDraft({ ...draft, data_termino: e.target.value })} className="h-8 text-sm" />
+          <DateInput value={draft.data_termino} onChange={(e) => setDraft({ ...draft, data_termino: e.target.value })} className="h-8 text-sm" />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
@@ -284,7 +285,7 @@ export default function HorasAtividadeSection({ atividadeId, osId, readOnly = fa
 
             <div>
               <label className="text-xs font-medium mb-1 block">Data *</label>
-              <Input type="date" value={dataRegistro} onChange={(e) => setDataRegistro(e.target.value)} />
+              <DateInput value={dataRegistro} onChange={(e) => setDataRegistro(e.target.value)} />
             </div>
 
             {modo === "periodo" ? (

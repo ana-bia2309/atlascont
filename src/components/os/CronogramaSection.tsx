@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { useCompany } from "@/hooks/use-company";
@@ -337,11 +338,11 @@ export default function CronogramaSection({ osId, readOnly = false, currentProfi
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-medium mb-1 block">Data início *</label>
-              <Input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+              <DateInput value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
             </div>
             <div>
               <label className="text-xs font-medium mb-1 block">Data término *</label>
-              <Input type="date" value={dataTermino} onChange={(e) => setDataTermino(e.target.value)} />
+              <DateInput value={dataTermino} onChange={(e) => setDataTermino(e.target.value)} />
             </div>
           </div>
           <div>

@@ -3,6 +3,7 @@
 // Colaboradores comuns não devem ter acesso a esta rota (ver instruções de rota).
 
 import React, { useState, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -244,7 +245,7 @@ function NovoEmprestimoDialog({
                             </div>
                             <div>
                                 <label className="text-sm font-medium mb-1.5 block">Prazo de devolução</label>
-                                <Input type="date" value={prazo} onChange={e => setPrazo(e.target.value)} min={format(new Date(), "yyyy-MM-dd")} />
+                                <DateInput value={prazo} onChange={e => setPrazo(e.target.value)} min={format(new Date(), "yyyy-MM-dd")} />
                             </div>
                             <div>
                                 <label className="text-sm font-medium mb-1.5 block">Observações</label>

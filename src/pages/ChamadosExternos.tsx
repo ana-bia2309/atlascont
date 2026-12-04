@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useCompany } from "@/hooks/use-company";
@@ -341,9 +342,9 @@ const fetchData = useCallback(async () => {
         </Select>
         <div className="flex items-center gap-1">
           <span className="text-xs text-muted-foreground">De</span>
-          <Input type="date" value={filterDataInicio} onChange={(e) => setFilterDataInicio(e.target.value)} className="h-9 w-36" />
+          <DateInput value={filterDataInicio} onChange={(e) => setFilterDataInicio(e.target.value)} className="h-9 w-36" />
           <span className="text-xs text-muted-foreground">até</span>
-          <Input type="date" value={filterDataFim} onChange={(e) => setFilterDataFim(e.target.value)} className="h-9 w-36" />
+          <DateInput value={filterDataFim} onChange={(e) => setFilterDataFim(e.target.value)} className="h-9 w-36" />
         </div>
         {(filterCodigo || filterEquipamento || filterDataInicio || filterDataFim || filterResultado !== "__all__" || filterStatus !== "Em análise") && (
           <Button

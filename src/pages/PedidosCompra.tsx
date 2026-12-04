@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -611,7 +612,7 @@ const gerarExcel = (pedidosList: Pedido[]) => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1 block">Prazo necessário <span className="text-destructive">*</span></label>
-                <Input type="date" value={prazo} onChange={e => setPrazo(e.target.value)} />
+                <DateInput value={prazo} onChange={e => setPrazo(e.target.value)} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Responsável pela compra <span className="text-destructive">*</span></label>

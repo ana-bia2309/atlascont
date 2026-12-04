@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -636,7 +637,7 @@ export default function Boletos() {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Data de Vencimento *</label>
-                <Input type="date" value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} />
+                <DateInput value={form.data_vencimento} onChange={e => setForm(f => ({ ...f, data_vencimento: e.target.value }))} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -727,7 +728,7 @@ export default function Boletos() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1 block">Data do Pagamento *</label>
-                <Input type="date" value={dataPagamento} onChange={e => setDataPagamento(e.target.value)} />
+                <DateInput value={dataPagamento} onChange={e => setDataPagamento(e.target.value)} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Valor Pago</label>
@@ -812,7 +813,7 @@ export default function Boletos() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1 block">Próximo Vencimento</label>
-                <Input type="date" value={proximoVencimento} onChange={e => setProximoVencimento(e.target.value)} />
+                <DateInput value={proximoVencimento} onChange={e => setProximoVencimento(e.target.value)} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Valor *</label>

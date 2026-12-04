@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -490,7 +491,7 @@ export default function Kanban() {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Prazo</label>
-                <Input type="date" value={cardPrazo} onChange={e => setCardPrazo(e.target.value)} />
+                <DateInput value={cardPrazo} onChange={e => setCardPrazo(e.target.value)} />
               </div>
             </div>
             <div>

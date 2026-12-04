@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -363,9 +364,9 @@ export default function RelatorioMateriais() {
           </Select>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">De</span>
-            <Input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="w-36 h-9" />
+            <DateInput value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="w-36 h-9" />
             <span className="text-xs text-muted-foreground">até</span>
-            <Input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="w-36 h-9" />
+            <DateInput value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="w-36 h-9" />
           </div>
         </div>
       </div>

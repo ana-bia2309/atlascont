@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -651,7 +652,7 @@ export default function Ativos() {
                     </div>
                     <div>
                       <label className="text-sm font-medium">Data de Instalação</label>
-                      <Input type="date" value={form.data_instalacao} onChange={e => setForm(f => ({ ...f, data_instalacao: e.target.value }))} />
+                      <DateInput value={form.data_instalacao} onChange={e => setForm(f => ({ ...f, data_instalacao: e.target.value }))} />
                     </div>
                   </div>
                 </div>

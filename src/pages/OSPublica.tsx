@@ -7,6 +7,8 @@ import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, ArrowRight, MapPin, Wrench, Calendar, FileText, ClipboardList, Package } from "@/lib/icons";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { StatusDot } from "@/components/ui/status-dot";
+import { getStatusTone } from "@/lib/os-status";
 
 type OSData = {
   id: string;
@@ -36,12 +38,21 @@ type MaterialOS = {
   unidade: string | null;
 };
 
-const STATUS_MAP: Record<string, string> = {
-  "Concluída": "bg-emerald-50 text-emerald-700 border-emerald-200",
-  "Em andamento": "bg-sky-50 text-sky-700 border-sky-200",
-  "Não Iniciada": "bg-zinc-100 text-zinc-600 border-zinc-200",
-  "Atrasada": "bg-red-50 text-red-700 border-red-200",
+// Status antigos que não estão na lista padrão de O.S.
+const osTone = (status: string | null) => {
+  if (status === "Em andamento") return "info" as const;
+  if (status === "Atrasada") return "perigo" as const;
+  return getStatusTone(status);
 };
+
+function PublicBrand() {
+  return (
+    <div className="flex items-center gap-2">
+      <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
+      <span className="font-bold text-primary">Atlas Control</span>
+    </div>
+  );
+}
 
 const fmtDate = (d: string | null) => {
   if (!d) return null;
@@ -135,7 +146,8 @@ const { data: osData } = await (supabase as any)
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-4">
+        <PublicBrand />
         <p className="text-muted-foreground text-sm">Carregando O.S...</p>
       </div>
     );
@@ -143,12 +155,15 @@ const { data: osData } = await (supabase as any)
 
   if (!os) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 gap-4">
-        <ClipboardList className="h-12 w-12 text-muted-foreground/50" />
-        <p className="text-muted-foreground text-center">Ordem de Serviço não encontrada.</p>
-        <Button variant="outline" size="sm" onClick={() => navigate("/ordens-servico")}>
-          Ir para Ordens de Serviço
-        </Button>
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="w-full max-w-sm rounded-lg border bg-card p-8 flex flex-col items-center gap-4 text-center">
+          <PublicBrand />
+          <ClipboardList className="h-10 w-10 text-muted-foreground/50" />
+          <p className="text-muted-foreground">Ordem de Serviço não encontrada.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/ordens-servico")}>
+            Ir para Ordens de Serviço
+          </Button>
+        </div>
       </div>
     );
   }
@@ -164,12 +179,12 @@ const { data: osData } = await (supabase as any)
   return (
     <div className="min-h-screen bg-background">
       {/* Top bar */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 py-3">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
+      <div className="sticky top-0 z-10 bg-card/95 backdrop-blur border-b border-border px-4 py-3">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
+          <PublicBrand />
           <Button variant="ghost" size="sm" className="text-xs gap-1" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-3 w-3" /> Voltar
           </Button>
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atlas Control</span>
         </div>
       </div>
 
@@ -180,16 +195,13 @@ const { data: osData } = await (supabase as any)
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground font-mono">{os.codigo_os || "Sem código"}</p>
-                <h1 className="text-lg font-bold leading-tight mt-0.5">
+                <h1 className="text-lg font-bold leading-tight mt-0.5 text-foreground">
                   {os.titulo || os.equipamentos || "Ordem de Serviço"}
                 </h1>
               </div>
-              <span className={cn(
-                "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border shrink-0",
-                STATUS_MAP[os.status || ""] || "bg-muted text-muted-foreground border-border"
-              )}>
+              <StatusDot tone={osTone(os.status)} className="shrink-0 mt-0.5">
                 {os.status || "—"}
-              </span>
+              </StatusDot>
             </div>
 
             <Separator />
@@ -209,7 +221,8 @@ const { data: osData } = await (supabase as any)
                 {inicio && <p>Início: {inicio}</p>}
                 {prazo && (
                   <p className={cn(isOverdue && "text-red-600 font-medium")}>
-                    Prazo: {prazo} {isOverdue && "⚠️"}
+                    Prazo: {prazo}{" "}
+                    {isOverdue && <StatusDot tone="perigo" className="ml-1 align-middle text-xs">Atrasada</StatusDot>}
                   </p>
                 )}
                 {termino && <p>Término: {termino}</p>}

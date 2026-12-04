@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot } from "@/components/ui/status-dot";
 import { isFinishedStatus } from "@/lib/os-status";
@@ -601,7 +602,7 @@ export default function Estoque() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-sm font-medium mb-1 block">Data da Entrada</label>
-                <Input type="date" value={entradaData} onChange={e => setEntradaData(e.target.value)} />
+                <DateInput value={entradaData} onChange={e => setEntradaData(e.target.value)} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Fornecedor</label>
@@ -757,7 +758,7 @@ export default function Estoque() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="text-sm font-medium mb-1 block">Data da Saída</label>
-                <Input type="date" value={saidaData} onChange={e => setSaidaData(e.target.value)} />
+                <DateInput value={saidaData} onChange={e => setSaidaData(e.target.value)} />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Responsável</label>

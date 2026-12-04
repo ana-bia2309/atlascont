@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { DateInput } from "@/components/ui/date-input";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -486,9 +487,9 @@ export default function Cronogramas() {
         <div className="flex items-center gap-1.5">
           <CalendarIcon className="h-4 w-4 text-muted-foreground" />
           <span className="text-xs text-muted-foreground">Período:</span>
-          <Input type="date" value={dateStart} onChange={(e) => setDateStart(e.target.value)} className="w-[140px] h-9 text-sm" />
+          <DateInput value={dateStart} onChange={(e) => setDateStart(e.target.value)} className="w-[140px] h-9 text-sm" />
           <span className="text-xs text-muted-foreground">até</span>
-          <Input type="date" value={dateEnd} onChange={(e) => setDateEnd(e.target.value)} className="w-[140px] h-9 text-sm" />
+          <DateInput value={dateEnd} onChange={(e) => setDateEnd(e.target.value)} className="w-[140px] h-9 text-sm" />
         </div>
 
         {hasActiveFilters && (
@@ -746,11 +747,11 @@ export default function Cronogramas() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-medium mb-1 block">Data início *</label>
-                <Input type="date" value={editDataInicio} onChange={(e) => setEditDataInicio(e.target.value)} />
+                <DateInput value={editDataInicio} onChange={(e) => setEditDataInicio(e.target.value)} />
               </div>
               <div>
                 <label className="text-xs font-medium mb-1 block">Data término *</label>
-                <Input type="date" value={editDataTermino} onChange={(e) => setEditDataTermino(e.target.value)} />
+                <DateInput value={editDataTermino} onChange={(e) => setEditDataTermino(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
