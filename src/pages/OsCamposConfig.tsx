@@ -64,6 +64,7 @@ export default function OsCamposConfig() {
           campo: c.key,
           obrigatorio: config[c.key] || false,
         }));
+      rows.push({ company_id: companyId, campo: "fotos_antes_depois", obrigatorio: config.fotos_antes_depois || false });
 
       const { error } = await (supabase as any)
         .from("os_campos_config")
@@ -125,6 +126,27 @@ export default function OsCamposConfig() {
               </div>
             ))
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Ao concluir a O.S.</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div>
+              <p className="text-sm font-medium">Exigir foto de antes e de depois</p>
+              <p className="text-xs text-muted-foreground">
+                A O.S. só pode ser concluída com pelo menos uma foto de "antes" e uma de "depois", na aba Fotos.
+              </p>
+            </div>
+            <Switch
+              checked={config.fotos_antes_depois || false}
+              onCheckedChange={(v) => handleToggle("fotos_antes_depois", v)}
+              disabled={loading}
+            />
+          </div>
         </CardContent>
       </Card>
 

@@ -66,6 +66,7 @@ import MapaAtivos from "@/pages/MapaAtivos";
 import RelatorioTecnicos from "@/pages/RelatorioTecnicos";
 import Boletos from "@/pages/Boletos";
 import GerenciarEmpresas from "@/pages/GerenciarEmpresas";
+import ErrosSistema from "@/pages/ErrosSistema";
 import PortalCliente from "@/pages/PortalCliente";
 import RelatorioSaudeAtivos from "@/pages/RelatorioSaudeAtivos";
 import RelatorioGeralOS from "@/pages/RelatorioGeralOS";
@@ -136,6 +137,7 @@ const App = () => (
               <Route path="/mapa-ativos" element={<MapaAtivos />} />
               <Route path="/relatorio-tecnicos" element={<RelatorioTecnicos />} />
               <Route path="/gerenciar-empresas" element={<GerenciarEmpresas />} />
+              <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/relatorio-geral-os" element={<RelatorioGeralOS />} />
               <Route path="/relatorio-materiais-os" element={<RelatorioMateriais />} />

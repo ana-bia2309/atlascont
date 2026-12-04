@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "@/lib/icons";
+import { registrarErro } from "@/lib/registrarErro";
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("ErrorBoundary caught:", error, info.componentStack);
+    registrarErro(error, "componente", info.componentStack ? `Componentes:${info.componentStack}` : undefined);
   }
 
   render() {

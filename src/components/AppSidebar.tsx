@@ -1,6 +1,6 @@
 import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
-  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
+  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart,
   Users, TrendingUp, Star, ArrowLeftRight,
 } from "@/lib/icons";
@@ -480,6 +480,7 @@ export function AppSidebar() {
               <SidebarGroupContent>
                 <SidebarMenu>
                   <SidebarTopItem item={{ title: "Gerenciar Empresas", url: "/gerenciar-empresas", icon: Building2, iconColor: "#6366F1" }} collapsed={collapsed} />
+                  <SidebarTopItem item={{ title: "Erros do sistema", url: "/erros-sistema", icon: Bug, iconColor: "#6366F1" }} collapsed={collapsed} />
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

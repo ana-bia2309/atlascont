@@ -14,12 +14,17 @@ type OsPhoto = {
   user_id: string;
   photo_url: string;
   created_at: string;
+  momento?: "antes" | "depois" | null;
 };
+
+type Momento = "antes" | "depois";
+const ROTULO_MOMENTO: Record<string, string> = { antes: "Antes", depois: "Depois" };
 
 type LocalPhoto = {
   _localId: string;
   file: File;
   preview_url: string;
+  momento: Momento;
 };
 
 export interface FotosOSSectionHandle {
@@ -76,6 +81,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
               os_id: newOsId,
               user_id: profile.id,
               photo_url: filePath,
+              momento: item.momento,
             } as any);
           if (insErr) {
             await supabase.storage.from("anexos-os").remove([filePath]);
@@ -124,7 +130,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
 
     const totalCount = photos.length + local.length;
 
-    const handlePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handlePick = async (e: React.ChangeEvent<HTMLInputElement>, momento: Momento) => {
       if (!e.target.files?.length) return;
       const file = e.target.files[0];
 
@@ -143,7 +149,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
       if (!osId) {
         setLocal((prev) => [
           ...prev,
-          { _localId: next_local_id(), file, preview_url: URL.createObjectURL(file) },
+          { _localId: next_local_id(), file, preview_url: URL.createObjectURL(file), momento },
         ]);
         e.target.value = "";
         return;
@@ -184,6 +190,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
           os_id: osId,
           user_id: profile.id,
           photo_url: filePath,
+          momento,
         } as any);
       if (insertError) {
         toast({ title: "Erro ao salvar foto", description: insertError.message, variant: "destructive" });
@@ -217,7 +224,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
 
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold">Fotos</h3>
             <p className="text-xs text-muted-foreground">
@@ -225,24 +232,28 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
             </p>
           </div>
           {!readOnly && (
-            <label>
-              <input
-                type="file"
-                className="hidden"
-                accept=".jpg,.jpeg,.png,.webp"
-                onChange={handlePick}
-                disabled={uploading}
-              />
-              <Button variant="outline" size="sm" asChild disabled={uploading}>
-                <span className="cursor-pointer">
-                  {uploading ? (
-                    <><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Enviando...</>
-                  ) : (
-                    <><Camera className="mr-1 h-3 w-3" /> Adicionar Foto</>
-                  )}
-                </span>
-              </Button>
-            </label>
+            <div className="flex flex-wrap gap-2">
+              {(["antes", "depois"] as Momento[]).map((m) => (
+                <label key={m}>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    onChange={(e) => handlePick(e, m)}
+                    disabled={uploading}
+                  />
+                  <Button variant="outline" size="sm" asChild disabled={uploading}>
+                    <span className="cursor-pointer">
+                      {uploading ? (
+                        <><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Enviando...</>
+                      ) : (
+                        <><Camera className="mr-1 h-3 w-3" /> Foto de {m}</>
+                      )}
+                    </span>
+                  </Button>
+                </label>
+              ))}
+            </div>
           )}
         </div>
 
@@ -276,6 +287,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
                   </Button>
                 )}
                 <p className="text-[10px] text-muted-foreground p-1 truncate">
+                  {photo.momento ? <span className="font-semibold text-foreground">{ROTULO_MOMENTO[photo.momento]} · </span> : null}
                   {new Date(photo.created_at).toLocaleDateString("pt-BR")}
                 </p>
               </div>
@@ -294,7 +306,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
                   </Button>
                 )}
                 <p className="text-[10px] text-muted-foreground p-1 truncate">
-                  Pendente · será enviada ao salvar
+                  <span className="font-semibold text-foreground">{ROTULO_MOMENTO[item.momento]} · </span>Pendente · será enviada ao salvar
                 </p>
               </div>
             ))}

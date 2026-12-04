@@ -11,11 +11,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { BoasVindasDialog } from "@/components/BoasVindasDialog";
 import { useUserRole } from "@/hooks/use-user-role";
+import { useCompany } from "@/hooks/use-company";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { definirContextoErros } from "@/lib/registrarErro";
 
 type ProfileStatus = "loading" | "active" | "inactive" | "no_profile" | "error";
 
 export default function Layout() {
   const { session, loading, isRecovery } = useAuth();
+  const { companyId: companyIdErros } = useCompany();
+  useEffect(() => {
+    definirContextoErros({
+      userId: session?.user?.id ?? null,
+      email: session?.user?.email ?? null,
+      companyId: companyIdErros ?? null,
+    });
+  }, [session?.user?.id, session?.user?.email, companyIdErros]);
   const { can, canMenu, permissions, menuPermissions, loading: permLoading, refetch: refetchPerms } = usePermissions();
   const { role, loading: roleLoading } = useUserRole();
   const location = useLocation();
@@ -285,7 +296,10 @@ return (
             </button>
           </header>
           <main className="flex-1 p-6">
-            <Outlet />
+            {/* Cada tela fica isolada: se uma quebrar, o menu continua funcionando e o erro é registrado */}
+            <ErrorBoundary key={location.pathname}>
+              <Outlet />
+            </ErrorBoundary>
           </main>
           {/* Painel de boas-vindas: só no primeiro acesso de cada usuário */}
           <BoasVindasDialog />
