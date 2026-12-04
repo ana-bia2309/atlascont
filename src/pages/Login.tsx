@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles } from "@/lib/icons";
@@ -307,8 +307,8 @@ export default function Login() {
             {/* Rodapé com termos */}
             <p className="mt-8 text-center text-xs font-medium text-slate-400">
               Ao entrar, você concorda com os{" "}
-              <span className="cursor-pointer text-slate-600 hover:underline">Termos de Serviço</span> e{" "}
-              <span className="cursor-pointer text-slate-600 hover:underline">Política de Privacidade</span>.
+              <Link to="/termos" target="_blank" rel="noopener" className="text-slate-600 hover:underline">Termos de Uso</Link> e{" "}
+              <Link to="/privacidade" target="_blank" rel="noopener" className="text-slate-600 hover:underline">Política de Privacidade</Link>.
             </p>
           </div>
         </div>

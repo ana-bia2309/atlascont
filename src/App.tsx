@@ -26,6 +26,8 @@ import RelatorioMensal from "@/pages/RelatorioMensal";
 import Relatorios from "@/pages/Relatorios";
 import ControleAcesso from "@/pages/ControleAcesso";
 import Login from "@/pages/Login";
+import TermosUso from "@/pages/TermosUso";
+import PoliticaPrivacidade from "@/pages/PoliticaPrivacidade";
 import ResetPassword from "@/pages/ResetPassword";
 
 import HistoricoAtividades from "@/pages/HistoricoAtividades";
@@ -145,6 +147,8 @@ const App = () => (
               <Route path="/emprestimos" element={<MeusEmprestimos />} />
             </Route>
             <Route path="/login" element={<Login />} />
+            <Route path="/termos" element={<TermosUso />} />
+            <Route path="/privacidade" element={<PoliticaPrivacidade />} />
             <Route path="/portal-cliente" element={<PortalCliente />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
