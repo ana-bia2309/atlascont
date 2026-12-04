@@ -57,6 +57,10 @@ type ChamadoExterno = {
   analisado_por: string | null;
   analisado_por_nome: string | null;
   created_at: string;
+  canal?: string | null;
+  telefone?: string | null;
+  ramal?: string | null;
+  foto_path?: string | null;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -95,6 +99,26 @@ const situacaoTone = (status: string, resultado: string | null): StatusTone => {
   if (status === "Em análise") return "atencao";
   return "neutro";
 };
+
+function FotoChamado({ path }: { path: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let ativo = true;
+    supabase.storage.from("chamados-fotos").createSignedUrl(path, 3600).then(({ data }) => {
+      if (ativo) setUrl(data?.signedUrl ?? null);
+    });
+    return () => { ativo = false; };
+  }, [path]);
+  if (!url) return null;
+  return (
+    <div>
+      <div className="font-semibold mb-1">Foto enviada:</div>
+      <a href={url} target="_blank" rel="noopener">
+        <img src={url} alt="Foto do problema" className="max-h-60 rounded-md border object-contain" />
+      </a>
+    </div>
+  );
+}
 
 export default function ChamadosExternos() {
   const navigate = useNavigate();
@@ -470,12 +494,20 @@ const fetchData = useCallback(async () => {
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-sm">Dados do chamado</CardTitle></CardHeader>
                 <CardContent className="space-y-2">
-                  <div><span className="font-semibold">Solicitante:</span> {analyzing.solicitante_nome || "—"}</div>
+                  <div><span className="font-semibold">Solicitante:</span> {analyzing.solicitante_nome || "—"}
+                    {analyzing.canal === "qr" && (
+                      <Badge variant="outline" className="ml-2 align-middle text-[11px]">Aberto pelo QR code</Badge>
+                    )}
+                  </div>
+                  {(analyzing.telefone || analyzing.ramal) && (
+                    <div><span className="font-semibold">Contato:</span> {[analyzing.telefone, analyzing.ramal && `ramal ${analyzing.ramal}`].filter(Boolean).join(" · ")}</div>
+                  )}
                   <div><span className="font-semibold">Aberto em:</span> {format(new Date(analyzing.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div>
                   <div>
                     <div className="font-semibold mb-1">Descrição do problema:</div>
                     <div className="rounded-md border bg-muted/40 p-2 whitespace-pre-wrap">{analyzing.descricao_problema}</div>
                   </div>
+                  {analyzing.foto_path && <FotoChamado path={analyzing.foto_path} />}
                   {analyzing.status !== "Em análise" && (() => {
                     const resultado = getResultado(analyzing);
                     const osCode = analyzing.os_id ? osCodes[analyzing.os_id] : null;

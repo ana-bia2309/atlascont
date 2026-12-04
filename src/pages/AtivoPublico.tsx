@@ -19,6 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { STATUS_TONES } from "@/lib/os-status";
+import { RelatarProblemaCard } from "@/components/RelatarProblemaCard";
 
 type AtivoPublicoData = {
   id: string;
@@ -253,6 +254,8 @@ export default function AtivoPublico() {
             </div>
           </CardContent>
         </Card>
+
+        <RelatarProblemaCard ativoId={ativo.id} ativoNome={ativo.nome} />
 
         <Card>
           <CardContent className="space-y-5 pt-5">
