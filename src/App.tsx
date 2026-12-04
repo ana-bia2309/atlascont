@@ -26,6 +26,7 @@ import RelatorioMensal from "@/pages/RelatorioMensal";
 import Relatorios from "@/pages/Relatorios";
 import ControleAcesso from "@/pages/ControleAcesso";
 import Login from "@/pages/Login";
+import Apresentacao from "@/pages/Apresentacao";
 import TermosUso from "@/pages/TermosUso";
 import PoliticaPrivacidade from "@/pages/PoliticaPrivacidade";
 import ResetPassword from "@/pages/ResetPassword";
@@ -86,7 +87,7 @@ const App = () => (
         <AuthProvider>
           <ScrollToTop />
           <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<Apresentacao />} />
             <Route element={<Layout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/blocos" element={<Blocos />} />

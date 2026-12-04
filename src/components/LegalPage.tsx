@@ -35,12 +35,12 @@ export function LegalPage({ titulo, resumo, secoes, outro }: Props) {
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link to="/login" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-2.5">
             <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
             <span className="text-[15px] font-bold tracking-tight text-primary">Atlas Control</span>
           </Link>
           <Link
-            to="/login"
+            to="/"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar
