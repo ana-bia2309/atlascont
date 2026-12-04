@@ -500,6 +500,15 @@ export function AppSidebar() {
               {!collapsed && <span>Sair</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {!collapsed && (
+            <SidebarMenuItem>
+              <div className="flex items-center gap-1.5 px-2 pb-1 pt-0.5 text-[11px] text-muted-foreground">
+                <a href="/termos" target="_blank" rel="noopener" className="hover:text-foreground hover:underline">Termos de Uso</a>
+                <span aria-hidden="true">·</span>
+                <a href="/privacidade" target="_blank" rel="noopener" className="hover:text-foreground hover:underline">Privacidade</a>
+              </div>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
