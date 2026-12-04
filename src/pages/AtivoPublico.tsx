@@ -117,6 +117,8 @@ export default function AtivoPublico() {
   const [osList, setOsList] = useState<OSResumo[]>([]);
   const [opList, setOpList] = useState<OPResumo[]>([]);
   const [loading, setLoading] = useState(true);
+  // true quando quem abriu está logado na empresa do equipamento
+  const [interno, setInterno] = useState(false);
 
 
   const fetchData = useCallback(async () => {
@@ -128,80 +130,30 @@ export default function AtivoPublico() {
 
     setLoading(true);
 
-    setLoading(true);
+    // A página é aberta pelo QR code, normalmente sem login. Por isso os dados
+    // vêm de uma função do banco (ativo_publico) que pode ser chamada por
+    // visitantes e devolve só o necessário. Dados internos (nº de série,
+    // patrimônio, observações, responsável técnico) só vêm para quem está
+    // logado na empresa do equipamento.
+    const { data, error } = await (supabase as any).rpc("ativo_publico", { p_id: id.trim() });
 
-
-    const { data: ativoData } =
-  await ((supabase as any)
-    .from("ativos")
-    .select(
-      "id,nome,codigo_identificacao,sistema,tipo,grupo_equipamentos,marca,modelo,numero_serie,patrimonio,responsavel_tecnico,data_instalacao,observacoes,bloco_id,andar,sala,grupo_areas,area_pavimento,identificacao_ambiente,status"
-    ))
-    .eq("id", id?.trim())
-    .maybeSingle();
-
-    if (!ativoData) {
+    if (error || !data?.ativo) {
       setAtivo(null);
       setBlocoNome("—");
       setOsList([]);
       setOpList([]);
+      setInterno(false);
       setLoading(false);
       return;
     }
 
-    setAtivo(ativoData as AtivoPublicoData);
-
-    let blocoData: { nome?: string | null } | null = null;
-
-   if (ativoData.bloco_id) {
-  const { data } = await (supabase as any)
-    .from("blocos")
-    .select("nome")
-    .eq("id", ativoData.bloco_id)
-        .maybeSingle();
-  blocoData = data;
-}
-
-  const [{ data: osData }, { data: opData }] =
-  await Promise.all([
-    ((supabase as any)
-      .from("ordens_servico")
-      .select(
-        "id,codigo_os,status,prazo"
-      ))
-      .eq("ativo_id", id)
-            .not(
-        "status",
-        "eq",
-        "Cancelada"
-      )
-      .order("created_at", {
-        ascending: false,
-      })
-      .limit(10),
-
-    ((supabase as any)
-      .from("ordens_preventivas")
-      .select(
-        "id,codigo_op,status,prazo,data_inicio,finalizado_em"
-      ))
-      .eq("ativo_id", id)
-            .not(
-        "status",
-        "eq",
-        "Cancelada"
-      )
-      .order("created_at", {
-        ascending: false,
-      })
-      .limit(10),
-  ]);
-
-    setBlocoNome(blocoData?.nome || "—");
-    setOsList((osData as OSResumo[]) || []);
-    setOpList((opData as OPResumo[]) || []);
+    setAtivo(data.ativo as AtivoPublicoData);
+    setInterno(!!data.interno);
+    setBlocoNome(data.bloco_nome || "—");
+    setOsList((data.os as OSResumo[]) || []);
+    setOpList((data.op as OPResumo[]) || []);
     setLoading(false);
-}, [id]);
+  }, [id]);
 
   useEffect(() => {
     fetchData();
@@ -315,8 +267,8 @@ export default function AtivoPublico() {
                 <DetailItem label="Status" value={statusInfo.label} />
                 <DetailItem label="Marca" value={displayValue(ativo.marca)} />
                 <DetailItem label="Modelo" value={displayValue(ativo.modelo)} />
-                <DetailItem label="Número de série" value={displayValue(ativo.numero_serie)} />
-                <DetailItem label="Patrimônio" value={displayValue(ativo.patrimonio)} />
+                {interno && <DetailItem label="Número de série" value={displayValue(ativo.numero_serie)} />}
+                {interno && <DetailItem label="Patrimônio" value={displayValue(ativo.patrimonio)} />}
               </div>
             </div>
 
@@ -338,13 +290,13 @@ export default function AtivoPublico() {
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Responsabilidade e instalação</h2>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                {interno && <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
                   <div className="mb-1 flex items-center gap-2">
                     <User className="h-4 w-4 text-muted-foreground" />
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Responsável técnico</p>
                   </div>
                   <p className="text-sm font-medium break-words">{displayValue(ativo.responsavel_tecnico)}</p>
-                </div>
+                </div>}
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
                   <div className="mb-1 flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
