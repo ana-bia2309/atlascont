@@ -11,10 +11,10 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { RefreshCw, Download, FileSpreadsheet, Gauge, AlertTriangle } from "@/lib/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { format, subDays } from "date-fns";
-import * as XLSX from "xlsx";
+import { exportarExcel as gerarExcel, pdfTabela, addPdfFooter, DOC_CORES } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
+import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
 
 type OSRow = { id: string; codigo_os: string | null; status: string; prazo: string | null; finalizado_em: string | null; bloco_id: string | null; responsible_user_id: string | null };
 type Avaliacao = {
@@ -183,10 +183,14 @@ export default function RelatorioIMR() {
       "O.S. no período": t.qtdOS,
       "Avaliações": t.qtdAvaliacoes,
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "IMR por Responsável");
-    XLSX.writeFile(wb, `imr-${filterDateFrom}-a-${filterDateTo}.xlsx`);
+    gerarExcel(`imr-${filterDateFrom}-a-${filterDateTo}.xlsx`, [
+      {
+        nome: "IMR por Responsável",
+        titulo: "IMR — Índice de Medição de Rendimento",
+        subtitulo: `Período: ${format(new Date(filterDateFrom), "dd/MM/yyyy")} a ${format(new Date(filterDateTo), "dd/MM/yyyy")} · IMR Geral: ${fmtPct(calc.imr)}`,
+        linhas: rows,
+      },
+    ]);
   };
 
   const exportarPDF = async () => {
@@ -204,38 +208,32 @@ export default function RelatorioIMR() {
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
-      doc.setTextColor(30, 30, 40);
-      doc.text(`Prazos cumpridos: ${fmtPct(calc.pctPrazo)} (${calc.cumpridosQtd}/${calc.comPrazoQtd})   ·   Avaliação média: ${fmtPct(calc.pctAvaliacao)} (${calc.avaliadasQtd} avaliação(ões))`, 14, y);
+      doc.setTextColor(...DOC_CORES.texto);
+      doc.text(`Prazos cumpridos: ${fmtPct(calc.pctPrazo)} (${calc.cumpridosQtd}/${calc.comPrazoQtd})   ·   Avaliação média: ${fmtPct(calc.pctAvaliacao)} (${calc.avaliadasQtd} avaliação(ões))`, 10, y);
       y += 8;
 
       if (pontosDeAtencao.length > 0) {
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.5);
-        doc.setTextColor(30, 30, 40);
-        doc.text("Pontos de Atenção:", 14, y);
-        y += 5;
+        y = addSectionTitle(doc, "Pontos de Atenção", y);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
-        doc.setTextColor(50, 50, 60);
+        doc.setTextColor(...DOC_CORES.texto);
         pontosDeAtencao.forEach((p) => {
-          const lines = doc.splitTextToSize(`• ${p}`, pageW - 28) as string[];
-          doc.text(lines, 14, y);
+          const lines = doc.splitTextToSize(`• ${p}`, pageW - 20) as string[];
+          doc.text(lines, 10, y);
           y += lines.length * 4.2 + 1.5;
         });
         y += 3;
       }
 
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Responsável", "% Prazos Cumpridos", "% Avaliação", "IMR", "O.S. no período", "Avaliações"]],
         body: calc.tecnicos.map((t) => [t.nome, fmtPct(t.pctPrazo), fmtPct(t.pctAvaliacao), fmtPct(t.imr), t.qtdOS, t.qtdAvaliacoes]),
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
+      addPdfFooter(doc);
       doc.save(`imr-${filterDateFrom}-a-${filterDateTo}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {

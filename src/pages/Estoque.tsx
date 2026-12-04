@@ -20,7 +20,7 @@ import { Plus, RefreshCw, Search, Package, TrendingDown, TrendingUp, History, X,
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel as gerarExcelPadrao } from "@/lib/docStyle";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
@@ -381,11 +381,9 @@ export default function Estoque() {
       "Qtd Mínima": i.quantidade_minima,
       "Status": i.quantidade_disponivel < 0 ? "Negativo" : i.quantidade_disponivel === 0 ? "Zerado" : i.quantidade_disponivel <= i.quantidade_minima ? "Baixo" : "OK",
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Estoque");
-    XLSX.writeFile(wb, `estoque_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    gerarExcelPadrao(`estoque_${format(new Date(), "yyyy-MM-dd")}.xlsx`, [
+      { nome: "Estoque", titulo: "Relatório de Estoque", linhas: rows },
+    ]);
   };
 
   const itensValidos = entradaItens.filter(i => i.material_id && Number(i.quantidade) > 0);

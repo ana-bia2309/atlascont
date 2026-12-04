@@ -220,18 +220,19 @@ const fetchData = useCallback(async () => {
     const year = parseInt(selectedYear);
     let html = `<html><head><meta charset="utf-8"><title>Relatório Homem-Hora</title>
     <style>
-      body{font-family:Arial,sans-serif;padding:20px;font-size:12px}
+      body{font-family:Arial,Helvetica,sans-serif;padding:20px;font-size:12px;color:#1A1D2B}
       .brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
       .brand img{height:32px}
-      h1{font-size:18px;margin:0;color:#3A355C}
-      h2{font-size:13px;color:#666;margin-bottom:16px}
+      h1{font-size:18px;margin:0;color:#39345B}
+      h2{font-size:13px;font-weight:normal;color:#5F6675;margin-bottom:16px}
       table{border-collapse:collapse;width:100%}
-      th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
-      th{background:#3A355C;color:#fff;font-size:11px}
-      tr:nth-child(even){background:#f4f3f7}
-      .total{font-weight:bold;background:#E4E1ED}
-      .prev{color:#3A355C;font-weight:bold}
+      th,td{border:1px solid #DDE1E8;padding:6px 8px;text-align:left}
+      th{background:#39345B;color:#fff;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      tbody tr:nth-child(even){background:#F6F7FA;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .total{font-weight:bold;color:#39345B;background:#ECEAF6 !important}
+      .prev{color:#39345B;font-weight:bold}
       .cor{color:#6C6498;font-weight:bold}
+      .rodape{margin-top:16px;padding-top:6px;border-top:1px solid #DDE1E8;font-size:10px;color:#5F6675}
     </style></head><body>
     <div class="brand"><img src="${window.location.origin}/icons/icon-256.png" /><h1>Atlas Control — Relatório Homem-Hora</h1></div>
     <h2>${MONTHS[month]}/${year} — Aba: ${tab.toUpperCase()}</h2>
@@ -252,7 +253,8 @@ const fetchData = useCallback(async () => {
       </tr>`;
     });
     html += `<tr class="total"><td colspan="7">TOTAL</td><td>${formatHours(totalGeral)}</td></tr>`;
-    html += `</tbody></table></body></html>`;
+    const gerado = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    html += `</tbody></table><div class="rodape">Atlas Control · Gerado em ${gerado}</div></body></html>`;
 
     const w = window.open("", "_blank");
     if (w) {

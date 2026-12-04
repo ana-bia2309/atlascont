@@ -10,6 +10,7 @@ import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { getCompanyInfo } from "@/lib/pdfHeader";
+import { DOC_CORES, addPdfFooter, pdfTabela } from "@/lib/docStyle";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -108,20 +109,23 @@ const MAX_PDF_PAGES = 3;   // páginas renderizadas por anexo PDF
 const IMG_MAX_H = 195;     // altura máxima de um anexo renderizado (mm)
 const ANEXO_BUCKET = "anexos-os";
 
+// Paleta alinhada ao padrão dos documentos (src/lib/docStyle.ts → DOC_CORES):
+// roxo-escuro da marca no lugar do azul-marinho antigo. Verde/vermelho/âmbar
+// ficam só para indicar status, em tons discretos.
 const C = {
-  navy:      [16, 36, 86]    as [number, number, number],
-  navyMid:   [40, 70, 140]   as [number, number, number],
-  navyLight: [233, 239, 252] as [number, number, number],
-  green:     [22, 138, 70]   as [number, number, number],
-  red:       [186, 46, 46]   as [number, number, number],
-  amber:     [176, 108, 12]  as [number, number, number],
-  sky:       [16, 118, 186]  as [number, number, number],
-  gray:      [108, 118, 134] as [number, number, number],
-  grayLight: [246, 248, 251] as [number, number, number],
+  navy:      DOC_CORES.primaria,
+  navyMid:   DOC_CORES.primariaSuave,
+  navyLight: DOC_CORES.fundoDestaque,
+  green:     [46, 125, 90]   as [number, number, number],
+  red:       [192, 57, 43]   as [number, number, number],
+  amber:     [166, 110, 30]  as [number, number, number],
+  sky:       DOC_CORES.primariaSuave, // "em execução" no roxo suave da marca (sem azul)
+  gray:      DOC_CORES.textoSuave,
+  grayLight: DOC_CORES.linhaAlternada,
   white:     [255, 255, 255] as [number, number, number],
-  dark:      [24, 30, 46]    as [number, number, number],
-  border:    [203, 212, 228] as [number, number, number],
-  blueSoft:  [176, 200, 245] as [number, number, number],
+  dark:      DOC_CORES.texto,
+  border:    DOC_CORES.borda,
+  blueSoft:  [214, 210, 236] as [number, number, number], // lilás claro p/ texto sobre a faixa roxa
 };
 
 // ─── Helpers gerais ───────────────────────────────────────────────────────────
@@ -713,6 +717,7 @@ function drawMateriaisTable(doc: jsPDF, mats: Material[], y: number): number {
   y = drawSectionTitle(doc, "MATERIAIS APLICADOS NESTA O.S.", y);
 
   autoTable(doc, {
+    ...pdfTabela,
     startY: y,
     head: [["Material", "Unid.", "Qtd.", "Vl. Unitário", "Subtotal"]],
     body: mats.map(m => [
@@ -726,17 +731,7 @@ function drawMateriaisTable(doc: jsPDF, mats: Material[], y: number): number {
       { content: "TOTAL DA O.S.", colSpan: 4, styles: { halign: "right" } } as any,
       { content: fmtMoney(total), styles: { halign: "right" } } as any,
     ]],
-    headStyles: {
-      fillColor: C.navy, textColor: C.white,
-      fontSize: FS_SMALL, fontStyle: "bold", halign: "center",
-      cellPadding: 2,
-    },
-    bodyStyles: { fontSize: FS_SMALL, textColor: C.dark, cellPadding: 1.8 },
-    alternateRowStyles: { fillColor: C.navyLight },
-    footStyles: {
-      fillColor: C.navyMid, textColor: C.white,
-      fontStyle: "bold", fontSize: FS_SMALL,
-    },
+    headStyles: { ...pdfTabela.headStyles, halign: "center" },
     columnStyles: {
       0: { cellWidth: "auto", halign: "left" },
       1: { cellWidth: 15, halign: "center" },
@@ -839,19 +834,15 @@ function drawMemorialCalculo(doc: jsPDF, memorial: MemorialData, y: number): num
   columnStyles[ativoIds.length + 3] = { cellWidth: 26, halign: "right", fontStyle: "bold" };
 
   autoTable(doc, {
+    ...pdfTabela,
     startY: y,
     head,
     body,
     foot,
-    headStyles: {
-      fillColor: C.navy, textColor: C.white,
-      fontSize: 7.5, fontStyle: "bold", halign: "center", cellPadding: 1.8,
-    },
-    bodyStyles: { fontSize: 7.5, textColor: C.dark, cellPadding: 1.6 },
-    alternateRowStyles: { fillColor: C.navyLight },
-    footStyles: {
-      fillColor: C.navyMid, textColor: C.white, fontStyle: "bold", fontSize: 7.5, halign: "center",
-    },
+    // Tabela com colunas dinâmicas (uma por ativo): fonte/padding compactos para caber
+    styles: { ...pdfTabela.styles, fontSize: 7.5, cellPadding: 1.6 },
+    headStyles: { ...pdfTabela.headStyles, fontSize: 7.5, halign: "center" },
+    footStyles: { ...pdfTabela.footStyles, fontSize: 7.5, halign: "center" },
     columnStyles,
     margin: { top: MT, bottom: MB, left: ML, right: MR },
     tableWidth: CW,
@@ -1067,7 +1058,7 @@ function drawCapa(
   doc.text(periodo, tx, 34.5);
 
   doc.setFontSize(7);
-  doc.setTextColor(150, 180, 235);
+  doc.setTextColor(...C.blueSoft);
   doc.text(`Emitido em ${format(new Date(), "dd/MM/yyyy HH:mm")}`, PW - MR, 45, { align: "right" });
 
   // Cards de resumo
@@ -1102,6 +1093,7 @@ function drawCapa(
   y = drawSectionTitle(doc, "SUMÁRIO DAS ORDENS DE SERVIÇO", y);
 
   autoTable(doc, {
+    ...pdfTabela,
     startY: y,
     head: [["Código", "Status", "Bloco", "Ambiente", "Técnico", "Abertura", "Custo (R$)"]],
     body: osList.map(os => [
@@ -1117,15 +1109,10 @@ function drawCapa(
       { content: "CUSTO TOTAL DO PERÍODO", colSpan: 6, styles: { halign: "right" } } as any,
       { content: stats.custo.replace("R$ ", ""), styles: { halign: "right" } } as any,
     ]],
-    headStyles: {
-      fillColor: C.navy, textColor: C.white,
-      fontSize: 7.5, fontStyle: "bold", halign: "center", cellPadding: 1.8,
-    },
-    bodyStyles: { fontSize: 7.5, textColor: C.dark, cellPadding: 1.6 },
-    alternateRowStyles: { fillColor: C.navyLight },
-    footStyles: {
-      fillColor: C.navyMid, textColor: C.white, fontStyle: "bold", fontSize: 7.5,
-    },
+    // Sumário com 7 colunas em retrato: fonte/padding compactos para caber
+    styles: { ...pdfTabela.styles, fontSize: 7.5, cellPadding: 1.6 },
+    headStyles: { ...pdfTabela.headStyles, fontSize: 7.5, halign: "center" },
+    footStyles: { ...pdfTabela.footStyles, fontSize: 7.5 },
     columnStyles: {
       0: { cellWidth: 20, halign: "center" },
       1: { cellWidth: 26, halign: "center" },
@@ -1239,15 +1226,13 @@ function drawResumoConsolidado(
   columnStyles[osComMat.length + 3] = { cellWidth: valorColW, halign: "right", fontStyle: "bold" };
 
   autoTable(doc, {
+    ...pdfTabela,
     startY: y,
     head,
     body,
-    headStyles: {
-      fillColor: C.navy, textColor: C.white,
-      fontSize: 7.5, fontStyle: "bold", halign: "center", cellPadding: 1.6,
-    },
-    bodyStyles: { fontSize: 7.5, textColor: C.dark, cellPadding: 1.5 },
-    alternateRowStyles: { fillColor: C.navyLight },
+    // Uma coluna por O.S.: fonte/padding compactos para caber
+    styles: { ...pdfTabela.styles, fontSize: 7.5, cellPadding: 1.5 },
+    headStyles: { ...pdfTabela.headStyles, fontSize: 7.5, halign: "center" },
     columnStyles,
     margin: { top: MT, bottom: MB, left: ML, right: MR },
     tableWidth: CW,
@@ -1256,7 +1241,7 @@ function drawResumoConsolidado(
   // ── Barra TOTAL GERAL desenhada manualmente (centralização garantida) ──
   let totalY = (doc as any).lastAutoTable.finalY;
   if (totalY + 12 > PH - MB) { doc.addPage(); totalY = MT; }
-  doc.setFillColor(...C.dark);
+  doc.setFillColor(...C.navy);
   doc.rect(ML, totalY, CW, 9, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
@@ -1280,19 +1265,12 @@ function drawResumoConsolidado(
 
 // ─── Paginação / rodapé ───────────────────────────────────────────────────────
 
+// Rodapé padrão (linha fina + "Página X de Y"), mantendo a marca da empresa-cliente
 function drawPageNumbers(doc: jsPDF, companyNome: string): void {
-  const total = doc.getNumberOfPages();
-  for (let i = 1; i <= total; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(...C.border);
-    doc.setLineWidth(0.3);
-    doc.line(ML, PH - 11, PW - MR, PH - 11);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(...C.gray);
-    doc.text(`${companyNome}  •  Relatório Geral de Ordens de Serviço`, ML, PH - 6.5);
-    doc.text(`Página ${i} de ${total}`, PW - MR, PH - 6.5, { align: "right" });
-  }
+  addPdfFooter(
+    doc,
+    `${companyNome} · Relatório Geral de Ordens de Serviço · Gerado em ${format(new Date(), "dd/MM/yyyy HH:mm")}`,
+  );
 }
 
 // ─── Função principal ─────────────────────────────────────────────────────────

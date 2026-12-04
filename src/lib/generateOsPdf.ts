@@ -1,6 +1,8 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
+import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
+import { DOC_CORES, addPdfFooter, pdfTabela } from "@/lib/docStyle";
 
 type OsData = {
   codigo_os: string | null;
@@ -23,29 +25,23 @@ const fmtDate = (d: string | null) => {
   try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return "—"; }
 };
 
-export function generateOsPdf(os: OsData) {
+export async function generateOsPdf(os: OsData): Promise<void> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 15;
+  const margin = 10; // alinhado ao cabeçalho e rodapé padrão
   const contentWidth = pageWidth - margin * 2;
   let y = margin;
 
-  // Header
-  doc.setFillColor(15, 23, 42); // slate-900
-  doc.rect(0, 0, pageWidth, 32, "F");
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(18);
-  doc.setFont("helvetica", "bold");
-  doc.text("Atlas Control", margin, 14);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text(`Emissão: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, pageWidth - margin, 14, { align: "right" });
-  doc.setFontSize(12);
-  doc.text(`Ordem de Serviço — ${os.codigo_os || "Sem código"}`, margin, 26);
-  y = 40;
+  // Cabeçalho padrão (marca Atlas Control, como já era)
+  y = await addPdfHeader(
+    doc,
+    `Ordem de Serviço — ${os.codigo_os || "Sem código"}`,
+    `Emissão: ${format(new Date(), "dd/MM/yyyy HH:mm")}`,
+    getAtlasCompanyInfo()
+  );
+  y += 4;
 
-  // Reset text color
-  doc.setTextColor(30, 30, 30);
+  doc.setTextColor(...DOC_CORES.texto);
 
   // Info fields in a grid
   const fields: [string, string][] = [
@@ -68,10 +64,10 @@ export function generateOsPdf(os: OsData) {
     const x = margin + col * colW;
     const fy = y + row * 12;
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(120, 120, 120);
+    doc.setTextColor(...DOC_CORES.textoSuave);
     doc.text(field[0], x, fy);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(30, 30, 30);
+    doc.setTextColor(...DOC_CORES.texto);
     doc.text(field[1], x, fy + 5);
   });
 
@@ -80,14 +76,10 @@ export function generateOsPdf(os: OsData) {
   // Long text sections
   const addLongSection = (title: string, text: string) => {
     if (y > 260) { doc.addPage(); y = margin; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(30, 30, 30);
-    doc.text(title, margin, y);
-    y += 5;
+    y = addSectionTitle(doc, title, y);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(60, 60, 60);
+    doc.setTextColor(...DOC_CORES.texto);
     const lines = doc.splitTextToSize(text, contentWidth);
     lines.forEach((line: string) => {
       if (y > 280) { doc.addPage(); y = margin; }
@@ -107,13 +99,10 @@ export function generateOsPdf(os: OsData) {
   // Materials table
   if (os.materiais.length > 0) {
     if (y > 240) { doc.addPage(); y = margin; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(30, 30, 30);
-    doc.text("Materiais Utilizados", margin, y);
-    y += 2;
+    y = addSectionTitle(doc, "Materiais Utilizados", y) - 3;
 
     autoTable(doc, {
+      ...pdfTabela,
       startY: y,
       margin: { left: margin, right: margin },
       head: [["Material", "Qtd", "Unidade", "Custo Unit.", "Custo Total", "Fornecedor", "Data"]],
@@ -126,9 +115,6 @@ export function generateOsPdf(os: OsData) {
         m.fornecedor || "—",
         m.data_compra ? fmtDate(m.data_compra) : "—",
       ]),
-      styles: { fontSize: 7, cellPadding: 2 },
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
-      alternateRowStyles: { fillColor: [245, 245, 245] },
     });
 
     y = (doc as any).lastAutoTable.finalY + 6;
@@ -137,14 +123,10 @@ export function generateOsPdf(os: OsData) {
   // Anexos
   if (os.anexos.length > 0) {
     if (y > 260) { doc.addPage(); y = margin; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(30, 30, 30);
-    doc.text("Anexos", margin, y);
-    y += 5;
+    y = addSectionTitle(doc, "Anexos", y);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(60, 60, 60);
+    doc.setTextColor(...DOC_CORES.texto);
     os.anexos.forEach((a) => {
       if (y > 280) { doc.addPage(); y = margin; }
       doc.text(`• ${a.nome_arquivo}`, margin, y);
@@ -152,5 +134,6 @@ export function generateOsPdf(os: OsData) {
     });
   }
 
+  addPdfFooter(doc);
   doc.save(`OS_${(os.codigo_os || "sem-codigo").replace(/\s+/g, "_")}.pdf`);
 }

@@ -53,7 +53,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
-import * as XLSX from "xlsx";
+import { exportarExcel } from "@/lib/docStyle";
 import SignatureCanvas from "react-signature-canvas";
 import { cn } from "@/lib/utils";
 import { logActivity, computeDiff } from "@/lib/activity-log";
@@ -1407,11 +1407,9 @@ export default function OrdensServico() {
       "Data Conclusão": fmtDate(os.finalizado_em || os.data_termino),
       "Custo Total (R$)": os.custo_total || 0,
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = Object.keys(rows[0] || {}).map((k) => ({ wch: Math.min(Math.max(k.length + 4, 12), 40) }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "O.S. Selecionadas");
-    XLSX.writeFile(wb, `os-selecionadas-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    exportarExcel(`os-selecionadas-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "O.S. Selecionadas", titulo: "Ordens de Serviço Selecionadas", subtitulo: `${selected.length} O.S.`, linhas: rows },
+    ]);
     toast({ title: `${selected.length} O.S. exportada(s) para Excel` });
   };
   const handleSalvarAssinatura = async () => {

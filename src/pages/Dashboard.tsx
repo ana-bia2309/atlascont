@@ -26,7 +26,8 @@ import DashboardSatisfactionScore from "@/components/dashboard/DashboardSatisfac
 import DashboardRiskHeatmap from "@/components/dashboard/DashboardRiskHeatmap";
 import DashboardFunilChamados from "@/components/dashboard/DashboardFunilChamados";
 import DashboardWeather from "@/components/dashboard/DashboardWeather";
-import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
+import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
+import { pdfTabela, addPdfFooter } from "@/lib/docStyle";
 type AtividadeGlobal = {
   id: string;
   os_id: string;
@@ -442,10 +443,9 @@ useRealtime(
             const startY = await addPdfHeader(doc, "Relatório Executivo", format(new Date(), "dd/MM/yyyy HH:mm"), company);
 
             // Resumo OS
-            doc.setFontSize(13); doc.setTextColor(30);
-            doc.text("Resumo de Ordens de Serviço", 14, startY);
             autoTable(doc, {
-              startY: startY + 4,
+              ...pdfTabela,
+              startY: addSectionTitle(doc, "Resumo de Ordens de Serviço", startY),
               head: [["Indicador", "Quantidade"]],
               body: [
                 ["Total de OS", stats.total],
@@ -455,34 +455,28 @@ useRealtime(
                 ["Preventivas", preventivaCount],
                 ["Corretivas", corretivaCount],
               ],
-              headStyles: { fillColor: [58, 53, 92] },
-              styles: { fontSize: 10 },
             });
 
             // OS por Prioridade
             const y1 = (doc as any).lastAutoTable.finalY + 10;
-            doc.setFontSize(13); doc.text("OS por Prioridade", 14, y1);
             autoTable(doc, {
-              startY: y1 + 4,
+              ...pdfTabela,
+              startY: addSectionTitle(doc, "OS por Prioridade", y1),
               head: [["Prioridade", "Quantidade"]],
               body: Object.entries(prioStats).map(([k, v]) => [k, v]),
-              headStyles: { fillColor: [58, 53, 92] },
-              styles: { fontSize: 10 },
             });
 
             // Performance
             const y2 = (doc as any).lastAutoTable.finalY + 10;
-            doc.setFontSize(13); doc.text("Indicadores de Performance", 14, y2);
             autoTable(doc, {
-              startY: y2 + 4,
+              ...pdfTabela,
+              startY: addSectionTitle(doc, "Indicadores de Performance", y2),
               head: [["Indicador", "Valor"]],
               body: [
                 ["Preventivas no Prazo", preventivasNoPrazo !== null ? `${preventivasNoPrazo}%` : "—"],
                 ["Tempo Médio de Execução", tempoMedioExecucao !== null ? `${tempoMedioExecucao} dias` : "—"],
                 ["OS com SLA Estourado", atrasadas],
               ],
-              headStyles: { fillColor: [58, 53, 92] },
-              styles: { fontSize: 10 },
             });
 
             // Gastos por OS
@@ -490,16 +484,15 @@ useRealtime(
               const y3 = (doc as any).lastAutoTable.finalY + 10;
               if (y3 > 240) doc.addPage();
               const yg = y3 > 240 ? 14 : y3;
-              doc.setFontSize(13); doc.text("Gastos por O.S.", 14, yg);
               autoTable(doc, {
-                startY: yg + 4,
+                ...pdfTabela,
+                startY: addSectionTitle(doc, "Gastos por O.S.", yg),
                 head: [["Código OS", "Descrição", "Total"]],
                 body: gastosPorOs.slice(0, 10).map(g => [g.codigoOs, g.equipamentos || "—", `R$ ${g.total.toFixed(2)}`]),
-                headStyles: { fillColor: [58, 53, 92] },
-                styles: { fontSize: 9 },
               });
             }
 
+            addPdfFooter(doc);
             doc.save(`relatorio-executivo-${format(new Date(), "yyyyMMdd")}.pdf`);
             toast({ title: "📄 Relatório gerado com sucesso!" });
           }}>

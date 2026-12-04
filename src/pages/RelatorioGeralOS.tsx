@@ -18,7 +18,7 @@ import { RefreshCw, Search, X, FileText, Download, Eye, Filter, ClipboardList, S
 import { EmptyState } from "@/components/ui/empty-state";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel } from "@/lib/docStyle";
 import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
@@ -204,11 +204,12 @@ export default function RelatorioGeralOS() {
       "Observações": os.observacoes || "—",
       "Materiais": (materiaisByOs[os.id] || []).map(m => `${m.nome_material} (${m.quantidade} ${m.unidade})`).join("; ") || "—",
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = Object.keys(rows[0] || {}).map(k => ({ wch: Math.min(Math.max(k.length + 4, 12), 40) }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Ordens de Serviço");
-    XLSX.writeFile(wb, `relatorio-os-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    const periodo = filterDateFrom || filterDateTo
+      ? `Período: ${filterDateFrom ? fmtDate(filterDateFrom) : "início"} a ${filterDateTo ? fmtDate(filterDateTo) : "hoje"}`
+      : undefined;
+    exportarExcel(`relatorio-os-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "Ordens de Serviço", titulo: "Relatório Geral de Ordens de Serviço", subtitulo: periodo, linhas: rows },
+    ]);
     toast({ title: "Excel exportado com sucesso!" });
   };
 

@@ -12,7 +12,7 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { RefreshCw, Search, X, Download, FileSpreadsheet, ArrowLeftRight, AlertTriangle } from "@/lib/icons";
 import { format, differenceInCalendarDays, subDays } from "date-fns";
-import * as XLSX from "xlsx";
+import { exportarExcel as gerarExcel, pdfTabela, addPdfFooter } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
@@ -158,10 +158,14 @@ export default function RelatorioFluxoMateriais() {
       "Consumo Médio/Dia": Number(l.consumoMedioDia.toFixed(2)),
       "Sugestão de Compra": l.sugestaoCompra,
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Fluxo de Materiais");
-    XLSX.writeFile(wb, `fluxo-materiais-${filterDateFrom}-a-${filterDateTo}.xlsx`);
+    gerarExcel(`fluxo-materiais-${filterDateFrom}-a-${filterDateTo}.xlsx`, [
+      {
+        nome: "Fluxo de Materiais",
+        titulo: "Fluxo de Materiais",
+        subtitulo: `Período: ${format(new Date(filterDateFrom), "dd/MM/yyyy")} a ${format(new Date(filterDateTo), "dd/MM/yyyy")} · Projeção: ${diasProjecao} dia(s)`,
+        linhas: rows,
+      },
+    ]);
   };
 
   const exportarPDF = async () => {
@@ -178,6 +182,7 @@ export default function RelatorioFluxoMateriais() {
       );
 
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Código", "Material", "Nº Entradas", "Qtd. Entrada", "Estoque Atual", "Qtd. Saída (O.S.)", "Consumo Médio/Dia", "Sugestão de Compra"]],
         body: filtered.map(l => [
@@ -194,14 +199,10 @@ export default function RelatorioFluxoMateriais() {
           "TOTAL", "", "", "", "", "", "",
           `${totais.materiaisComSugestao} material(is) com sugestão`,
         ]],
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        footStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
+      addPdfFooter(doc);
       doc.save(`fluxo-materiais-${filterDateFrom}-a-${filterDateTo}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {

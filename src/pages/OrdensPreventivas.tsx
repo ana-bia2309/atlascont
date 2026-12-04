@@ -90,7 +90,7 @@ import { format } from "date-fns";
 
 import { migrateLegacyPreventiveOrdersIfNeeded } from "@/lib/migrateLegacyPreventiveOrders";
 import { autoGeneratePreventivas } from "@/lib/autoGeneratePreventivas";
-import * as XLSX from "xlsx";
+import { exportarExcel } from "@/lib/docStyle";
 
 type Bloco = {
   id: string;
@@ -642,10 +642,9 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
               "Data Início": op.data_inicio || "",
               "Prazo": op.prazo || "",
             }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Preventivas");
-            XLSX.writeFile(wb, `preventivas_${new Date().toISOString().slice(0,10)}.xlsx`);
+            exportarExcel(`preventivas_${new Date().toISOString().slice(0,10)}.xlsx`, [
+              { nome: "Preventivas", titulo: "Ordens Preventivas", subtitulo: planoSelecionado ? `Plano: ${planoSelecionado.nome}` : undefined, linhas: rows },
+            ]);
             toast({ title: "Excel exportado!" });
           }}>
             <FileText className="h-4 w-4" /> Exportar Excel

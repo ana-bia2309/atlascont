@@ -14,7 +14,7 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Pencil, Trash2, RefreshCw, Search, X, Package, ChevronLeft, Hash, FileText, TrendingUp, SearchX } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
-import * as XLSX from "xlsx";
+import { exportarExcel } from "@/lib/docStyle";
 import { cn } from "@/lib/utils";
 import { logActivity, computeDiff } from "@/lib/activity-log";
 import ReajusteValoresModal from "@/components/materiais/ReajusteValoresModal";
@@ -241,10 +241,9 @@ export default function Materiais() {
               "Categoria": (m as any).categoria || "",
               "Status": m.status,
             }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Materiais");
-            XLSX.writeFile(wb, `materiais_${new Date().toISOString().slice(0,10)}.xlsx`);
+            exportarExcel(`materiais_${new Date().toISOString().slice(0,10)}.xlsx`, [
+              { nome: "Materiais", titulo: "Cadastro de Materiais", linhas: rows },
+            ]);
             toast({ title: "Excel exportado!" });
           }}>
             <FileText className="h-4 w-4" /> Exportar Excel

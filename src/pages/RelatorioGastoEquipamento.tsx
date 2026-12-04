@@ -23,7 +23,7 @@ import {
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel, pdfTabela, addPdfFooter, DOC_CORES } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
@@ -181,8 +181,6 @@ export default function RelatorioGastoEquipamento() {
       "Valor Unitário (R$)": u.custo_unitario,
       "Valor Total (R$)": u.custo_total_item,
     }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Materiais");
     const resumo = [{
       "Equipamento": ativoSelecionado.nome,
       "Código": ativoSelecionado.codigo_identificacao || "—",
@@ -191,8 +189,11 @@ export default function RelatorioGastoEquipamento() {
       "Gasto Médio por O.S. (R$)": Number(mediaPorOS.toFixed(2)),
       "Gasto Médio Mensal (R$)": Number(mediaMensal.toFixed(2)),
     }];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumo), "Resumo");
-    XLSX.writeFile(wb, `gasto-material-${(ativoSelecionado.codigo_identificacao || ativoSelecionado.nome).replace(/\s+/g, "-")}-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    const subtituloExcel = `${ativoSelecionado.nome}${ativoSelecionado.codigo_identificacao ? ` · ${ativoSelecionado.codigo_identificacao}` : ""}`;
+    exportarExcel(`gasto-material-${(ativoSelecionado.codigo_identificacao || ativoSelecionado.nome).replace(/\s+/g, "-")}-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "Materiais", titulo: "Gasto de Material por Equipamento", subtitulo: subtituloExcel, linhas: rows },
+      { nome: "Resumo", titulo: "Resumo do Equipamento", subtitulo: subtituloExcel, linhas: resumo },
+    ]);
     toast({ title: "Excel exportado!" });
   };
 
@@ -207,7 +208,7 @@ export default function RelatorioGastoEquipamento() {
       let y = await addPdfHeader(doc, "Gasto de Material por Equipamento", subtitulo, company);
 
       doc.setFontSize(9);
-      doc.setTextColor(30, 30, 60);
+      doc.setTextColor(...DOC_CORES.texto);
       doc.setFont("helvetica", "bold");
       doc.text(
         `Gasto Total: R$ ${fmtMoney(totalGasto)}   |   Nº de O.S.: ${osComMaterial.size}   |   Gasto Médio por O.S.: R$ ${fmtMoney(mediaPorOS)}   |   Gasto Médio Mensal: R$ ${fmtMoney(mediaMensal)}`,
@@ -217,6 +218,7 @@ export default function RelatorioGastoEquipamento() {
       y += 6;
 
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Material", "O.S.", "Status", "Data", "Quantidade", "Valor Unit.", "Valor Total"]],
         body: usos.map(u => [
@@ -229,14 +231,10 @@ export default function RelatorioGastoEquipamento() {
           `R$ ${fmtMoney(u.custo_total_item)}`,
         ]),
         foot: [["TOTAL", "", "", "", `${fmtQtd(totalItens)}`, "", `R$ ${fmtMoney(totalGasto)}`]],
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        footStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
+      addPdfFooter(doc);
       doc.save(`gasto-material-${(ativoSelecionado.codigo_identificacao || ativoSelecionado.nome).replace(/\s+/g, "-")}-${format(new Date(), "yyyyMMdd")}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {

@@ -11,11 +11,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { addPdfHeader, addSectionTitle, getCompanyInfo } from "@/lib/pdfHeader";
 import { getOrcamentoStatusLabel } from "@/lib/orcamento-status";
+import { DOC_CORES, addPdfFooter, pdfTabela } from "@/lib/docStyle";
 
-const NAVY: [number, number, number] = [58, 53, 92];
-const GRAY: [number, number, number] = [108, 118, 134];
-const DARK: [number, number, number] = [24, 30, 46];
-const BORDER: [number, number, number] = [203, 212, 228];
+const NAVY = DOC_CORES.primaria;
+const GRAY = DOC_CORES.textoSuave;
+const DARK = DOC_CORES.texto;
+const BORDER = DOC_CORES.borda;
 
 const ML = 10, MR = 10;
 
@@ -88,7 +89,7 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
     doc.setTextColor(...DARK);
     doc.text(`${label}:`, ML, fy);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(60, 64, 72);
+    doc.setTextColor(...DARK);
     doc.text(val, ML, fy + 4.5);
     fy += 11;
   });
@@ -99,7 +100,7 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
     doc.setTextColor(...DARK);
     doc.text(`${label}:`, colDivX, fy2);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(60, 64, 72);
+    doc.setTextColor(...DARK);
     doc.text(val, colDivX, fy2 + 4.5);
     fy2 += 11;
   });
@@ -111,7 +112,7 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
   doc.setTextColor(...DARK);
   doc.text("Objeto:", ML, y);
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(60, 64, 72);
+  doc.setTextColor(...DARK);
   const objetoLines = doc.splitTextToSize(data.objeto?.trim() || "—", pageW - ML - MR);
   doc.text(objetoLines, ML, y + 4.5);
   y += 4.5 + objetoLines.length * 4.2 + 4;
@@ -121,6 +122,7 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
 
   if (data.materiais.length > 0) {
     autoTable(doc, {
+      ...pdfTabela,
       startY: y,
       head: [["Item", "Qtd", "Unidade", "Valor Unit.", "Total"]],
       body: data.materiais.map((m) => [
@@ -130,8 +132,6 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
         fmtMoney(m.custo_unitario),
         fmtMoney(m.custo_total_item),
       ]),
-      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-      bodyStyles: { fontSize: 8, textColor: DARK },
       columnStyles: {
         1: { halign: "right", cellWidth: 18 },
         2: { halign: "center", cellWidth: 22 },
@@ -181,23 +181,15 @@ export async function generateOrcamentoPDF(data: OrcamentoPdfData): Promise<void
     }
     if (data.observacoes_fiscais) {
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(60, 64, 72);
+      doc.setTextColor(...DARK);
       const obsLines = doc.splitTextToSize(data.observacoes_fiscais, pageW - ML - MR);
       doc.text(obsLines, ML, y + 4);
       y += 4 + obsLines.length * 4.2;
     }
   }
 
-  // ─── Rodapé com paginação ───────────────────────────────────────────────────
-  const totalPages = doc.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-    const pageH = doc.internal.pageSize.getHeight();
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(...GRAY);
-    doc.text(`Página ${i} de ${totalPages}`, pageW - MR, pageH - 6, { align: "right" });
-  }
+  // ─── Rodapé padrão (Atlas Control · Gerado em … · Página X de Y) ────────────
+  addPdfFooter(doc);
 
   doc.save(`orcamento-${(data.codigo_os || "os").replace(/[^\w-]/g, "")}-${format(new Date(), "yyyyMMdd-HHmm")}.pdf`);
 }

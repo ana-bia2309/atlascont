@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RefreshCw, Download } from "@/lib/icons";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import * as XLSX from "xlsx";
+import { exportarExcel as gerarExcelPadrao } from "@/lib/docStyle";
 
 const SISTEMA_OPTIONS = [
   "Ar-condicionado", "Bombeamento hidráulico", "Bebedouro", "Elétrico",
@@ -128,11 +128,9 @@ export default function RelatorioAtivos() {
       "Tempo Total Parado": formatSegundos(r.tempo_total_indisponivel),
     }));
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = Object.keys(rows[0] || {}).map(() => ({ wch: 22 }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Indisponibilidade");
-    XLSX.writeFile(wb, `relatorio_indisponibilidade_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    gerarExcelPadrao(`relatorio_indisponibilidade_${format(new Date(), "yyyy-MM-dd")}.xlsx`, [
+      { nome: "Indisponibilidade", titulo: "Relatório de Indisponibilidade de Ativos", linhas: rows },
+    ]);
   };
 
   return (

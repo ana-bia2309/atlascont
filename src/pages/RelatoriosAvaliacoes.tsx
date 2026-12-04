@@ -9,8 +9,8 @@ import { Download, FileText, RefreshCw, Star, TrendingDown, TrendingUp } from "@
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import * as XLSX from "xlsx";
+import { exportarExcel, pdfTabela, addPdfFooter } from "@/lib/docStyle";
+import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { cn } from "@/lib/utils";
@@ -184,67 +184,81 @@ export default function RelatoriosAvaliacoes() {
   }, [rows, periodo]);
 
   const exportExcel = () => {
-    const wb = XLSX.utils.book_new();
-
-    const wsAval = XLSX.utils.json_to_sheet(rows.map((r) => ({
-      "OS": r.codigo_os, "Título": r.titulo, "Bloco": r.bloco_nome, "Empresa": r.empresa_nome,
-      "Responsável": r.responsavel_nome, "Fiscal": r.avaliado_por_nome, "Tipo de Serviço": r.tipo_servico,
-      "Nota": r.nota_geral, "Decisão": r.decisao,
-      "Data Avaliação": r.avaliado_em ? format(new Date(r.avaliado_em), "dd/MM/yyyy") : "",
-      "Comentários": r.comentarios_fiscal, "Sugestões": r.sugestoes_melhoria,
-    })));
-    XLSX.utils.book_append_sheet(wb, wsAval, "Avaliações");
-
-    const wsEmpresa = XLSX.utils.json_to_sheet(porEmpresa.map((e) => ({ Empresa: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd, Reprovadas: e.reprovadas })));
-    XLSX.utils.book_append_sheet(wb, wsEmpresa, "Média por Empresa");
-
-    const wsFiscal = XLSX.utils.json_to_sheet(porFiscal.map((e) => ({ Fiscal: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd })));
-    XLSX.utils.book_append_sheet(wb, wsFiscal, "Média por Fiscal");
-
-    const wsBloco = XLSX.utils.json_to_sheet(porBloco.map((e) => ({ Bloco: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd })));
-    XLSX.utils.book_append_sheet(wb, wsBloco, "Média por Bloco");
-
-    const wsTipo = XLSX.utils.json_to_sheet(porTipo.map((e) => ({ "Tipo de Serviço": e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd, Reprovadas: e.reprovadas })));
-    XLSX.utils.book_append_sheet(wb, wsTipo, "Média por Tipo");
-
-    const wsEvolucao = XLSX.utils.json_to_sheet(evolucao.map((e) => ({ Período: e.periodo, "Média": e.media })));
-    XLSX.utils.book_append_sheet(wb, wsEvolucao, "Evolução");
-
-    XLSX.writeFile(wb, `relatorio-avaliacoes-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    exportarExcel(`relatorio-avaliacoes-${format(new Date(), "yyyy-MM-dd")}.xlsx`, [
+      {
+        nome: "Avaliações",
+        titulo: "Relatório de Avaliações de Serviço",
+        subtitulo: `Nota média: ${mediaGeral.toFixed(2)}`,
+        linhas: rows.map((r) => ({
+          "OS": r.codigo_os, "Título": r.titulo, "Bloco": r.bloco_nome, "Empresa": r.empresa_nome,
+          "Responsável": r.responsavel_nome, "Fiscal": r.avaliado_por_nome, "Tipo de Serviço": r.tipo_servico,
+          "Nota": r.nota_geral, "Decisão": r.decisao,
+          "Data Avaliação": r.avaliado_em ? format(new Date(r.avaliado_em), "dd/MM/yyyy") : "",
+          "Comentários": r.comentarios_fiscal, "Sugestões": r.sugestoes_melhoria,
+        })),
+      },
+      {
+        nome: "Média por Empresa",
+        titulo: "Média por Empresa",
+        linhas: porEmpresa.map((e) => ({ Empresa: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd, Reprovadas: e.reprovadas })),
+      },
+      {
+        nome: "Média por Fiscal",
+        titulo: "Média por Fiscal",
+        linhas: porFiscal.map((e) => ({ Fiscal: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd })),
+      },
+      {
+        nome: "Média por Bloco",
+        titulo: "Média por Bloco",
+        linhas: porBloco.map((e) => ({ Bloco: e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd })),
+      },
+      {
+        nome: "Média por Tipo",
+        titulo: "Média por Tipo de Serviço",
+        linhas: porTipo.map((e) => ({ "Tipo de Serviço": e.nome, "Média": e.media.toFixed(2), Avaliações: e.qtd, Reprovadas: e.reprovadas })),
+      },
+      {
+        nome: "Evolução",
+        titulo: "Evolução da Nota Média",
+        linhas: evolucao.map((e) => ({ Período: e.periodo, "Média": e.media })),
+      },
+    ]);
   };
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
     const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text("Relatório de Avaliações de Serviço", 14, 16);
-    doc.setFontSize(10);
-    doc.text(`Gerado em ${format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR })} · Nota média: ${mediaGeral.toFixed(2)}`, 14, 22);
+    const company = getAtlasCompanyInfo();
+    let y = await addPdfHeader(doc, "Relatório de Avaliações de Serviço", `Nota média: ${mediaGeral.toFixed(2)}`, company);
 
     autoTable(doc, {
-      startY: 28,
+      ...pdfTabela,
+      startY: addSectionTitle(doc, "Média por Empresa", y),
       head: [["Empresa", "Média", "Avaliações", "Reprovadas"]],
       body: porEmpresa.map((e) => [e.nome, e.media.toFixed(2), String(e.qtd), String(e.reprovadas)]),
-      headStyles: { fillColor: [58, 53, 92] },
     });
 
+    y = (doc as any).lastAutoTable.finalY + 10;
+    if (y > 265) { doc.addPage(); y = 20; }
     autoTable(doc, {
-      startY: (doc as any).lastAutoTable.finalY + 10,
+      ...pdfTabela,
+      startY: addSectionTitle(doc, "Média por Tipo de Serviço", y),
       head: [["Tipo de Serviço", "Média", "Avaliações", "Reprovadas"]],
       body: porTipo.map((e) => [e.nome, e.media.toFixed(2), String(e.qtd), String(e.reprovadas)]),
-      headStyles: { fillColor: [58, 53, 92] },
     });
 
+    y = (doc as any).lastAutoTable.finalY + 10;
+    if (y > 265) { doc.addPage(); y = 20; }
     autoTable(doc, {
-      startY: (doc as any).lastAutoTable.finalY + 10,
+      ...pdfTabela,
+      startY: addSectionTitle(doc, "Avaliações", y),
       head: [["OS", "Bloco", "Empresa", "Nota", "Decisão", "Data"]],
       body: rows.map((r) => [
         r.codigo_os || "", r.bloco_nome || "", r.empresa_nome || "", String(r.nota_geral ?? ""),
         r.decisao || "", r.avaliado_em ? format(new Date(r.avaliado_em), "dd/MM/yyyy") : "",
       ]),
-      headStyles: { fillColor: [58, 53, 92] },
-      styles: { fontSize: 8 },
     });
 
+    addPdfFooter(doc);
     doc.save(`relatorio-avaliacoes-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   };
 

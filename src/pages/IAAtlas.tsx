@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Bot, Send, User, Loader2, FileSpreadsheet, FileText, Sparkles } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel, pdfTabela, addPdfFooter } from "@/lib/docStyle";
+import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
@@ -215,25 +216,30 @@ function cleanContent(content: string) {
     .trim();
 }
 
-function downloadExcel(titulo: string, rows: Record<string, unknown>[]) {
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Relatório");
-  XLSX.writeFile(wb, `${titulo}.xlsx`);
+// Remove emojis dos textos que vão para o arquivo (a IA às vezes os inclui)
+const semEmoji = (v: unknown) =>
+  typeof v === "string" ? v.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "").replace(/\s{2,}/g, " ").trim() : v;
+
+function limparLinhas(rows: Record<string, unknown>[]) {
+  return rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [semEmoji(k) as string, semEmoji(v)])));
 }
 
-function downloadPdf(titulo: string, rows: Record<string, unknown>[]) {
+function downloadExcel(titulo: string, rows: Record<string, unknown>[]) {
+  exportarExcel(`${titulo}.xlsx`, [{ nome: "Relatório", titulo: semEmoji(titulo) as string, linhas: limparLinhas(rows) }]);
+}
+
+async function downloadPdf(titulo: string, rows: Record<string, unknown>[]) {
   const doc = new jsPDF();
-  doc.setFontSize(14);
-  doc.text(titulo, 14, 16);
-  const columns = Object.keys(rows[0] || {});
+  const linhas = limparLinhas(rows);
+  const startY = await addPdfHeader(doc, semEmoji(titulo) as string, "Gerado pela IA Atlas", getAtlasCompanyInfo());
+  const columns = Object.keys(linhas[0] || {});
   autoTable(doc, {
+    ...pdfTabela,
     head: [columns],
-    body: rows.map(r => columns.map(c => String(r[c] ?? ""))),
-    startY: 22,
-    styles: { fontSize: 9 },
-    headStyles: { fillColor: [139, 92, 246] },
+    body: linhas.map(r => columns.map(c => String(r[c] ?? ""))),
+    startY,
   });
+  addPdfFooter(doc);
   doc.save(`${titulo}.pdf`);
 }
 

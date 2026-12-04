@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel, pdfTabela, addPdfFooter, DOC_CORES } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
@@ -163,11 +163,9 @@ export default function RelatorioMateriais() {
         });
       });
     });
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = Object.keys(rows[0] || {}).map(() => ({ wch: 20 }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Materiais por OS");
-    XLSX.writeFile(wb, `relatorio-materiais-os-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    exportarExcel(`relatorio-materiais-os-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "Materiais por OS", titulo: "Relatório de Materiais por O.S.", subtitulo: `${osComMateriais.length} O.S. com materiais`, linhas: rows },
+    ]);
     toast({ title: "Excel exportado!" });
   };
 
@@ -190,22 +188,22 @@ export default function RelatorioMateriais() {
         const pageW2 = doc.internal.pageSize.getWidth();
 
         // Linha 1 — fundo escuro com código, status e data
-        doc.setFillColor(58, 53, 92);
+        doc.setFillColor(...DOC_CORES.primaria);
         doc.rect(10, y, pageW2 - 20, 9, "F");
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(255, 255, 255);
         doc.text(os.codigo_os || "OS", 13, y + 6);
 
-        // Badge status colorido
+        // Selo de status (verde/vermelho discretos; demais nos tons do padrão)
         const statusColors: Record<string, [number, number, number]> = {
-          "Concluída": [34, 197, 94],
-          "Em Execução": [59, 130, 246],
-          "Em execução": [59, 130, 246],
-          "Não Iniciada": [156, 163, 175],
-          "Cancelada": [239, 68, 68],
+          "Concluída": [21, 128, 61],
+          "Em Execução": DOC_CORES.primariaSuave,
+          "Em execução": DOC_CORES.primariaSuave,
+          "Não Iniciada": DOC_CORES.textoSuave,
+          "Cancelada": [185, 28, 28],
         };
-        const sc = statusColors[os.status || ""] || [156, 163, 175];
+        const sc = statusColors[os.status || ""] || DOC_CORES.textoSuave;
         const statusText = os.status || "—";
         doc.setFontSize(7);
         const statusW = Math.max(doc.getTextWidth(statusText) + 8, 22);
@@ -219,7 +217,7 @@ export default function RelatorioMateriais() {
           const portalX = 45 + statusW + 3;
           doc.setFontSize(6.5);
           const portalW = doc.getTextWidth("Portal do Cliente") + 6;
-          doc.setFillColor(108, 100, 152);
+          doc.setFillColor(...DOC_CORES.primariaSuave);
           doc.roundedRect(portalX, y + 1.5, portalW, 6, 1, 1, "F");
           doc.setTextColor(255, 255, 255);
           doc.text("Portal do Cliente", portalX + portalW / 2, y + 5.8, { align: "center" });
@@ -232,10 +230,10 @@ export default function RelatorioMateriais() {
         y += 10;
 
         // Linha 2 — título
-        doc.setFillColor(240, 241, 248);
+        doc.setFillColor(...DOC_CORES.linhaAlternada);
         doc.rect(10, y, pageW2 - 20, 7, "F");
         doc.setFontSize(7.5);
-        doc.setTextColor(40, 40, 60);
+        doc.setTextColor(...DOC_CORES.texto);
         doc.setFont("helvetica", "italic");
         doc.text((os.titulo || os.equipamentos || "").substring(0, 110), 13, y + 4.8);
         doc.setFont("helvetica", "normal");
@@ -249,10 +247,10 @@ export default function RelatorioMateriais() {
         ].filter(Boolean);
 
         if (locParts2.length > 0) {
-          doc.setFillColor(220, 222, 240);
+          doc.setFillColor(...DOC_CORES.fundoDestaque);
           doc.rect(10, y, pageW2 - 20, 6, "F");
           doc.setFontSize(7.5);
-          doc.setTextColor(30, 30, 60);
+          doc.setTextColor(...DOC_CORES.primaria);
           doc.setFont("helvetica", "normal");
           doc.text(locParts2.join("   |   "), 13, y + 4.2);
           y += 7;
@@ -261,6 +259,7 @@ export default function RelatorioMateriais() {
 
         // ── Tabela de materiais ──
         autoTable(doc, {
+          ...pdfTabela,
           startY: y,
           head: [["Material", "Qtd", "Unidade", "Valor Unit.", "Subtotal"]],
           body: mats.map(m => [
@@ -271,11 +270,6 @@ export default function RelatorioMateriais() {
             `R$ ${Number(m.custo_total_item).toFixed(2)}`,
           ]),
           foot: [["Total da O.S.", "", "", "", `R$ ${totalOS.toFixed(2)}`]],
-          headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: "bold" },
-          bodyStyles: { fontSize: 7.5, textColor: [40, 40, 40] },
-          alternateRowStyles: { fillColor: [241, 239, 245] },
-          footStyles: { fillColor: [108, 100, 152], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: "bold" },
-          margin: { left: 10, right: 10 },
           tableWidth: pageW - 20,
         });
 
@@ -288,14 +282,15 @@ export default function RelatorioMateriais() {
       }, 0);
 
       if (y + 10 > 195) { doc.addPage(); y = 14; }
-      doc.setDrawColor(180, 180, 200);
+      doc.setDrawColor(...DOC_CORES.primariaSuave);
       doc.setLineWidth(0.5);
       doc.line(10, y, pageW - 10, y);
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(30, 30, 60);
+      doc.setTextColor(...DOC_CORES.primaria);
       doc.text(`Total Geral: R$ ${totalGeral.toFixed(2)}`, pageW - 13, y + 6, { align: "right" });
 
+      addPdfFooter(doc);
       doc.save(`relatorio-materiais-os-${format(new Date(), "yyyyMMdd")}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {

@@ -22,7 +22,7 @@ import { ptBR } from "date-fns/locale";
 import { DollarSign, ClipboardList, TrendingUp, Building2, RefreshCw, CalendarIcon, FileDown, FileSpreadsheet, X, Filter } from "@/lib/icons";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { XLSX, estilizarPlanilha, pdfTabela, addPdfFooter, DOC_CORES } from "@/lib/docStyle";
 import { usePermissions } from "@/hooks/use-permissions";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
 
@@ -255,29 +255,28 @@ const fetchData = useCallback(async () => {
     const company = await getAtlasCompanyInfo();
     const startY = await addPdfHeader(doc, "Relatório Mensal de Gastos", filterLabel, company);
 
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(60, 60, 80);
+    doc.setTextColor(...DOC_CORES.textoSuave);
     const filterInfo = [
       filterBloco !== "all" ? `Bloco: ${blocoMap[filterBloco]}` : "",
       filterStatus !== "all" ? `Status: ${filterStatus}` : "",
     ].filter(Boolean).join(" | ");
-    if (filterInfo) doc.text(filterInfo, 14, startY);
+    if (filterInfo) doc.text(filterInfo, 10, startY);
 
     doc.setFontSize(10);
-    doc.setTextColor(30, 30, 30);
-    doc.text(`Total: ${fmtBRL(totalGasto)}   |   O.S.: ${qtdOS}   |   Média: ${qtdOS > 0 ? fmtBRL(mediaOS) : "—"}   |   Maior Gasto: ${blocoMaiorNome}`, 14, startY + 6);
+    doc.setTextColor(...DOC_CORES.texto);
+    doc.text(`Total: ${fmtBRL(totalGasto)}   |   O.S.: ${qtdOS}   |   Média: ${qtdOS > 0 ? fmtBRL(mediaOS) : "—"}   |   Maior Gasto: ${blocoMaiorNome}`, 10, startY + 6);
 
     autoTable(doc, {
+      ...pdfTabela,
       startY: startY + 12,
       head: [HEADERS],
       body: buildRows(),
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [58, 53, 92], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [241, 239, 245] },
       foot: [["", "", "", "", fmtBRL(totalGasto), ""]],
-      footStyles: { fillColor: [108, 100, 152], textColor: 255, fontStyle: "bold" },
     });
 
+    addPdfFooter(doc);
     doc.save(`relatorio_mensal_${filterYear}_${filterMonth}.pdf`);
     toast({ title: "PDF exportado com sucesso!" });
   };
@@ -285,7 +284,7 @@ const fetchData = useCallback(async () => {
   const exportExcel = () => {
     const wsData = [HEADERS, ...buildRows(), ["", "", "", "TOTAL", fmtBRL(totalGasto), ""]];
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws["!cols"] = [{ wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 14 }];
+    estilizarPlanilha(ws, 0);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Relatório Mensal");
     XLSX.writeFile(wb, `relatorio_mensal_${filterYear}_${filterMonth}.xlsx`);

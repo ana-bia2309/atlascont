@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Pencil, Trash2, RefreshCw, Eye, Search, X, Box, Tags, Upload } from "@/lib/icons";
 import * as XLSX from "xlsx";
+import { XLSX as XLSXEstilo, estilizarPlanilha } from "@/lib/docStyle";
 import { format } from "date-fns";
 import { logActivity } from "@/lib/activity-log";
 
@@ -808,11 +809,12 @@ export default function Ativos() {
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => {
                 const headers = ["nome", "codigo", "tipo", "sistema", "grupo", "marca", "modelo", "numero_serie", "patrimonio", "bloco", "grupo_areas", "area_pavimento", "ambiente", "tipo_atividade", "corrente", "capacidade", "tensao", "potencia", "area_climatizada", "ocupantes_fixos", "ocupantes_flutuantes", "carga_termica", "status", "categoria", "data_instalacao", "observacoes"];
                 const exemplo = ["Split Hi-Wall", "EQ-001", "Hi-wall", "Ar-condicionado", "Climatização", "Carrier", "42LUQA012515LC", "S/N123", "PAT001", "Bloco K", "Ala Sul", "2º Pavimento", "Sala 280", "Escritório", "5.5", "12000", "220", "1500", "30", "10", "5", "15000", "ativo", "Climatização", "2024-01-15", "Exemplo"];
-                const ws = XLSX.utils.aoa_to_sheet([headers, exemplo]);
+                const ws = XLSXEstilo.utils.aoa_to_sheet([headers, exemplo]);
+                estilizarPlanilha(ws, 0);
                 ws["!cols"] = headers.map(h => ({ wch: Math.max(h.length + 4, 16) }));
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, "Ativos");
-                XLSX.writeFile(wb, "modelo_ativos.xlsx");
+                const wb = XLSXEstilo.utils.book_new();
+                XLSXEstilo.utils.book_append_sheet(wb, ws, "Ativos");
+                XLSXEstilo.writeFile(wb, "modelo_ativos.xlsx");
               }}>
                 <Upload className="h-4 w-4" /> Baixar modelo (.xlsx)
               </Button>

@@ -21,7 +21,7 @@ import {
   RefreshCw, Search, X, Clock, ChevronLeft, ChevronRight, FileText, TrendingUp, TrendingDown, SearchX, Package,
 } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
-import * as XLSX from "xlsx";
+import { exportarExcel } from "@/lib/docStyle";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -233,10 +233,13 @@ export default function HistoricoReajustes() {
         "Variação": r.valor_total_depois - r.valor_total_antes,
         "Justificativa": r.justificativa,
       }));
-      const ws = XLSX.utils.json_to_sheet(sheetRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Histórico de Reajustes");
-      XLSX.writeFile(wb, `historico_reajustes_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const dataBR = (d: string) => d.split("-").reverse().join("/");
+      const periodo = filterDateFrom || filterDateTo
+        ? `Período: ${filterDateFrom ? dataBR(filterDateFrom) : "início"} a ${filterDateTo ? dataBR(filterDateTo) : "hoje"}`
+        : undefined;
+      exportarExcel(`historico_reajustes_${new Date().toISOString().slice(0, 10)}.xlsx`, [
+        { nome: "Histórico de Reajustes", titulo: "Histórico de Reajustes de Materiais", subtitulo: periodo, linhas: sheetRows },
+      ]);
       toast({ title: "Excel exportado!" });
     } finally {
       setExporting(false);

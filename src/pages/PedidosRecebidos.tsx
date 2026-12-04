@@ -193,40 +193,42 @@ export default function PedidosRecebidos() {
     const dataEmissao = format(new Date(), "dd/MM/yyyy HH:mm", { locale: ptBR });
     const statusOpt = STATUS_OPTIONS.find(o => o.value === p.status);
     const itensHtml = (p.itens || []).map((item, idx) => `
-      <tr style="border-bottom:1px solid #e5e7eb;">
-        <td style="padding:8px 12px;font-size:13px;">${idx + 1}</td>
-        <td style="padding:8px 12px;font-size:13px;font-weight:500;">${item.nome_material}</td>
-        <td style="padding:8px 12px;font-size:13px;text-align:center;">${item.quantidade}</td>
-        <td style="padding:8px 12px;font-size:13px;text-align:center;">${item.unidade}</td>
-        <td style="padding:8px 12px;font-size:13px;color:#6b7280;">${item.observacoes || "—"}</td>
+      <tr>
+        <td>${idx + 1}</td>
+        <td style="font-weight:600;">${item.nome_material}</td>
+        <td style="text-align:center;">${item.quantidade}</td>
+        <td style="text-align:center;">${item.unidade}</td>
+        <td style="color:#5F6675;">${item.observacoes || "—"}</td>
       </tr>`).join("");
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>Pedido ${numero}</title>
-<style>* { margin:0; padding:0; box-sizing:border-box; } body { font-family:'Segoe UI',Arial,sans-serif; color:#111827; background:#fff; padding:40px; }
-.header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #6366f1; padding-bottom:20px; margin-bottom:28px; }
-.brand-name { font-size:22px; font-weight:800; color:#6366f1; } .brand-sub { font-size:12px; color:#6b7280; }
-.doc-numero { font-size:20px; font-weight:800; font-family:monospace; text-align:right; } .doc-data { font-size:11px; color:#6b7280; text-align:right; }
-.section { margin-bottom:24px; } .section-title { font-size:11px; font-weight:700; text-transform:uppercase; color:#6366f1; margin-bottom:10px; }
-.info-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; } .info-item label { font-size:11px; color:#6b7280; display:block; }
-.info-item span { font-size:13px; font-weight:500; } .status-badge { padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; background:#fef3c7; color:#92400e; }
-table { width:100%; border-collapse:collapse; } thead tr { background:#f3f4f6; }
-thead th { padding:10px 12px; text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; color:#374151; }
-.footer { margin-top:40px; padding-top:16px; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; }
-.footer-left, .footer-right { font-size:11px; color:#9ca3af; } @media print { body { padding:20px; } }</style></head>
-<body><div class="header"><div><div class="brand-name">⚡ ${companyNome}</div><div class="brand-sub">Atlas Control · Pedido de Compra</div></div>
+<style>* { margin:0; padding:0; box-sizing:border-box; } body { font-family:Arial,Helvetica,sans-serif; color:#1A1D2B; background:#fff; padding:40px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #39345B; padding-bottom:16px; margin-bottom:24px; }
+.brand-name { font-size:20px; font-weight:700; color:#39345B; } .brand-sub { font-size:12px; color:#5F6675; margin-top:2px; }
+.doc-numero { font-size:18px; font-weight:700; color:#39345B; text-align:right; } .doc-data { font-size:11px; color:#5F6675; text-align:right; margin-top:2px; }
+.section { margin-bottom:22px; } .section-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#39345B; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid #DDE1E8; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; } .info-item label { font-size:11px; color:#5F6675; display:block; }
+.info-item span { font-size:13px; font-weight:600; } .status-badge { padding:2px 10px; border-radius:999px; font-size:11px; font-weight:600; background:#ECEAF6; color:#39345B; }
+.obs { background:#F6F7FA; border:1px solid #DDE1E8; border-radius:4px; padding:10px 12px; font-size:13px; }
+table { width:100%; border-collapse:collapse; border:1px solid #DDE1E8; } thead tr { background:#39345B; }
+thead th { padding:8px 10px; text-align:left; font-size:11px; font-weight:700; color:#fff; border:1px solid #39345B; }
+tbody td { padding:7px 10px; font-size:12.5px; border:1px solid #DDE1E8; } tbody tr:nth-child(even) { background:#F6F7FA; }
+.footer { margin-top:36px; padding-top:10px; border-top:1px solid #DDE1E8; display:flex; justify-content:space-between; }
+.footer-left, .footer-right { font-size:10px; color:#5F6675; } @media print { body { padding:20px; } }</style></head>
+<body><div class="header"><div><div class="brand-name">${companyNome}</div><div class="brand-sub">Atlas Control · Pedido de Compra</div></div>
 <div><div class="doc-numero">${numero}</div><div class="doc-data">Emitido em ${dataEmissao}</div></div></div>
 <div class="section"><div class="section-title">Informações Gerais</div><div class="info-grid">
 <div class="info-item"><label>Solicitante</label><span>${p.solicitante_nome || "—"}</span></div>
 <div class="info-item"><label>Responsável</label><span>${p.responsavel_nome || "—"}</span></div>
-<div class="info-item"><label>Status</label><span class="status-badge">${statusOpt?.label || p.status}</span></div>
+<div class="info-item"><label>Status</label><span class="status-badge">${statusOpt?.text || p.status}</span></div>
 <div class="info-item"><label>Criado em</label><span>${format(new Date(p.created_at), "dd/MM/yyyy", { locale: ptBR })}</span></div>
 <div class="info-item"><label>Prazo</label><span>${p.prazo ? format(new Date(p.prazo + "T00:00:00"), "dd/MM/yyyy") : "—"}</span></div>
 <div class="info-item"><label>Total de Itens</label><span>${(p.itens || []).length} item(s)</span></div></div></div>
-${p.observacoes ? `<div class="section"><div class="section-title">Observações</div><div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:12px;font-size:13px;">${p.observacoes}</div></div>` : ""}
+${p.observacoes ? `<div class="section"><div class="section-title">Observações</div><div class="obs">${p.observacoes}</div></div>` : ""}
 <div class="section"><div class="section-title">Itens do Pedido</div>
 <table><thead><tr><th style="width:40px">#</th><th>Material</th><th style="width:80px;text-align:center">Qtd</th><th style="width:80px;text-align:center">Un.</th><th>Obs.</th></tr></thead>
 <tbody>${itensHtml}</tbody></table></div>
-<div class="footer"><div class="footer-left"><div>Gerado em ${dataEmissao}</div><div>Atlas Control</div></div>
-<div class="footer-right"><div>${numero}</div><div>${(p.itens || []).length} item(s)</div></div></div></body></html>`;
+<div class="footer"><div class="footer-left">Atlas Control · Gerado em ${dataEmissao}</div>
+<div class="footer-right">${numero} · ${(p.itens || []).length} item(s)</div></div></body></html>`;
     const win = window.open("", "_blank");
     if (!win) { toast({ title: "Popup bloqueado", variant: "destructive" }); return; }
     win.document.write(html); win.document.close(); win.focus();

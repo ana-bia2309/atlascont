@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { XLSX, estilizarPlanilha, pdfTabela, addPdfFooter } from "@/lib/docStyle";
 import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
 import { addPdfHeader, getCompanyInfo } from "@/lib/pdfHeader";
 
@@ -307,11 +307,13 @@ const fetchData = useCallback(async () => {
     ]);
 
     autoTable(doc, {
+      ...pdfTabela,
       startY, head: [headers], body: rows,
-      styles: { fontSize: 7, cellPadding: 2 },
-      headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [240, 245, 250] },
+      // tabela larga (12 colunas): mesma identidade, fonte um pouco menor para caber
+      styles: { ...pdfTabela.styles, fontSize: 7.5 },
+      headStyles: { ...pdfTabela.headStyles, fontSize: 7.5 },
     });
+    addPdfFooter(doc);
     doc.save(`relatorio_periodo_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
     toast({ title: "PDF exportado!" });
   };
@@ -326,10 +328,10 @@ const fetchData = useCallback(async () => {
     rows.push(["TOTAL", String(filtered.length), "100%"]);
 
     autoTable(doc, {
+      ...pdfTabela,
       startY, head: [headers], body: rows,
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [30, 58, 95], textColor: 255 },
     });
+    addPdfFooter(doc);
     doc.save(`relatorio_status_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
     toast({ title: "PDF exportado!" });
   };
@@ -343,10 +345,10 @@ const fetchData = useCallback(async () => {
     const rows = byResponsavel.map(r => [r.nome, String(r.total), String(r.concluidas), String(r.abertas)]);
 
     autoTable(doc, {
+      ...pdfTabela,
       startY, head: [headers], body: rows,
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [30, 58, 95], textColor: 255 },
     });
+    addPdfFooter(doc);
     doc.save(`relatorio_responsavel_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
     toast({ title: "PDF exportado!" });
   };
@@ -364,10 +366,10 @@ const fetchData = useCallback(async () => {
     rows.push(["", "", "TOTAL", fmtBRL(totalCustos), ""]);
 
     autoTable(doc, {
+      ...pdfTabela,
       startY, head: [headers], body: rows,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [30, 58, 95], textColor: 255 },
     });
+    addPdfFooter(doc);
     doc.save(`relatorio_custos_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
     toast({ title: "PDF exportado!" });
   };
@@ -390,24 +392,27 @@ const fetchData = useCallback(async () => {
         fmtDate(os.prazo), fmtDate(os.data_inicio), fmtDate(os.data_termino), os.custo_total,
       ]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-      ws["!cols"] = headers.map(() => ({ wch: 16 }));
+      estilizarPlanilha(ws, 0);
       XLSX.utils.book_append_sheet(wb, ws, "OS por Período");
     } else if (activeTab === "status") {
       const headers = ["Status", "Quantidade", "% do Total"];
       const rows = pieData.map(e => [e.name, e.value, `${((e.value / filtered.length) * 100).toFixed(1)}%`]);
       rows.push(["TOTAL", filtered.length, "100%"]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      estilizarPlanilha(ws, 0);
       XLSX.utils.book_append_sheet(wb, ws, "OS por Status");
     } else if (activeTab === "responsavel") {
       const headers = ["Responsável", "Total OS", "Concluídas", "Abertas"];
       const rows = byResponsavel.map(r => [r.nome, r.total, r.concluidas, r.abertas]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      estilizarPlanilha(ws, 0);
       XLSX.utils.book_append_sheet(wb, ws, "OS por Responsável");
     } else {
       const headers = ["Código OS", "Bloco", "Status", "Custo Total"];
       const rows = custosData.map(c => [c.codigo, c.bloco, c.status, c.custo]);
       rows.push(["", "", "TOTAL", totalCustos]);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      estilizarPlanilha(ws, 0);
       XLSX.utils.book_append_sheet(wb, ws, "Custos por OS");
 
       // Sheet 2: detail materials
@@ -415,6 +420,7 @@ const fetchData = useCallback(async () => {
       const mRows = custosData.flatMap(c => c.materiais.map(m => [c.codigo, m.nome_material, m.quantidade, m.custo_unitario, m.custo_total_item]));
       if (mRows.length) {
         const ws2 = XLSX.utils.aoa_to_sheet([mHeaders, ...mRows]);
+        estilizarPlanilha(ws2, 0);
         XLSX.utils.book_append_sheet(wb, ws2, "Materiais Detalhado");
       }
     }

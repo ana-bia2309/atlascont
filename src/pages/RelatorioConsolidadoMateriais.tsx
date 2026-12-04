@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import * as XLSX from "xlsx";
+import { exportarExcel, pdfTabela, addPdfFooter, DOC_CORES } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
@@ -187,10 +187,10 @@ export default function RelatorioConsolidadoMateriais() {
         });
       });
     });
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Resumo");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsDetalhe), "Detalhamento");
-    XLSX.writeFile(wb, `relatorio-consolidado-materiais-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    exportarExcel(`relatorio-consolidado-materiais-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "Resumo", titulo: "Consolidado de Materiais", subtitulo: periodoTexto(), linhas: rows },
+      { nome: "Detalhamento", titulo: "Consolidado de Materiais — Detalhamento", subtitulo: periodoTexto(), linhas: rowsDetalhe },
+    ]);
     toast({ title: "Excel exportado!" });
   };
 
@@ -211,15 +211,11 @@ export default function RelatorioConsolidadoMateriais() {
 
       // Tabela resumo
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Material", "Unidade", "Qtd Total", "Custo Total", "Qtd O.S.", "Última Utilização"]],
         body: filtered.map(m => [m.nome, m.unidade, fmtQtd(m.totalQtd), `R$ ${m.totalCusto.toFixed(2)}`, m.totalOS, fmtDate(m.ultimaUtilizacao)]),
         foot: [["TOTAL", "", fmtQtd(filtered.reduce((s, m) => s + m.totalQtd, 0)), `R$ ${filtered.reduce((s, m) => s + m.totalCusto, 0).toFixed(2)}`, filtered.reduce((s, m) => s + m.totalOS, 0), ""]],
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        footStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
@@ -232,28 +228,29 @@ export default function RelatorioConsolidadoMateriais() {
         if (y + 30 > 195) { doc.addPage(); y = 14; }
 
         // Barra do material
-        doc.setFillColor(233, 231, 240);
+        doc.setFillColor(...DOC_CORES.fundoDestaque);
         doc.rect(10, y, pageW - 20, 8, "F");
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(30, 30, 40);
+        doc.setTextColor(...DOC_CORES.primaria);
         doc.text(m.nome, 13, y + 5.5);
         doc.setFont("helvetica", "normal");
-        doc.setTextColor(70, 70, 90);
+        doc.setTextColor(...DOC_CORES.textoSuave);
         doc.text(`${fmtQtd(m.totalQtd)} ${m.unidade} · ${m.totalOS} O.S. · Total: R$ ${m.totalCusto.toFixed(2)}`, pageW - 13, y + 5.5, { align: "right" });
         y += 10;
 
         // Tabela de ocorrências
         autoTable(doc, {
+          ...pdfTabela,
           startY: y,
           head: [["O.S.", "Status", "Data", "Quantidade", "Valor"]],
           body: m.ocorrencias
             .sort((a, b) => (b.data || "").localeCompare(a.data || ""))
             .map(o => [o.codigoOs || "—", o.status || "—", fmtDate(o.data), `${fmtQtd(o.quantidade)} ${m.unidade}`, `R$ ${o.custoTotalItem.toFixed(2)}`]),
-          headStyles: { fillColor: [240, 241, 248], textColor: [30, 30, 60], fontSize: 7.5, fontStyle: "bold" },
-          bodyStyles: { fontSize: 7.5, textColor: [40, 40, 40] },
-          alternateRowStyles: { fillColor: [250, 250, 255] },
-          margin: { left: 10, right: 10 },
+          // subtabela de cada material: cabeçalho claro para não competir com a faixa do material
+          styles: { ...pdfTabela.styles, fontSize: 7.5 },
+          headStyles: { ...pdfTabela.headStyles, fillColor: DOC_CORES.linhaAlternada, textColor: DOC_CORES.primaria, fontSize: 7.5 },
+          alternateRowStyles: { fillColor: [255, 255, 255] },
           tableWidth: pageW - 20,
         });
         y = (doc as any).lastAutoTable.finalY + 8;
@@ -261,14 +258,15 @@ export default function RelatorioConsolidadoMateriais() {
 
       // Total geral
       if (y + 10 > 195) { doc.addPage(); y = 14; }
-      doc.setDrawColor(180, 180, 200);
+      doc.setDrawColor(...DOC_CORES.primariaSuave);
       doc.setLineWidth(0.5);
       doc.line(10, y, pageW - 10, y);
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(30, 30, 60);
+      doc.setTextColor(...DOC_CORES.primaria);
       doc.text(`Custo Total Geral: R$ ${filtered.reduce((s, m) => s + m.totalCusto, 0).toFixed(2)}`, pageW - 13, y + 6, { align: "right" });
 
+      addPdfFooter(doc);
       doc.save(`relatorio-consolidado-materiais-${format(new Date(), "yyyyMMdd")}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {
@@ -289,18 +287,15 @@ export default function RelatorioConsolidadoMateriais() {
       const y = await addPdfHeader(doc, "Consolidado de Materiais (Resumo)", periodoTexto(), company);
 
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Material", "Unidade", "Qtd Total", "Custo Total", "Qtd O.S.", "Última Utilização"]],
         body: filtered.map(m => [m.nome, m.unidade, fmtQtd(m.totalQtd), `R$ ${m.totalCusto.toFixed(2)}`, m.totalOS, fmtDate(m.ultimaUtilizacao)]),
         foot: [["TOTAL", "", fmtQtd(filtered.reduce((s, m) => s + m.totalQtd, 0)), `R$ ${filtered.reduce((s, m) => s + m.totalCusto, 0).toFixed(2)}`, filtered.reduce((s, m) => s + m.totalOS, 0), ""]],
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        bodyStyles: { fontSize: 8, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        footStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 8, fontStyle: "bold" },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
+      addPdfFooter(doc);
       doc.save(`consolidado-materiais-resumo-${format(new Date(), "yyyyMMdd")}.pdf`);
       toast({ title: "PDF resumido exportado!" });
     } catch (err: any) {

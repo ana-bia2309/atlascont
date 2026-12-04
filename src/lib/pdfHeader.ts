@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
+import { DOC_CORES } from "./docStyle";
 
 export type PdfCompanyInfo = {
   nome: string;
@@ -91,17 +92,17 @@ export async function addPdfHeader(
 
   const textX = 10 + logoW;
 
-  // Nome da empresa — pequeno, cinza
+  // Nome da empresa — pequeno, roxo suave
   if (company?.nome) {
     doc.setFontSize(8);
-    doc.setTextColor(108, 100, 152);
+    doc.setTextColor(...DOC_CORES.primariaSuave);
     doc.setFont("helvetica", "normal");
     doc.text(company.nome.toUpperCase(), textX, 10);
   }
 
-  // Título — preto, negrito
+  // Título — roxo da marca, negrito
   doc.setFontSize(15);
-  doc.setTextColor(58, 53, 92);
+  doc.setTextColor(...DOC_CORES.primaria);
   doc.setFont("helvetica", "bold");
   doc.text(title, textX, 19);
   doc.setFont("helvetica", "normal");
@@ -109,7 +110,7 @@ export async function addPdfHeader(
   // Subtítulo — cinza
   if (subtitle) {
     doc.setFontSize(8);
-    doc.setTextColor(140, 140, 140);
+    doc.setTextColor(...DOC_CORES.textoSuave);
     doc.text(subtitle, textX, 26);
   }
 
@@ -119,12 +120,12 @@ export async function addPdfHeader(
     hour: "2-digit", minute: "2-digit",
   });
   doc.setFontSize(7);
-  doc.setTextColor(160, 160, 160);
+  doc.setTextColor(...DOC_CORES.textoSuave);
   doc.text(`Gerado em ${hoje}`, pageW - 10, 10, { align: "right" });
   doc.text("Atlas Control", pageW - 10, 16, { align: "right" });
 
-  // Linha separadora — tom Atlas suave
-  doc.setDrawColor(108, 100, 152);
+  // Linha separadora — roxo da marca
+  doc.setDrawColor(...DOC_CORES.primaria);
   doc.setLineWidth(0.5);
   doc.line(10, 32, pageW - 10, 32);
 
@@ -135,11 +136,11 @@ export async function addPdfHeader(
 export function addSectionTitle(doc: jsPDF, title: string, y: number): number {
   const pageW = doc.internal.pageSize.getWidth();
   doc.setFontSize(10);
-  doc.setTextColor(58, 53, 92);
+  doc.setTextColor(...DOC_CORES.primaria);
   doc.setFont("helvetica", "bold");
   doc.text(title, 10, y);
   doc.setFont("helvetica", "normal");
-  doc.setDrawColor(108, 100, 152);
+  doc.setDrawColor(...DOC_CORES.primariaSuave);
   doc.setLineWidth(0.3);
   doc.line(10, y + 2, pageW - 10, y + 2);
   return y + 7;
@@ -148,7 +149,7 @@ export function addSectionTitle(doc: jsPDF, title: string, y: number): number {
 // Função auxiliar para label de item (ex: nome do material ou código da OS)
 export function addItemLabel(doc: jsPDF, label: string, y: number): void {
   doc.setFontSize(8);
-  doc.setTextColor(60, 60, 60);
+  doc.setTextColor(...DOC_CORES.texto);
   doc.setFont("helvetica", "bold");
   doc.text(label, 10, y);
   doc.setFont("helvetica", "normal");

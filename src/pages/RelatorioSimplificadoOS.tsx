@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { RefreshCw, Search, X, Download, FileSpreadsheet, ClipboardList, Wrench, Paperclip } from "@/lib/icons";
 import { format } from "date-fns";
-import * as XLSX from "xlsx";
+import { exportarExcel as gerarExcel, pdfTabela, addPdfFooter } from "@/lib/docStyle";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
@@ -172,10 +172,9 @@ export default function RelatorioSimplificadoOS() {
       "SLA": computeSlaStatus(os.sla_prazo_limite, os.status, os.created_at).label,
       "Abertura": fmtDate(os.created_at), "Prazo": fmtDate(os.prazo), "Custo": os.custo_total || 0,
     }));
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "OS Simplificado");
-    XLSX.writeFile(wb, `os-simplificado-${format(new Date(), "yyyyMMdd")}.xlsx`);
+    gerarExcel(`os-simplificado-${format(new Date(), "yyyyMMdd")}.xlsx`, [
+      { nome: "OS Simplificado", titulo: "Relatório Simplificado de O.S.", subtitulo: `${filtered.length} O.S.`, linhas: rows },
+    ]);
   };
 
   const exportarPDF = async () => {
@@ -187,6 +186,7 @@ export default function RelatorioSimplificadoOS() {
       const y = await addPdfHeader(doc, "Relatório Simplificado de O.S.", `${filtered.length} O.S.`, company);
 
       autoTable(doc, {
+        ...pdfTabela,
         startY: y,
         head: [["Código", "OS Ext.", "Local", "Responsável", "Prioridade", "Status", "SLA", "Prazo", "Custo"]],
         body: filtered.map((os) => [
@@ -195,13 +195,10 @@ export default function RelatorioSimplificadoOS() {
           computeSlaStatus(os.sla_prazo_limite, os.status, os.created_at).label,
           fmtDate(os.prazo), fmtMoney(os.custo_total),
         ]),
-        headStyles: { fillColor: [58, 53, 92], textColor: [255, 255, 255], fontSize: 7.5, fontStyle: "bold" },
-        bodyStyles: { fontSize: 7.2, textColor: [40, 40, 40] },
-        alternateRowStyles: { fillColor: [250, 250, 255] },
-        margin: { left: 10, right: 10 },
         tableWidth: pageW - 20,
       });
 
+      addPdfFooter(doc);
       doc.save(`os-simplificado-${format(new Date(), "yyyyMMdd")}.pdf`);
       toast({ title: "PDF exportado!" });
     } catch (err: any) {

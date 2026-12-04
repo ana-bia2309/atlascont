@@ -9,6 +9,7 @@ import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSlaStatus, formatSlaDeadline } from "@/lib/sla-utils";
+import { DOC_CORES, addPdfFooter, pdfTabela } from "@/lib/docStyle";
 
 // Marca fixa do Atlas Control — esta ficha é uma ferramenta interna do sistema,
 // por isso NÃO usa getCompanyInfo() (que traria a marca da empresa-cliente, ex.: APA).
@@ -65,20 +66,22 @@ const ML = 16, MR = 16, MT = 14, MB = 12;
 const PW = 210, PH = 297;
 const CW = PW - ML - MR;
 
+// Paleta alinhada ao padrão dos documentos (src/lib/docStyle.ts → DOC_CORES).
+// Verde/vermelho/âmbar só como cor de texto de status, em tons discretos.
 const C = {
-  navy: [58, 53, 92] as [number, number, number],
-  navyMid: [108, 100, 152] as [number, number, number],
-  navyLight: [233, 239, 252] as [number, number, number],
-  green: [22, 138, 70] as [number, number, number],
-  red: [186, 46, 46] as [number, number, number],
-  amber: [176, 108, 12] as [number, number, number],
-  sky: [16, 118, 186] as [number, number, number],
-  gray: [108, 118, 134] as [number, number, number],
-  grayLight: [246, 248, 251] as [number, number, number],
+  navy: DOC_CORES.primaria,
+  navyMid: DOC_CORES.primariaSuave,
+  navyLight: DOC_CORES.fundoDestaque,
+  green: [46, 125, 90] as [number, number, number],
+  red: [192, 57, 43] as [number, number, number],
+  amber: [166, 110, 30] as [number, number, number],
+  sky: DOC_CORES.primariaSuave, // "em execução" no roxo suave da marca (sem azul)
+  gray: DOC_CORES.textoSuave,
+  grayLight: DOC_CORES.linhaAlternada,
   white: [255, 255, 255] as [number, number, number],
-  dark: [24, 30, 46] as [number, number, number],
-  border: [203, 212, 228] as [number, number, number],
-  blueSoft: [176, 200, 245] as [number, number, number],
+  dark: DOC_CORES.texto,
+  border: DOC_CORES.borda,
+  blueSoft: [214, 210, 236] as [number, number, number], // lilás claro p/ texto sobre a faixa roxa
 };
 
 // ─── Helpers básicos ───────────────────────────────────────────────────────────
@@ -413,7 +416,7 @@ function drawHeader(doc: jsPDF, os: OSRow, companyNome: string, logo: PageImg | 
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
-  doc.setTextColor(150, 180, 235);
+  doc.setTextColor(...C.blueSoft);
   doc.text(`O.S. ${os.codigo_os || "—"}  |  Gerado em ${format(new Date(), "dd/MM/yyyy HH:mm")}`, tx, 24);
 
   return 44;
@@ -429,6 +432,7 @@ function drawSumarioTable(doc: jsPDF, os: OSRow, blocoNome: string, equipeTexto:
   y += 8;
 
   autoTable(doc, {
+    ...pdfTabela,
     startY: y,
     head: [["Código", "Status", "Bloco", "Ambiente", "Equipe", "Abertura", "Custo (R$)"]],
     body: [[
@@ -440,8 +444,9 @@ function drawSumarioTable(doc: jsPDF, os: OSRow, blocoNome: string, equipeTexto:
       fmtDate(os.created_at),
       (os.custo_total || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 }),
     ]],
-    headStyles: { fillColor: C.navy, textColor: C.white, fontSize: 7.3, fontStyle: "bold", halign: "center", cellPadding: 1.6 },
-    bodyStyles: { fontSize: 7.3, textColor: C.dark, cellPadding: 1.6 },
+    // Ficha compacta: mantém fonte/padding menores para caber as 7 colunas numa linha
+    styles: { ...pdfTabela.styles, fontSize: 7.3, cellPadding: 1.6 },
+    headStyles: { ...pdfTabela.headStyles, fontSize: 7.3, halign: "center" },
     columnStyles: {
       0: { cellWidth: 20, halign: "center" },
       1: { cellWidth: 24, halign: "center" },
@@ -523,7 +528,7 @@ function drawDetalhesBox(doc: jsPDF, os: OSRow, blocoNome: string, equipeTexto: 
     doc.text(`${label}:`, ML + 8, fy);
     const labelW = doc.getTextWidth(`${label}: `);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(60, 64, 72);
+    doc.setTextColor(...C.gray);
     doc.text(fitText(doc, val, colDivX - ML - 8 - labelW - 2), ML + 8 + labelW, fy);
     fy += lh;
   });
@@ -789,19 +794,12 @@ function drawFotosSection(doc: jsPDF, fotos: FotoRender[], y: number): number {
   return y + 2;
 }
 
+// Rodapé padrão (linha fina + "Página X de Y"), mantendo a identificação da ficha
 function drawFooterAllPages(doc: jsPDF, companyNome: string): void {
-  const total = doc.getNumberOfPages();
-  for (let i = 1; i <= total; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(...C.border);
-    doc.setLineWidth(0.3);
-    doc.line(ML, PH - 11, PW - MR, PH - 11);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7);
-    doc.setTextColor(...C.gray);
-    doc.text(`${companyNome}  •  Ficha Resumida de Ordem de Serviço`, ML, PH - 6.5);
-    doc.text(`Página ${i} de ${total}`, PW - MR, PH - 6.5, { align: "right" });
-  }
+  addPdfFooter(
+    doc,
+    `${companyNome} · Ficha Resumida de Ordem de Serviço · Gerado em ${format(new Date(), "dd/MM/yyyy HH:mm")}`,
+  );
 }
 
 // ─── Função principal ─────────────────────────────────────────────────────────

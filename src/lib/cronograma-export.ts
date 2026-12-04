@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { DOC_CORES, addPdfFooter, exportarExcel, pdfTabela } from "@/lib/docStyle";
+import { addPdfHeader, addSectionTitle, getAtlasCompanyInfo } from "@/lib/pdfHeader";
 import { format, differenceInDays, startOfDay, addDays } from "date-fns";
 
 type ExportActivity = {
@@ -17,11 +18,12 @@ const fmtDate = (d: string | null) => {
   try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return d || "—"; }
 };
 
+// Cores das barras do Gantt — padrão dos documentos (roxo da marca + verde/vermelho discretos)
 const STATUS_COLORS: Record<string, [number, number, number]> = {
-  "Em andamento": [56, 189, 248],   // sky-400
-  "Concluído": [52, 211, 153],      // emerald-400
-  "Atrasada": [251, 113, 133],      // rose-400
-  "Não iniciado": [161, 161, 170],  // zinc-400
+  "Em andamento": DOC_CORES.primariaSuave, // roxo suave da marca
+  "Concluído": [46, 125, 90],              // verde discreto
+  "Atrasada": [192, 57, 43],               // vermelho discreto
+  "Não iniciado": [160, 165, 177],         // cinza
 };
 
 function getEffectiveStatus(a: ExportActivity, today: Date): string {
@@ -37,7 +39,7 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
 
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 14;
+  const margin = 10;
   const labelColW = 70;
   const chartX = margin + labelColW;
   const chartW = pageW - chartX - margin;
@@ -60,16 +62,13 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
 
   // Check if we need a new page
   const ganttTotalH = headerH + atividades.length * rowH + 10;
-  if (startY + ganttTotalH > pageH - 10) {
+  if (startY + ganttTotalH > pageH - 14) {
     doc.addPage();
     startY = 20;
   }
 
   // Title
-  doc.setFontSize(12);
-  doc.setTextColor(30, 58, 95);
-  doc.text("Gráfico de Gantt", margin, startY);
-  startY += 8;
+  startY = addSectionTitle(doc, "Gráfico de Gantt", startY) + 2;
 
   // Legend
   doc.setFontSize(7);
@@ -83,34 +82,36 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
   legendEntries.forEach(([label, color]) => {
     doc.setFillColor(...color);
     doc.roundedRect(legendX, startY - 3, 4, 4, 1, 1, "F");
-    doc.setTextColor(80);
+    doc.setTextColor(...DOC_CORES.textoSuave);
     doc.text(label, legendX + 5.5, startY);
     legendX += doc.getTextWidth(label) + 10;
   });
   startY += 6;
 
   // Header background
-  doc.setFillColor(235, 238, 245);
+  doc.setFillColor(...DOC_CORES.fundoDestaque);
   doc.rect(margin, startY, pageW - 2 * margin, headerH, "F");
 
   // Label column header
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
-  doc.setTextColor(80);
+  doc.setTextColor(...DOC_CORES.primaria);
   doc.text("Atividade", margin + 2, startY + headerH / 2 + 1);
 
   // Date columns — generate ticks
   const tickCount = Math.min(totalDays, 12);
   const tickStep = totalDays / tickCount;
-  doc.setDrawColor(200);
+  doc.setFont("helvetica", "normal");
+  doc.setDrawColor(...DOC_CORES.borda);
   doc.setLineWidth(0.2);
   for (let i = 0; i <= tickCount; i++) {
     const dayOffset = Math.round(i * tickStep);
     const x = chartX + (dayOffset / totalDays) * chartW;
     const tickDate = addDays(padStart, dayOffset);
-    doc.setTextColor(100);
+    doc.setTextColor(...DOC_CORES.primaria);
     doc.text(format(tickDate, "dd/MM"), x, startY + headerH / 2 + 1, { align: "center" });
     // Vertical grid line
-    doc.setDrawColor(220);
+    doc.setDrawColor(...DOC_CORES.borda);
     doc.line(x, startY + headerH, x, startY + headerH + atividades.length * rowH);
   }
 
@@ -121,7 +122,7 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
     const rowY = startY + i * rowH;
 
     // Check page break
-    if (rowY + rowH > pageH - 10) {
+    if (rowY + rowH > pageH - 14) {
       doc.addPage();
       startY = 20 - i * rowH;
       return;
@@ -129,18 +130,18 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
 
     // Zebra striping
     if (i % 2 === 0) {
-      doc.setFillColor(250, 251, 253);
+      doc.setFillColor(...DOC_CORES.linhaAlternada);
       doc.rect(margin, rowY, pageW - 2 * margin, rowH, "F");
     }
 
     // Row border
-    doc.setDrawColor(230);
+    doc.setDrawColor(...DOC_CORES.borda);
     doc.setLineWidth(0.15);
     doc.line(margin, rowY + rowH, pageW - margin, rowY + rowH);
 
     // Activity name (truncated)
     doc.setFontSize(6.5);
-    doc.setTextColor(40);
+    doc.setTextColor(...DOC_CORES.texto);
     const nameText = a.nome.length > 35 ? a.nome.substring(0, 33) + "…" : a.nome;
     doc.text(nameText, margin + 2, rowY + rowH / 2 + 1.5);
 
@@ -173,25 +174,21 @@ function drawGanttChart(doc: jsPDF, atividades: ExportActivity[], startY: number
   const todayOffset = differenceInDays(today, padStart);
   if (todayOffset >= 0 && todayOffset <= totalDays) {
     const todayX = chartX + (todayOffset / totalDays) * chartW;
-    doc.setDrawColor(220, 38, 38);
+    doc.setDrawColor(192, 57, 43);
     doc.setLineWidth(0.6);
     doc.line(todayX, startY - headerH, todayX, startY + atividades.length * rowH);
     // Label
     doc.setFontSize(5.5);
-    doc.setTextColor(220, 38, 38);
+    doc.setTextColor(192, 57, 43);
     doc.text("Hoje", todayX + 0.8, startY - headerH + 4);
   }
 }
 
-export function exportCronogramaPDF(atividades: ExportActivity[], title = "Cronogramas — Visão Global") {
+export async function exportCronogramaPDF(atividades: ExportActivity[], title = "Cronogramas — Visão Global") {
   const doc = new jsPDF({ orientation: "landscape" });
 
-  doc.setFontSize(16);
-  doc.text(title, 14, 18);
-  doc.setFontSize(9);
-  doc.setTextColor(120);
-  doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 14, 25);
-  doc.text(`Total de atividades: ${atividades.length}`, 14, 30);
+  // Cabeçalho padrão (relatório interno → marca Atlas Control)
+  const headerY = await addPdfHeader(doc, title, `Total de atividades: ${atividades.length}`, getAtlasCompanyInfo());
 
   const head = [["Atividade", "OS Vinculada", "Início", "Término", "Responsável", "Status"]];
   const body = atividades.map((a) => [
@@ -204,12 +201,10 @@ export function exportCronogramaPDF(atividades: ExportActivity[], title = "Crono
   ]);
 
   autoTable(doc, {
-    startY: 35,
+    ...pdfTabela,
+    startY: headerY,
     head,
     body,
-    styles: { fontSize: 8, cellPadding: 2 },
-    headStyles: { fillColor: [30, 58, 95] },
-    alternateRowStyles: { fillColor: [245, 247, 250] },
   });
 
   // Get Y position after table
@@ -218,6 +213,7 @@ export function exportCronogramaPDF(atividades: ExportActivity[], title = "Crono
   // Draw Gantt chart below the table
   drawGanttChart(doc, atividades, tableEndY + 12);
 
+  addPdfFooter(doc);
   doc.save("cronogramas.pdf");
 }
 
@@ -231,9 +227,10 @@ export function exportCronogramaXLSX(atividades: ExportActivity[]) {
     "Status": a.status,
   }));
 
-  const ws = XLSX.utils.json_to_sheet(data);
-  ws["!cols"] = [{ wch: 40 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 25 }, { wch: 14 }];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Cronogramas");
-  XLSX.writeFile(wb, "cronogramas.xlsx");
+  exportarExcel("cronogramas.xlsx", [{
+    nome: "Cronogramas",
+    titulo: "Cronogramas — Visão Global",
+    subtitulo: `Total de atividades: ${atividades.length}`,
+    linhas: data,
+  }]);
 }

@@ -93,21 +93,22 @@ type OsAssets = { anexos: AnexoRender[]; fotos: FotoRender[]; memorial: Memorial
 const MAX_PDF_PAGES = 3;
 const ANEXO_BUCKET = "anexos-os";
 
-// Paleta (hex) — mesma do PDF
+// Paleta (hex) — mesma do PDF, alinhada ao padrão dos documentos
+// (src/lib/docStyle.ts → DOC_CORES): roxo-escuro da marca no lugar do azul.
 const HX = {
-  navy: "#102456",
-  navyMid: "#28468C",
-  navyLight: "#E9EFFC",
-  green: "#168A46",
-  red: "#BA2E2E",
-  amber: "#B06C0C",
-  sky: "#1076BA",
-  gray: "#6C7686",
-  grayLight: "#F6F8FB",
+  navy: "#39345B",      // títulos, faixas e cabeçalho de tabela
+  navyMid: "#6C6498",   // detalhes
+  navyLight: "#ECEAF6", // fundo de destaque (grade de informações, totais)
+  green: "#2E7D5A",     // status — tons discretos
+  red: "#C0392B",
+  amber: "#A66E1E",
+  sky: "#6C6498",       // "em execução" no roxo suave da marca (sem azul)
+  gray: "#5F6675",
+  grayLight: "#F6F7FA", // linhas alternadas
   white: "#FFFFFF",
-  dark: "#181E2E",
-  border: "#CBD4E4",
-  blueSoft: "#B0C8F5",
+  dark: "#1A1D2B",
+  border: "#DDE1E8",
+  blueSoft: "#D6D2EC",  // lilás claro p/ texto sobre a faixa roxa
 };
 
 // ─── Helpers gerais (idênticos ao PDF) ───────────────────────────────────────
@@ -630,10 +631,10 @@ function bulletsHtml(items: string[]): string {
 }
 
 const TH = (txt: string, extra = "") =>
-  `<td style="background:${HX.navy};color:#FFFFFF;font-size:7.5pt;font-weight:bold;text-align:center;padding:3pt 4pt;border:0.5pt solid ${HX.navy};${extra}">${esc(txt)}</td>`;
+  `<td style="background:${HX.navy};color:#FFFFFF;font-size:7.5pt;font-weight:bold;text-align:center;padding:3pt 4pt;border:0.5pt solid ${HX.border};${extra}">${esc(txt)}</td>`;
 
 const TD = (txt: string, zebra: boolean, align = "center", extra = "") =>
-  `<td style="background:${zebra ? HX.navyLight : "#FFFFFF"};color:${HX.dark};font-size:7.5pt;text-align:${align};padding:2.5pt 4pt;border:0.5pt solid ${HX.border};${extra}">${esc(txt)}</td>`;
+  `<td style="background:${zebra ? HX.grayLight : "#FFFFFF"};color:${HX.dark};font-size:7.5pt;text-align:${align};padding:2.5pt 4pt;border:0.5pt solid ${HX.border};${extra}">${esc(txt)}</td>`;
 
 function materiaisHtml(mats: Material[]): string {
   const total = mats.reduce((s, m) => s + (m.custo_total_item || 0), 0);
@@ -653,8 +654,8 @@ ${sectionTitle("MATERIAIS APLICADOS NESTA O.S.")}
   <tr>${TH("Material")}${TH("Unid.")}${TH("Qtd.")}${TH("Vl. Unitário")}${TH("Subtotal")}</tr>
   ${rows}
   <tr>
-    <td colspan="4" style="background:${HX.navyMid};color:#FFFFFF;font-size:8pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.navyMid};">TOTAL DA O.S.</td>
-    <td style="background:${HX.navyMid};color:#FFFFFF;font-size:8pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.navyMid};">${esc(fmtMoney(total))}</td>
+    <td colspan="4" style="background:${HX.navyLight};color:${HX.navy};font-size:8pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.border};">TOTAL DA O.S.</td>
+    <td style="background:${HX.navyLight};color:${HX.navy};font-size:8pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.border};">${esc(fmtMoney(total))}</td>
   </tr>
 </table>`;
 }
@@ -702,7 +703,7 @@ function memorialHtml(memorial: MemorialData): string {
   }, 0);
 
   const footTd = (txt: string, align = "center") =>
-    `<td style="background:${HX.navyMid};color:#FFFFFF;font-size:7.5pt;font-weight:bold;text-align:${align};padding:3pt 4pt;border:0.5pt solid ${HX.navyMid};">${esc(txt)}</td>`;
+    `<td style="background:${HX.navyLight};color:${HX.navy};font-size:7.5pt;font-weight:bold;text-align:${align};padding:3pt 4pt;border:0.5pt solid ${HX.border};">${esc(txt)}</td>`;
 
   const footRow = [
     footTd("TOTAL", "left"), footTd(""),
@@ -859,7 +860,7 @@ function capaHtml(
   const sumRows = osList.map((os, i) => `
   <tr>
     ${TD(os.codigo_os || "—", i % 2 === 1)}
-    <td style="background:${i % 2 === 1 ? HX.navyLight : "#FFFFFF"};font-size:7.5pt;font-weight:bold;text-align:center;padding:2.5pt 4pt;border:0.5pt solid ${HX.border};color:${statusColorHex(os.status)};">${esc(os.status || "—")}</td>
+    <td style="background:${i % 2 === 1 ? HX.grayLight : "#FFFFFF"};font-size:7.5pt;font-weight:bold;text-align:center;padding:2.5pt 4pt;border:0.5pt solid ${HX.border};color:${statusColorHex(os.status)};">${esc(os.status || "—")}</td>
     ${TD(os.bloco_id ? (blocosMap[os.bloco_id] || "—") : "—", i % 2 === 1, "left")}
     ${TD(getAmbiente(os) || "—", i % 2 === 1, "left")}
     ${TD(os.responsible_user_id ? (profilesMap[os.responsible_user_id] || "—") : "—", i % 2 === 1, "left")}
@@ -875,7 +876,7 @@ function capaHtml(
       <span style="font-size:15pt;font-weight:bold;color:#FFFFFF;">RELATÓRIO GERAL DE ORDENS DE SERVIÇO</span><br>
       <span style="font-size:9.5pt;font-weight:bold;color:${HX.blueSoft};">${esc(companyNome.toUpperCase())}</span><br>
       <span style="font-size:8pt;color:${HX.blueSoft};">${esc(periodo)}</span><br>
-      <span style="font-size:7pt;color:#96B4EB;">Emitido em ${format(new Date(), "dd/MM/yyyy HH:mm")}</span>
+      <span style="font-size:7pt;color:${HX.blueSoft};">Emitido em ${format(new Date(), "dd/MM/yyyy HH:mm")}</span>
     </td>
   </tr>
 </table>
@@ -887,8 +888,8 @@ ${sectionTitle("SUMÁRIO DAS ORDENS DE SERVIÇO")}
   <tr>${TH("Código")}${TH("Status")}${TH("Bloco")}${TH("Ambiente")}${TH("Técnico")}${TH("Abertura")}${TH("Custo (R$)")}</tr>
   ${sumRows}
   <tr>
-    <td colspan="6" style="background:${HX.navyMid};color:#FFFFFF;font-size:7.5pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.navyMid};">CUSTO TOTAL DO PERÍODO</td>
-    <td style="background:${HX.navyMid};color:#FFFFFF;font-size:7.5pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.navyMid};">${esc(stats.custo.replace("R$ ", ""))}</td>
+    <td colspan="6" style="background:${HX.navyLight};color:${HX.navy};font-size:7.5pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.border};">CUSTO TOTAL DO PERÍODO</td>
+    <td style="background:${HX.navyLight};color:${HX.navy};font-size:7.5pt;font-weight:bold;text-align:right;padding:3pt 6pt;border:0.5pt solid ${HX.border};">${esc(stats.custo.replace("R$ ", ""))}</td>
   </tr>
 </table>`;
 }
@@ -972,7 +973,7 @@ function consolidadoHtml(
   <tr>${headCols}</tr>
   ${bodyRows.join("")}
   <tr>
-    <td colspan="${totalColSpan}" align="center" style="background:${HX.dark};color:#FFFFFF;font-size:8.5pt;font-weight:bold;text-align:center;padding:5pt;border:0.5pt solid ${HX.dark};">
+    <td colspan="${totalColSpan}" align="center" style="background:${HX.navy};color:#FFFFFF;font-size:8.5pt;font-weight:bold;text-align:center;padding:5pt;border:0.5pt solid ${HX.navy};">
       TOTAL GERAL:&nbsp;&nbsp;${esc(fmtMoney(grandTotal))}
     </td>
   </tr>
@@ -1158,7 +1159,8 @@ export async function generateRelatorioGeralWord(params: {
   mso-paper-source: 0;
 }
 div.WordSection1 { page: WordSection1; }
-body { font-family: Helvetica, Arial, sans-serif; color: ${HX.dark}; }
+body { font-family: Arial, Helvetica, sans-serif; color: ${HX.dark}; }
+p, td, li, span { font-family: Arial, Helvetica, sans-serif; }
 table { border-collapse: collapse; }
 p { margin: 0; }
 </style>
@@ -1168,7 +1170,7 @@ p { margin: 0; }
 ${body}
 <div style="mso-element:footer" id="f1">
 <p style="font-size:7pt;color:${HX.gray};border-top:0.5pt solid ${HX.border};padding-top:3pt;margin:0;">
-${esc(companyNome)}&nbsp;&nbsp;•&nbsp;&nbsp;Relatório Geral de Ordens de Serviço&nbsp;&nbsp;—&nbsp;&nbsp;Página
+${esc(companyNome)}&nbsp;·&nbsp;Relatório Geral de Ordens de Serviço&nbsp;·&nbsp;Gerado em ${format(new Date(), "dd/MM/yyyy HH:mm")}&nbsp;&nbsp;—&nbsp;&nbsp;Página
 <!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]--><span style="mso-no-proof:yes">1</span><!--[if supportFields]><span style="mso-element:field-end"></span><![endif]-->
 de
 <!--[if supportFields]><span style="mso-element:field-begin"></span> NUMPAGES <span style="mso-element:field-separator"></span><![endif]--><span style="mso-no-proof:yes">1</span><!--[if supportFields]><span style="mso-element:field-end"></span><![endif]-->
