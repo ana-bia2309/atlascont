@@ -34,11 +34,11 @@ type Evento = {
 };
 
 const TIPO_COLORS: Record<string, string> = {
-  "Evento": "bg-blue-50 text-blue-700 border-blue-200",
-  "Lembrete": "bg-amber-50 text-amber-700 border-amber-200",
-  "Tarefa": "bg-emerald-50 text-emerald-700 border-emerald-200",
-  "OS": "bg-indigo-50 text-indigo-700 border-indigo-200",
-  "Preventiva": "bg-teal-50 text-teal-700 border-teal-200",
+  "Evento": "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900",
+  "Lembrete": "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+  "Tarefa": "bg-muted/60 text-foreground/80 border-border",
+  "OS": "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900",
+  "Preventiva": "bg-primary/10 text-primary border-primary/20",
 };
 
 const PRIORIDADE_TONES: Record<string, StatusTone> = {
@@ -121,7 +121,7 @@ export default function Agenda() {
           data_fim: null,
           dia_inteiro: true,
           concluido: false,
-          cor: "#6366F1",
+          cor: "#EA580C",
           _source: "os" as const,
           _os: os,
         }));
@@ -138,7 +138,7 @@ export default function Agenda() {
           data_fim: null,
           dia_inteiro: true,
           concluido: false,
-          cor: "#14B8A6",
+          cor: "#6C6498",
           _source: "op" as const,
           _op: op,
         }));
@@ -356,15 +356,15 @@ export default function Agenda() {
                     </span>
                   </div>
                   {e.descricao && <p className="text-sm text-muted-foreground mt-2">{e.descricao}</p>}
-                  {e._source === "os" && <p className="text-xs text-indigo-600 mt-1 font-medium">Clique para ver detalhes da O.S.</p>}
-                  {e._source === "op" && <p className="text-xs text-teal-600 mt-1 font-medium">Clique para abrir Ordem Preventiva.</p>}
+                  {e._source === "os" && <p className="text-xs text-primary mt-1 font-medium">Clique para ver detalhes da O.S.</p>}
+                  {e._source === "op" && <p className="text-xs text-primary mt-1 font-medium">Clique para abrir a Ordem Preventiva.</p>}
                 </div>
                 {e._source === "evento" && (
                   <div className="flex gap-1 shrink-0" onClick={ev => ev.stopPropagation()}>
                     <button onClick={() => toggleConcluido(e)}
                       className="h-7 w-7 flex items-center justify-center rounded hover:bg-accent"
                       title={e.concluido ? "Reabrir" : "Concluir"}>
-                      <CheckCircle2 className={cn("h-4 w-4", e.concluido ? "text-emerald-500" : "text-muted-foreground")} />
+                      <CheckCircle2 className={cn("h-4 w-4", e.concluido ? "text-emerald-600" : "text-muted-foreground")} />
                     </button>
                     <button onClick={() => openDialog(e)}
                       className="h-7 w-7 flex items-center justify-center rounded hover:bg-accent">
@@ -433,8 +433,8 @@ export default function Agenda() {
       <div className="flex flex-wrap gap-2">
         {[
           { key: "todos", label: "Todos", count: eventos.length, color: "border-border" },
-          { key: "OS", label: "O.S. Corretivas", count: contadores.os, color: "border-indigo-400" },
-          { key: "Preventiva", label: "Preventivas", count: contadores.op, color: "border-teal-400" },
+          { key: "OS", label: "O.S. Corretivas", count: contadores.os, color: "border-orange-400" },
+          { key: "Preventiva", label: "Preventivas", count: contadores.op, color: "border-primary" },
           { key: "Evento", label: "Eventos", count: contadores.evento, color: "border-blue-400" },
         ].map(f => (
           <button key={f.key} onClick={() => setFilterTipo(f.key)}
@@ -503,7 +503,7 @@ export default function Agenda() {
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Wrench className="h-5 w-5 text-indigo-600" />
+              <Wrench className="h-5 w-5 text-primary" />
               {viewingOS?.codigo_os} — Detalhes da O.S.
             </DialogTitle>
           </DialogHeader>

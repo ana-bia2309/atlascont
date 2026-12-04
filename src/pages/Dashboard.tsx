@@ -17,6 +17,8 @@ import autoTable from "jspdf-autotable";
 import { computeSlaStatus } from "@/lib/sla-utils";
 import { isFinishedStatus } from "@/lib/os-status";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatTile } from "@/components/ui/stat-tile";
+import type { StatusTone } from "@/components/ui/status-dot";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -418,14 +420,14 @@ useRealtime(
 
   // Unique responsáveis for filter
 
-  const cards = [
-    { label: "Total de O.S.", value: stats.total, icon: ClipboardList, color: "from-blue-50 to-white border-blue-200 dark:from-blue-950/40 dark:to-transparent dark:border-blue-800", iconColor: "text-blue-600 dark:text-blue-400", to: "/ordens-servico" },
-    { label: "Em Aberto", value: openCount, icon: Play, color: "from-sky-50 to-white border-sky-200 dark:from-sky-950/40 dark:to-transparent dark:border-sky-800", iconColor: "text-sky-600 dark:text-sky-400", to: "/ordens-servico" },
-    { label: "Atrasadas", value: atrasadas, icon: AlertTriangle, color: "from-red-50 to-white border-red-200 dark:from-red-950/40 dark:to-transparent dark:border-red-800", iconColor: "text-red-600 dark:text-red-400", to: "/ordens-servico?atrasada=true", variant: "alert" as const },
-    { label: "Concluídas no Mês", value: concluidasMes, icon: CheckCircle2, color: "from-emerald-50 to-white border-emerald-200 dark:from-emerald-950/40 dark:to-transparent dark:border-emerald-800", iconColor: "text-emerald-600 dark:text-emerald-400", to: "/ordens-servico?status=Concluída" },
-    { label: "Preventivas", value: preventivaCount, icon: ShieldCheck, color: "from-indigo-50 to-white border-indigo-200 dark:from-indigo-950/40 dark:to-transparent dark:border-indigo-800", iconColor: "text-indigo-600 dark:text-indigo-400", to: "/ordens-preventivas" },
-    { label: "Corretivas", value: corretivaCount, icon: Wrench, color: "from-orange-50 to-white border-orange-200 dark:from-orange-950/40 dark:to-transparent dark:border-orange-800", iconColor: "text-orange-600 dark:text-orange-400", to: "/ordens-servico?origem=Corretiva" },
-    { label: "Atividades Hoje", value: atividadesHoje, icon: CalendarClock, color: "from-purple-50 to-white border-purple-200 dark:from-purple-950/40 dark:to-transparent dark:border-purple-800", iconColor: "text-purple-600 dark:text-purple-400", to: "/cronogramas" },
+  const cards: { label: string; value: number; icon: React.ElementType; tone: StatusTone; to: string; alerta?: boolean }[] = [
+    { label: "Total de O.S.", value: stats.total, icon: ClipboardList, tone: "roxo", to: "/ordens-servico" },
+    { label: "Em Aberto", value: openCount, icon: Play, tone: "info", to: "/ordens-servico" },
+    { label: "Atrasadas", value: atrasadas, icon: AlertTriangle, tone: "perigo", to: "/ordens-servico?atrasada=true", alerta: true },
+    { label: "Concluídas no Mês", value: concluidasMes, icon: CheckCircle2, tone: "sucesso", to: "/ordens-servico?status=Concluída" },
+    { label: "Preventivas", value: preventivaCount, icon: ShieldCheck, tone: "roxo", to: "/ordens-preventivas" },
+    { label: "Corretivas", value: corretivaCount, icon: Wrench, tone: "laranja", to: "/ordens-servico?origem=Corretiva" },
+    { label: "Atividades Hoje", value: atividadesHoje, icon: CalendarClock, tone: "neutro", to: "/cronogramas" },
   ];
 
   return (
@@ -494,7 +496,7 @@ useRealtime(
 
             addPdfFooter(doc);
             doc.save(`relatorio-executivo-${format(new Date(), "yyyyMMdd")}.pdf`);
-            toast({ title: "📄 Relatório gerado com sucesso!" });
+            toast({ title: "Relatório gerado com sucesso" });
           }}>
             <FileText className="h-4 w-4" /> Relatório PDF
           </Button>
@@ -536,27 +538,17 @@ useRealtime(
         <DashboardFunilChamados />
           {/* ── Cards principais ── */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-            {cards.map((c) => {
-              const isAlert = "variant" in c && c.variant === "alert" && Number(c.value) > 0;
-              return (
-                <div
-                  key={c.label}
-                  onClick={() => navigate(c.to)}
-                  className={cn(
-                    "rounded-xl border p-4 flex flex-col gap-2 cursor-pointer transition-all duration-200",
-                    isAlert
-                      ? "bg-red-600 border-red-600 shadow-md hover:shadow-lg hover:scale-[1.03]"
-                      : `bg-gradient-to-br ${c.color} hover:scale-[1.03] hover:shadow-lg`
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={cn("text-xs", isAlert ? "text-red-50" : "text-muted-foreground")}>{c.label}</span>
-                    <c.icon className={cn("h-4 w-4", isAlert ? "text-white" : c.iconColor)} />
-                  </div>
-                  <span className={cn("text-2xl font-bold tracking-tight", isAlert && "text-white")}>{c.value}</span>
-                </div>
-              );
-            })}
+            {cards.map((c) => (
+              <StatTile
+                key={c.label}
+                label={c.label}
+                value={c.value}
+                icon={c.icon}
+                tone={c.tone}
+                destacar={!!c.alerta && Number(c.value) > 0}
+                onClick={() => navigate(c.to)}
+              />
+            ))}
           </div>
 
           {/* ── Indicadores de desempenho ── */}
@@ -642,7 +634,7 @@ useRealtime(
                   <YAxis allowDecimals={false} tick={{ fill: "hsl(215, 15%, 55%)", fontSize: 12 }} />
                   <Tooltip contentStyle={{ background: "#fff", border: "1px solid hsl(220, 13%, 91%)", borderRadius: 8, color: "#111827" }} labelStyle={{ color: "#111827" }} />
                   <Legend wrapperStyle={{ fontSize: 12, color: "hsl(220, 9%, 46%)" }} />
-                  <Bar dataKey="Preventiva" fill="hsl(220, 70%, 55%)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Preventiva" fill="hsl(247, 30%, 42%)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Corretiva" fill="hsl(15, 80%, 55%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -656,21 +648,16 @@ useRealtime(
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {(["Baixa", "Média", "Alta", "Crítica"] as const).map((prio) => {
-                const styles: Record<string, string> = {
-                  Baixa: "from-zinc-50 to-white border-zinc-200 dark:from-zinc-800/40 dark:to-transparent dark:border-zinc-700",
-                  Média: "from-blue-50 to-white border-blue-200 dark:from-blue-950/40 dark:to-transparent dark:border-blue-800",
-                  Alta: "from-amber-50 to-white border-amber-200 dark:from-amber-950/40 dark:to-transparent dark:border-amber-800",
-                  Crítica: "from-red-50 to-white border-red-200 dark:from-red-950/40 dark:to-transparent dark:border-red-800",
-                };
+                const tons: Record<string, StatusTone> = { Baixa: "neutro", Média: "info", Alta: "atencao", Crítica: "perigo" };
                 return (
-                  <div
+                  <StatTile
                     key={prio}
+                    label={prio}
+                    value={prioStats[prio]}
+                    tone={tons[prio]}
+                    destacar={prio === "Crítica" && prioStats[prio] > 0}
                     onClick={() => navigate(`/ordens-servico?prioridade=${prio}`)}
-                    className={`rounded-lg border bg-gradient-to-br ${styles[prio]} p-4 cursor-pointer hover:scale-[1.03] hover:shadow-lg transition-all duration-200`}
-                  >
-                    <span className="text-xs text-muted-foreground block">{prio}</span>
-                    <span className="text-2xl font-bold">{prioStats[prio]}</span>
-                  </div>
+                  />
                 );
               })}
             </div>
@@ -693,18 +680,9 @@ useRealtime(
                   <Timer className="h-5 w-5 text-primary" /> SLA das O.S. em Aberto
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  <div onClick={() => navigate("/ordens-servico")} className="rounded-lg border bg-gradient-to-br from-emerald-50 to-white border-emerald-200 dark:from-emerald-950/40 dark:to-transparent dark:border-emerald-800 p-4 cursor-pointer hover:scale-[1.03] hover:shadow-lg transition-all duration-200">
-                    <span className="text-xs text-muted-foreground block">Dentro do Prazo</span>
-                    <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{slaStats.dentro_do_prazo}</span>
-                  </div>
-                  <div onClick={() => navigate("/ordens-servico")} className="rounded-lg border bg-gradient-to-br from-amber-50 to-white border-amber-200 dark:from-amber-950/40 dark:to-transparent dark:border-amber-800 p-4 cursor-pointer hover:scale-[1.03] hover:shadow-lg transition-all duration-200">
-                    <span className="text-xs text-muted-foreground block">Em Risco</span>
-                    <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">{slaStats.em_risco}</span>
-                  </div>
-                  <div onClick={() => navigate("/ordens-servico")} className="rounded-lg border bg-gradient-to-br from-red-50 to-white border-red-200 dark:from-red-950/40 dark:to-transparent dark:border-red-800 p-4 cursor-pointer hover:scale-[1.03] hover:shadow-lg transition-all duration-200">
-                    <span className="text-xs text-muted-foreground block">SLA Estourado</span>
-                    <span className="text-2xl font-bold text-red-600 dark:text-red-400">{slaStats.atrasada}</span>
-                  </div>
+                  <StatTile label="Dentro do Prazo" value={slaStats.dentro_do_prazo} tone="sucesso" onClick={() => navigate("/ordens-servico")} />
+                  <StatTile label="Em Risco" value={slaStats.em_risco} tone="atencao" destacar={slaStats.em_risco > 0} onClick={() => navigate("/ordens-servico")} />
+                  <StatTile label="SLA Estourado" value={slaStats.atrasada} tone="perigo" destacar={slaStats.atrasada > 0} onClick={() => navigate("/ordens-servico")} />
                 </div>
               </div>
             );
@@ -771,15 +749,19 @@ useRealtime(
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: "Total", value: cronoStats.total, style: "from-blue-50 to-white border-blue-200 dark:from-blue-950/40 dark:to-transparent dark:border-blue-800", filter: "" },
-                { label: "Em Andamento", value: cronoStats.emAndamento, style: "from-sky-50 to-white border-sky-200 dark:from-sky-950/40 dark:to-transparent dark:border-sky-800", filter: "?status=Em andamento" },
-                { label: "Concluídos", value: cronoStats.concluidos, style: "from-emerald-50 to-white border-emerald-200 dark:from-emerald-950/40 dark:to-transparent dark:border-emerald-800", filter: "?status=Concluído" },
-                { label: "Atrasados", value: cronoStats.atrasados, style: "from-red-50 to-white border-red-200 dark:from-red-950/40 dark:to-transparent dark:border-red-800", filter: "?status=Atrasado" },
+                { label: "Total", value: cronoStats.total, tone: "roxo" as StatusTone, filter: "" },
+                { label: "Em Andamento", value: cronoStats.emAndamento, tone: "info" as StatusTone, filter: "?status=Em andamento" },
+                { label: "Concluídos", value: cronoStats.concluidos, tone: "sucesso" as StatusTone, filter: "?status=Concluído" },
+                { label: "Atrasados", value: cronoStats.atrasados, tone: "perigo" as StatusTone, filter: "?status=Atrasado" },
               ].map((item) => (
-                <div key={item.label} onClick={() => navigate(`/cronogramas${item.filter}`)} className={`rounded-lg border bg-gradient-to-br ${item.style} p-4 cursor-pointer hover:scale-[1.03] hover:shadow-lg transition-all duration-200`}>
-                  <span className="text-xs text-muted-foreground block">{item.label}</span>
-                  <span className="text-2xl font-bold">{item.value}</span>
-                </div>
+                <StatTile
+                  key={item.label}
+                  label={item.label}
+                  value={item.value}
+                  tone={item.tone}
+                  destacar={item.tone === "perigo" && item.value > 0}
+                  onClick={() => navigate(`/cronogramas${item.filter}`)}
+                />
               ))}
             </div>
           </div>

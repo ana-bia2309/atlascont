@@ -38,9 +38,9 @@ interface Alert {
 }
 
 const TYPE_STYLES = {
-  danger: "border-red-500/40 bg-red-50 text-red-600",
-  warning: "border-amber-500/40 bg-amber-50 text-amber-600",
-  info: "border-blue-500/40 bg-blue-500/10 text-blue-600",
+  danger: "border-red-500/40 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+  warning: "border-amber-500/40 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+  info: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300",
 };
 
 export default function AlertsPanel({
@@ -201,7 +201,7 @@ export default function AlertsPanel({
             className={cn(
               "rounded-lg border p-3 flex items-start gap-3",
               TYPE_STYLES[alert.type],
-              alert.to && "cursor-pointer hover:shadow-md hover:scale-[1.01] transition-all duration-200",
+              alert.to && "cursor-pointer hover:brightness-[0.98] transition-colors",
             )}
           >
             <alert.icon className="h-5 w-5 shrink-0 mt-0.5" />

@@ -57,11 +57,11 @@ type Profile = {
 
 // label (com emoji) continua sendo usado só no PDF; na tela usa-se text + tone (bolinha)
 const STATUS_OPTIONS: { value: string; label: string; text: string; tone: StatusTone }[] = [
-  { value: "pendente", label: "🟡 Pendente", text: "Pendente", tone: "atencao" },
-  { value: "em_compra", label: "🔵 Em Compra", text: "Em Compra", tone: "info" },
-  { value: "comprado", label: "🟢 Comprado", text: "Comprado", tone: "sucesso" },
-  { value: "recebido", label: "✅ Armazenado", text: "Armazenado", tone: "sucesso" },
-  { value: "cancelado", label: "🔴 Cancelado", text: "Cancelado", tone: "apagado" },
+  { value: "pendente", label: "Pendente", text: "Pendente", tone: "atencao" },
+  { value: "em_compra", label: "Em Compra", text: "Em Compra", tone: "info" },
+  { value: "comprado", label: "Comprado", text: "Comprado", tone: "sucesso" },
+  { value: "recebido", label: "Armazenado", text: "Armazenado", tone: "sucesso" },
+  { value: "cancelado", label: "Cancelado", text: "Cancelado", tone: "apagado" },
 ];
 
 export default function PedidosCompra() {

@@ -165,7 +165,7 @@ export default function Login() {
               <p className="mt-2 text-sm text-slate-500">
                 {forgotMode
                   ? "Informe seu e-mail para receber o link de redefinição."
-                  : "Autentique-se para visualizar a rede."}
+                  : "Entre com seu e-mail e senha."}
               </p>
             </div>
 
@@ -314,10 +314,6 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Branding sutil no canto inferior */}
-      <div className="pointer-events-none absolute bottom-8 right-8 z-10 font-mono text-[10px] tracking-widest text-slate-400 opacity-60 sm:right-16 lg:right-32">
-        ATLAS_CORE // ONLINE
-      </div>
 
       {/* Estilos locais: inputs, botão gradiente, spinner e animação de entrada */}
       <style>{`

@@ -149,33 +149,33 @@ const isOverdue = (d: string | null) => {
 
 const freqBadgeClass = (f: string) => {
   const v = (f || "").toLowerCase();
-  if (v === "diaria") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (v === "semanal") return "bg-sky-50 text-sky-700 border-sky-200";
-  if (v === "quinzenal") return "bg-cyan-50 text-cyan-700 border-cyan-200";
-  if (v === "mensal") return "bg-amber-50 text-amber-700 border-amber-200";
-  if (v === "trimestral") return "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200";
-  if (v === "semestral" || v === "anual") return "bg-indigo-50 text-indigo-700 border-indigo-200";
+  if (v === "diaria") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "semanal") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "quinzenal") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "mensal") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "trimestral") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "semestral" || v === "anual") return "bg-muted/60 text-foreground/80 border-border";
   return "bg-muted text-muted-foreground border-border";
 };
 
 const tipoServicoColor = (t: string | null) => {
   const v = (t || "").toLowerCase();
-  if (v === "elétrica" || v === "eletrica") return "bg-amber-50 text-amber-700 border-amber-200";
-  if (v === "hidráulica" || v === "hidraulica") return "bg-sky-50 text-sky-700 border-sky-200";
-  if (v === "civil") return "bg-stone-100 text-stone-700 border-stone-200";
-  if (v === "climatização" || v === "climatizacao") return "bg-cyan-50 text-cyan-700 border-cyan-200";
+  if (v === "elétrica" || v === "eletrica") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "hidráulica" || v === "hidraulica") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "civil") return "bg-muted/60 text-foreground/80 border-border";
+  if (v === "climatização" || v === "climatizacao") return "bg-muted/60 text-foreground/80 border-border";
   return "bg-muted text-muted-foreground border-border";
 };
 
 const tipoAtividadeMeta = (t: string | null): { color: string; Icon: any } => {
   const v = (t || "").toLowerCase();
-  if (v === "medição" || v === "medicao") return { color: "bg-blue-50 text-blue-700 border-blue-200", Icon: Gauge };
-  if (v === "inspeção" || v === "inspecao") return { color: "bg-violet-50 text-violet-700 border-violet-200", Icon: Eye };
-  if (v === "limpeza") return { color: "bg-emerald-50 text-emerald-700 border-emerald-200", Icon: Sparkles };
-  if (v === "lubrificação" || v === "lubrificacao") return { color: "bg-amber-50 text-amber-700 border-amber-200", Icon: Activity };
-  if (v === "substituição" || v === "substituicao") return { color: "bg-rose-50 text-rose-700 border-rose-200", Icon: RefreshCw };
-  if (v === "ajuste") return { color: "bg-orange-50 text-orange-700 border-orange-200", Icon: Settings };
-  if (v === "teste") return { color: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200", Icon: CheckCircle2 };
+  if (v === "medição" || v === "medicao") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: Gauge };
+  if (v === "inspeção" || v === "inspecao") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: Eye };
+  if (v === "limpeza") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: Sparkles };
+  if (v === "lubrificação" || v === "lubrificacao") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: Activity };
+  if (v === "substituição" || v === "substituicao") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: RefreshCw };
+  if (v === "ajuste") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: Settings };
+  if (v === "teste") return { color: "bg-muted/60 text-foreground/80 border-border", Icon: CheckCircle2 };
   return { color: "bg-muted text-muted-foreground border-border", Icon: Activity };
 };
 
@@ -190,10 +190,10 @@ function calcProximaExecucao(from: Date, frequencia: string): Date {
 
 const priorityDotColor = (p: string) => {
   const v = (p || "").toLowerCase();
-  if (v === "urgente") return "bg-rose-500";
+  if (v === "urgente") return "bg-red-600";
   if (v === "alta") return "bg-amber-500";
-  if (v === "média" || v === "media") return "bg-sky-500";
-  return "bg-emerald-500";
+  if (v === "média" || v === "media") return "bg-blue-600";
+  return "bg-zinc-400";
 };
 
 const initialsOf = (nome: string | null | undefined) => {
@@ -202,25 +202,13 @@ const initialsOf = (nome: string | null | undefined) => {
   return parts.map(p => p[0]?.toUpperCase() || "").join("") || "—";
 };
 
-const colorForInitials = (s: string) => {
-  const palette = [
-    "bg-sky-100 text-sky-700",
-    "bg-emerald-100 text-emerald-700",
-    "bg-amber-100 text-amber-700",
-    "bg-fuchsia-100 text-fuchsia-700",
-    "bg-violet-100 text-violet-700",
-    "bg-rose-100 text-rose-700",
-  ];
-  let hash = 0;
-  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
-  return palette[hash % palette.length];
-};
+const colorForInitials = (_s: string) => "bg-primary/10 text-primary";
 
 const opStatusColor = (s: string | null | undefined) => {
   const v = (s || "").toLowerCase();
   if (v.includes("conclu")) return "text-emerald-600";
   if (v.includes("execu") || v.includes("andamento")) return "text-amber-600";
-  if (v.includes("atras")) return "text-rose-600";
+  if (v.includes("atras")) return "text-red-600";
   return "text-muted-foreground";
 };
 // Cor da bolinha de status da última ordem preventiva
@@ -233,9 +221,9 @@ const opStatusTone = (s: string | null | undefined): StatusTone => {
 };
 const opStatusDot = (s: string | null | undefined) => {
   const v = (s || "").toLowerCase();
-  if (v.includes("conclu")) return "bg-emerald-500";
-  if (v.includes("execu") || v.includes("andamento")) return "bg-amber-500";
-  if (v.includes("atras")) return "bg-rose-500";
+  if (v.includes("conclu")) return "bg-emerald-600";
+  if (v.includes("execu") || v.includes("andamento")) return "bg-blue-600";
+  if (v.includes("atras")) return "bg-red-600";
   return "bg-muted-foreground";
 };
 
@@ -1368,7 +1356,7 @@ for (const mestre of existentesArr) {
                   <div className="px-4 py-3 border-b border-border/60 grid grid-cols-2 gap-3 text-[12.5px]">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground inline-flex items-center gap-1"><Clock className="h-3 w-3" /> Próxima</span>
-                      <span className={cn("font-mono font-semibold", overdue && "text-rose-600")}>
+                      <span className={cn("font-mono font-semibold", overdue && "text-red-600")}>
                         {fmtDate(pv.proxima_execucao)}
                       </span>
                     </div>

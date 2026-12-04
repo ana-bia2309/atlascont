@@ -373,8 +373,8 @@ export default function IAAtlas() {
       <div className="flex-1 overflow-y-auto py-4 space-y-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full space-y-6 text-center">
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-xl shadow-violet-200">
-              <Bot className="w-10 h-10 text-white" />
+            <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center">
+              <Bot className="w-8 h-8 text-primary-foreground" />
             </div>
             <div>
               <h2 className="text-2xl font-bold mb-2">Como posso ajudar?</h2>
@@ -392,7 +392,7 @@ export default function IAAtlas() {
                 { label: "Chamados", desc: "Tickets" },
                 { label: "Preventivas", desc: "Manutenção Preventiva" },
               ].map(m => (
-                <span key={m.label} className="text-xs px-2 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                <span key={m.label} className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {m.label}
                 </span>
               ))}
@@ -412,7 +412,7 @@ export default function IAAtlas() {
             <div className="grid grid-cols-2 gap-3 w-full max-w-lg">
               {SUGGESTIONS.map(s => (
                 <button key={s} onClick={() => sendMessage(s)}
-                  className="text-left p-3 rounded-xl border bg-card hover:bg-accent hover:border-violet-200 transition-all text-sm font-medium">
+                  className="text-left p-3 rounded-xl border bg-card hover:bg-accent hover:border-primary/30 transition-all text-sm font-medium">
                   {s}
                 </button>
               ))}
@@ -422,14 +422,14 @@ export default function IAAtlas() {
           messages.map(msg => (
             <div key={msg.id} className={cn("flex gap-3", msg.role === "user" ? "justify-end" : "justify-start")}>
               {msg.role === "assistant" && (
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shrink-0 mt-1">
+                <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0 mt-1">
                   <Bot className="w-4 h-4 text-white" />
                 </div>
               )}
               <div className={cn(
                 "max-w-[75%] rounded-2xl px-4 py-3 text-sm",
                 msg.role === "user"
-                  ? "bg-gradient-to-br from-violet-500 to-purple-600 text-white rounded-br-sm"
+                  ? "bg-primary text-primary-foreground rounded-br-sm"
                   : "bg-card border rounded-bl-sm shadow-sm"
               )}>
                 {msg.role === "assistant" ? (
@@ -464,11 +464,11 @@ export default function IAAtlas() {
         )}
         {loading && (
           <div className="flex gap-3 justify-start">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div className="bg-card border rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-violet-500" />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
               <span className="text-sm text-muted-foreground">
                 {moduloAtual ? `Consultando módulo: ${moduloAtual}...` : "Pensando..."}
               </span>
