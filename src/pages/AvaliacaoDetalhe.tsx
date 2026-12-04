@@ -58,7 +58,7 @@ function StarQuestion({
 }: { label: string; value: number; onChange: (n: number) => void; disabled?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap">
-      <Label className="text-sm font-semibold text-slate-700">{label}</Label>
+      <Label className="text-sm font-semibold text-foreground/80">{label}</Label>
       <StarPicker value={value} onChange={onChange} disabled={disabled} />
     </div>
   );
@@ -262,7 +262,7 @@ export default function AvaliacaoDetalhe() {
         <ArrowLeft className="h-4 w-4" /> Voltar para Avaliações
       </button>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="rounded-2xl border border-border bg-card p-5">
         <PageHeader
           breadcrumb={["Ordens de Serviço", "Avaliações"]}
           title={<>{os.codigo_os} — {os.titulo}</>}
@@ -289,7 +289,7 @@ export default function AvaliacaoDetalhe() {
         </div>
       )}
 
-      <div className={cn("rounded-2xl border border-slate-200 bg-white p-6 space-y-6", !readOnly && !podeEditar && "opacity-60 pointer-events-none")}>
+      <div className={cn("rounded-2xl border border-border bg-card p-6 space-y-6", !readOnly && !podeEditar && "opacity-60 pointer-events-none")}>
         <div className="space-y-4">
           <StarQuestion label="Qualidade da execução do serviço" value={notaQualidade} onChange={setNotaQualidade} disabled={readOnly} />
           <div className="border-t border-slate-50" />
@@ -301,9 +301,9 @@ export default function AvaliacaoDetalhe() {
         </div>
 
         <div className="border-t border-slate-100 pt-4 flex items-center justify-between">
-          <Label className="text-sm font-semibold text-slate-700">Nota Geral (calculada automaticamente)</Label>
+          <Label className="text-sm font-semibold text-foreground/80">Nota Geral (calculada automaticamente)</Label>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-slate-900">{notaGeral != null ? notaGeral.toFixed(2) : "—"}</span>
+            <span className="text-2xl font-bold text-foreground">{notaGeral != null ? notaGeral.toFixed(2) : "—"}</span>
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star key={n} className={cn("h-5 w-5", notaGeral != null && Math.round(notaGeral) >= n ? "fill-amber-400 text-amber-400" : "text-slate-200")} />
@@ -314,19 +314,19 @@ export default function AvaliacaoDetalhe() {
 
         <div className="border-t border-slate-100 pt-6 space-y-4">
           <div>
-            <Label className="text-sm font-semibold text-slate-700">Comentários <span className="text-slate-400 font-normal">(opcional)</span></Label>
+            <Label className="text-sm font-semibold text-foreground/80">Comentários <span className="text-slate-400 font-normal">(opcional)</span></Label>
             <p className="text-xs text-slate-400 mb-1.5">Observações, elogios, críticas ou sugestões referentes ao serviço executado.</p>
             <Textarea value={comentarios} onChange={(e) => setComentarios(e.target.value)} disabled={readOnly} rows={4} className="rounded-xl" />
           </div>
           <div>
-            <Label className="text-sm font-semibold text-slate-700">Sugestões de melhoria</Label>
+            <Label className="text-sm font-semibold text-foreground/80">Sugestões de melhoria</Label>
             <p className="text-xs text-slate-400 mb-1.5">Oriente futuras execuções do mesmo tipo de serviço.</p>
             <Textarea value={sugestoes} onChange={(e) => setSugestoes(e.target.value)} disabled={readOnly} rows={3} className="rounded-xl" />
           </div>
         </div>
 
         <div className="border-t border-slate-100 pt-6">
-          <Label className="text-sm font-semibold text-slate-700 mb-2 block">Aprovação do Serviço</Label>
+          <Label className="text-sm font-semibold text-foreground/80 mb-2 block">Aprovação do Serviço</Label>
           <RadioGroup value={decisao} onValueChange={setDecisao} disabled={readOnly} className="space-y-2">
             <div className="flex items-center gap-2">
               <RadioGroupItem value="aprovado" id="dec-aprovado" />
@@ -343,7 +343,7 @@ export default function AvaliacaoDetalhe() {
           </RadioGroup>
           {decisao === "reprovado" && (
             <div className="mt-3">
-              <Label className="text-sm font-semibold text-slate-700">Justificativa <span className="text-destructive">*</span></Label>
+              <Label className="text-sm font-semibold text-foreground/80">Justificativa <span className="text-destructive">*</span></Label>
               <Textarea value={justificativa} onChange={(e) => setJustificativa(e.target.value)} disabled={readOnly} rows={3} className="rounded-xl mt-1" />
             </div>
           )}

@@ -238,46 +238,46 @@ export default function Avaliacoes() {
 
       {/* Dashboard */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-border bg-card p-4">
           <StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Avaliações Pendentes</StatusDot>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pendentes}</p>
+          <p className="text-2xl font-bold text-foreground mt-1">{stats.pendentes}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-border bg-card p-4">
           <p className="text-xs font-semibold uppercase text-slate-400">Média Geral</p>
           <div className="flex items-center gap-2 mt-1">
-            <p className="text-2xl font-bold text-slate-900">{stats.mediaGeral.toFixed(1)}</p>
+            <p className="text-2xl font-bold text-foreground">{stats.mediaGeral.toFixed(1)}</p>
             <StarsDisplay value={Math.round(stats.mediaGeral)} />
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-border bg-card p-4">
           <StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">% Serviços Aprovados</StatusDot>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pctAprovados.toFixed(0)}%</p>
+          <p className="text-2xl font-bold text-foreground mt-1">{stats.pctAprovados.toFixed(0)}%</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-border bg-card p-4">
           <StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">% Serviços Reprovados</StatusDot>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pctReprovados.toFixed(0)}%</p>
+          <p className="text-2xl font-bold text-foreground mt-1">{stats.pctReprovados.toFixed(0)}%</p>
         </div>
       </div>
 
       {(stats.rankEmpresa.length > 0 || stats.rankTipo.length > 0) && (
         <div className="grid md:grid-cols-2 gap-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs font-semibold uppercase text-slate-400 mb-3">Média por Empresa</p>
             <div className="space-y-2">
               {stats.rankEmpresa.slice(0, 5).map((e) => (
                 <div key={e.nome} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-700 truncate">{e.nome}</span>
+                  <span className="text-foreground/80 truncate">{e.nome}</span>
                   <StarsDisplay value={Math.round(e.media)} />
                 </div>
               ))}
             </div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs font-semibold uppercase text-slate-400 mb-3">Média por Tipo de Serviço</p>
             <div className="space-y-2">
               {stats.rankTipo.slice(0, 5).map((t) => (
                 <div key={t.nome} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-700 truncate">{t.nome}</span>
+                  <span className="text-foreground/80 truncate">{t.nome}</span>
                   <StarsDisplay value={Math.round(t.media)} />
                 </div>
               ))}
@@ -318,11 +318,11 @@ export default function Avaliacoes() {
       ) : filtered.length === 0 ? (
         <EmptyState icon={ClipboardCheck} title="Nenhuma O.S. encontrada" description="Ajuste os filtros selecionados para ver outros resultados." />
       ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 text-xs font-bold uppercase tracking-wide">
+                <tr className="border-b border-border text-slate-500 text-xs font-bold uppercase tracking-wide">
                   <th className="px-4 py-3">OS</th>
                   <th className="px-4 py-3">Título</th>
                   <th className="px-4 py-3">Bloco</th>
@@ -344,8 +344,8 @@ export default function Avaliacoes() {
                     className="hover:bg-slate-50/60 cursor-pointer transition-colors"
                     onClick={() => navigate(`/avaliacoes/${r.os_id}`)}
                   >
-                    <td className="px-4 py-3 font-semibold text-slate-900">{r.codigo_os || "—"}</td>
-                    <td className="px-4 py-3 text-slate-700 max-w-[220px] truncate" title={r.titulo || ""}>{r.titulo || "—"}</td>
+                    <td className="px-4 py-3 font-semibold text-foreground">{r.codigo_os || "—"}</td>
+                    <td className="px-4 py-3 text-foreground/80 max-w-[220px] truncate" title={r.titulo || ""}>{r.titulo || "—"}</td>
                     <td className="px-4 py-3 text-slate-600">
                       <span className="inline-flex items-center gap-1"><Layers className="h-3.5 w-3.5 text-slate-400" />{r.bloco_nome || "—"}</span>
                     </td>

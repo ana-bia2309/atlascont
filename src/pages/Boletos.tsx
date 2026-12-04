@@ -685,7 +685,7 @@ export default function Boletos() {
               <label className="text-sm font-medium mb-1 block">Foto do Boleto</label>
               {fotoPreview ? (
                 <div className="relative">
-                  <img src={fotoPreview} alt="Boleto" className="rounded-md border max-h-48 object-contain w-full bg-zinc-50" />
+                  <img src={fotoPreview} alt="Boleto" className="rounded-md border max-h-48 object-contain w-full bg-muted/50" />
                   <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7 bg-white/80"
                     onClick={() => { setFotoPreview(null); setFotoBoletoFile(null); }}>
                     <X className="h-3.5 w-3.5" />
@@ -715,7 +715,7 @@ export default function Boletos() {
             <p className="text-sm text-muted-foreground">Boleto: <strong>{pagamentoBoleto?.descricao}</strong></p>
             <p className="text-sm">Valor original: <strong>R$ {Number(pagamentoBoleto?.valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong></p>
             {pagamentoBoleto?.codigo_barras && (
-              <div className="rounded-md bg-zinc-50 border p-3">
+              <div className="rounded-md bg-muted/50 border p-3">
                 <p className="text-xs text-muted-foreground mb-1">Código de barras:</p>
                 <div className="flex items-center gap-2">
                   <p className="font-mono text-xs break-all flex-1">{pagamentoBoleto.codigo_barras}</p>

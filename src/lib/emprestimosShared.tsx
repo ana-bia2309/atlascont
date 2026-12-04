@@ -64,10 +64,10 @@ export const STATUS_CONFIG: Record<StatusEmprestimo, { label: string; color: str
     "Em uso": { label: "Em Uso", color: "text-green-700", bg: "bg-green-50 border-green-200", icon: <Wrench className="h-3 w-3" /> },
     "Solicitação de devolução": { label: "Sol. Devolução", color: "text-purple-700", bg: "bg-purple-50 border-purple-200", icon: <RotateCcw className="h-3 w-3" /> },
     "Aguardando conferência": { label: "Ag. Conferência", color: "text-orange-700", bg: "bg-orange-50 border-orange-200", icon: <ClipboardCheck className="h-3 w-3" /> },
-    "Devolvido": { label: "Devolvido", color: "text-gray-600", bg: "bg-gray-50 border-gray-200", icon: <CheckCircle className="h-3 w-3" /> },
+    "Devolvido": { label: "Devolvido", color: "text-gray-600", bg: "bg-muted/50 border-gray-200", icon: <CheckCircle className="h-3 w-3" /> },
     "Em atraso": { label: "Em Atraso", color: "text-red-700", bg: "bg-red-50 border-red-200", icon: <AlertTriangle className="h-3 w-3" /> },
     "Em manutenção": { label: "Em Manutenção", color: "text-yellow-700", bg: "bg-yellow-50 border-yellow-200", icon: <Hammer className="h-3 w-3" /> },
-    "Cancelado": { label: "Cancelado", color: "text-gray-500", bg: "bg-gray-50 border-gray-200", icon: <XCircle className="h-3 w-3" /> },
+    "Cancelado": { label: "Cancelado", color: "text-gray-500", bg: "bg-muted/50 border-gray-200", icon: <XCircle className="h-3 w-3" /> },
 };
 
 export const ESTADOS_CONSERVACAO = ["Excelente", "Bom", "Regular", "Desgastado", "Com avaria"];

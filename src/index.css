@@ -42,35 +42,36 @@
   }
 
   .dark {
-    /* Azul petróleo / marinho profundo */
-    --background: 222 47% 8%;
-    --foreground: 210 40% 92%;
-    --card: 222 44% 11%;
-    --card-foreground: 210 40% 92%;
-    --popover: 222 44% 11%;
-    --popover-foreground: 210 40% 92%;
-    --primary: 243 75% 65%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 222 40% 15%;
-    --secondary-foreground: 210 40% 88%;
-    --muted: 222 40% 14%;
-    --muted-foreground: 215 20% 55%;
-    --accent: 222 40% 16%;
-    --accent-foreground: 210 40% 92%;
-    --destructive: 0 72% 55%;
+    /* Modo escuro na identidade do Atlas: grafite levemente arroxeado,
+       combinando com o roxo da marca (antes era um azul-marinho genérico). */
+    --background: 236 24% 8%;
+    --foreground: 228 30% 93%;
+    --card: 236 22% 11%;
+    --card-foreground: 228 30% 93%;
+    --popover: 236 22% 11%;
+    --popover-foreground: 228 30% 93%;
+    --primary: 245 75% 72%;
+    --primary-foreground: 236 30% 10%;
+    --secondary: 236 18% 16%;
+    --secondary-foreground: 228 30% 90%;
+    --muted: 236 18% 15%;
+    --muted-foreground: 228 12% 66%;
+    --accent: 236 18% 17%;
+    --accent-foreground: 228 30% 93%;
+    --destructive: 0 72% 58%;
     --destructive-foreground: 0 0% 100%;
-    --border: 222 35% 18%;
-    --input: 222 35% 16%;
-    --ring: 243 75% 65%;
-    --sidebar-background: 222 50% 6%;
-    --sidebar-foreground: 215 20% 65%;
-    --sidebar-primary: 243 75% 65%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 40% 13%;
-    --sidebar-accent-foreground: 210 40% 92%;
-    --sidebar-border: 222 35% 15%;
-    --sidebar-ring: 243 75% 65%;
-    --success: 160 70% 40%;
+    --border: 236 16% 20%;
+    --input: 236 16% 24%;
+    --ring: 245 75% 72%;
+    --sidebar-background: 236 26% 7%;
+    --sidebar-foreground: 228 15% 78%;
+    --sidebar-primary: 245 75% 72%;
+    --sidebar-primary-foreground: 236 30% 10%;
+    --sidebar-accent: 245 28% 20%;
+    --sidebar-accent-foreground: 245 85% 86%;
+    --sidebar-border: 236 16% 15%;
+    --sidebar-ring: 245 75% 72%;
+    --success: 152 60% 45%;
     --warning: 38 85% 55%;
   }
 }

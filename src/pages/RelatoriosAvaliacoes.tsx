@@ -319,10 +319,10 @@ export default function RelatoriosAvaliacoes() {
       ) : (
         <>
           <div className="grid md:grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-border bg-card p-4">
               <p className="text-xs font-semibold uppercase text-slate-400">Índice Geral de Satisfação</p>
               <div className="flex items-center gap-2 mt-1">
-                <p className="text-3xl font-bold text-slate-900">{mediaGeral.toFixed(2)}</p>
+                <p className="text-3xl font-bold text-foreground">{mediaGeral.toFixed(2)}</p>
                 <div className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star key={n} className={cn("h-4 w-4", Math.round(mediaGeral) >= n ? "fill-amber-400 text-amber-400" : "text-slate-200")} />
@@ -330,19 +330,19 @@ export default function RelatoriosAvaliacoes() {
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-border bg-card p-4">
               <p className="text-xs font-semibold uppercase text-slate-400">Total de Avaliações</p>
-              <p className="text-3xl font-bold text-slate-900 mt-1">{rows.length}</p>
+              <p className="text-3xl font-bold text-foreground mt-1">{rows.length}</p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-border bg-card p-4">
               <StatusDot tone="perigo" className="text-xs font-semibold uppercase text-slate-400">Reprovações</StatusDot>
-              <p className="text-3xl font-bold text-slate-900 mt-1">{rows.filter((r) => r.decisao === "reprovado").length}</p>
+              <p className="text-3xl font-bold text-foreground mt-1">{rows.filter((r) => r.decisao === "reprovado").length}</p>
             </div>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm font-semibold text-slate-700 mb-3">Evolução das Notas</p>
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <p className="text-sm font-semibold text-foreground/80 mb-3">Evolução das Notas</p>
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={evolucao}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
@@ -353,8 +353,8 @@ export default function RelatoriosAvaliacoes() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm font-semibold text-slate-700 mb-3">Distribuição por Estrelas</p>
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <p className="text-sm font-semibold text-foreground/80 mb-3">Distribuição por Estrelas</p>
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={distribuicaoEstrelas}>
                   <XAxis dataKey="estrela" tick={{ fontSize: 11 }} />
@@ -375,12 +375,12 @@ export default function RelatoriosAvaliacoes() {
             <RankCard title="Tipos de Serviço com Mais Reclamações" icon={<TrendingDown className="h-4 w-4 text-rose-500" />} data={[...porTipo].sort((a, b) => b.reprovadas - a.reprovadas)} showReprovadas />
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-sm font-semibold text-slate-700 mb-3">Comentários Recentes dos Fiscais</p>
+          <div className="rounded-2xl border border-border bg-card p-5">
+            <p className="text-sm font-semibold text-foreground/80 mb-3">Comentários Recentes dos Fiscais</p>
             <div className="space-y-3 max-h-96 overflow-y-auto">
               {rows.filter((r) => r.comentarios_fiscal || r.sugestoes_melhoria).map((r) => (
                 <div key={r.os_id} className="border border-slate-100 rounded-xl p-3 text-sm">
-                  <p className="font-semibold text-slate-800">{r.codigo_os} · {r.empresa_nome || "—"}</p>
+                  <p className="font-semibold text-foreground">{r.codigo_os} · {r.empresa_nome || "—"}</p>
                   {r.comentarios_fiscal && <p className="text-slate-600 mt-1"><span className="font-medium">Comentário:</span> {r.comentarios_fiscal}</p>}
                   {r.sugestoes_melhoria && <p className="text-slate-600 mt-1"><span className="font-medium">Sugestão:</span> {r.sugestoes_melhoria}</p>}
                 </div>
@@ -401,15 +401,15 @@ function RankCard({ title, data, icon, showReprovadas }: {
   showReprovadas?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-border bg-card p-4">
       <p className="text-xs font-semibold uppercase text-slate-400 mb-3 flex items-center gap-1.5">{icon}{title}</p>
       <div className="space-y-2">
         {data.slice(0, 6).map((d) => (
           <div key={d.nome} className="flex items-center justify-between text-sm">
-            <span className="text-slate-700 truncate max-w-[55%]">{d.nome}</span>
+            <span className="text-foreground/80 truncate max-w-[55%]">{d.nome}</span>
             <span className="flex items-center gap-2">
               {showReprovadas && d.reprovadas > 0 && <span className="text-xs text-rose-600 font-semibold">{d.reprovadas} reprovada(s)</span>}
-              <span className="flex items-center gap-1 font-semibold text-slate-900">
+              <span className="flex items-center gap-1 font-semibold text-foreground">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {d.media.toFixed(1)}
               </span>
               <span className="text-xs text-slate-400">({d.qtd})</span>

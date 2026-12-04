@@ -273,14 +273,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("todos")}
-          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-card p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Total de O.S.</p>
-              <h3 className="text-3xl font-extrabold text-slate-900">{stats.total}</h3>
+              <h3 className="text-3xl font-extrabold text-foreground">{stats.total}</h3>
             </div>
-            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
+            <div className="p-2.5 bg-muted/50 text-slate-500 rounded-xl">
               <Layers className="h-5 w-5" />
             </div>
           </div>
@@ -289,14 +289,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("pendente")}
-          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-card p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
               <p className="mb-1"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Pendentes</StatusDot></p>
-              <h3 className="text-3xl font-extrabold text-slate-900">{stats.pendentes}</h3>
+              <h3 className="text-3xl font-extrabold text-foreground">{stats.pendentes}</h3>
             </div>
-            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
+            <div className="p-2.5 bg-muted/50 text-slate-500 rounded-xl">
               <Clock className="h-5 w-5" />
             </div>
           </div>
@@ -305,14 +305,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("aprovado")}
-          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-card p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
               <p className="mb-1"><StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">Aprovados</StatusDot></p>
-              <h3 className="text-3xl font-extrabold text-slate-900">{stats.aprovados}</h3>
+              <h3 className="text-3xl font-extrabold text-foreground">{stats.aprovados}</h3>
             </div>
-            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
+            <div className="p-2.5 bg-muted/50 text-slate-500 rounded-xl">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
@@ -321,14 +321,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("reprovado")}
-          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-card p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
               <p className="mb-1"><StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">Reprovados</StatusDot></p>
-              <h3 className="text-3xl font-extrabold text-slate-900">{stats.reprovados}</h3>
+              <h3 className="text-3xl font-extrabold text-foreground">{stats.reprovados}</h3>
             </div>
-            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
+            <div className="p-2.5 bg-muted/50 text-slate-500 rounded-xl">
               <XCircle className="h-5 w-5" />
             </div>
           </div>
@@ -336,7 +336,7 @@ export default function Aprovacoes() {
       </section>
 
       {/* Filtros */}
-      <section className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm mb-6 space-y-3">
+      <section className="bg-card p-4 rounded-2xl border border-slate-100 shadow-sm mb-6 space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-3 w-full lg:flex-1">
             <div className="relative flex-1 max-w-md">
@@ -345,11 +345,11 @@ export default function Aprovacoes() {
                 value={filterSearch}
                 onChange={(e) => setFilterSearch(e.target.value)}
                 placeholder="Código OS, bloco, fiscal, mensagem..."
-                className="pl-11 h-11 text-sm bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-indigo-500"
+                className="pl-11 h-11 text-sm bg-muted/50 border-border rounded-xl focus-visible:ring-indigo-500"
               />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-full sm:w-48 h-11 text-sm bg-slate-50 border-slate-200 rounded-xl">
+              <SelectTrigger className="w-full sm:w-48 h-11 text-sm bg-muted/50 border-border rounded-xl">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -361,7 +361,7 @@ export default function Aprovacoes() {
           </div>
 
           <div className="flex items-center gap-2 self-end lg:self-auto">
-            <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
+            <span className="bg-muted text-foreground/80 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
               {filtered.length} {filtered.length === 1 ? "resultado" : "resultados"}
             </span>
             <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen((o) => !o)} className="gap-1.5 text-slate-500">
@@ -373,7 +373,7 @@ export default function Aprovacoes() {
         {advancedOpen && (
           <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
             <Select value={filterBloco} onValueChange={setFilterBloco}>
-              <SelectTrigger className="w-[180px] h-10 text-sm bg-slate-50 border-slate-200 rounded-xl">
+              <SelectTrigger className="w-[180px] h-10 text-sm bg-muted/50 border-border rounded-xl">
                 <SelectValue placeholder="Bloco" />
               </SelectTrigger>
               <SelectContent>
@@ -383,10 +383,10 @@ export default function Aprovacoes() {
             </Select>
             <div className="flex items-center gap-2">
               <DateInput value={filterDateFrom} onChange={(e) => setFilterDateFrom(e.target.value)}
-                className="h-10 w-36 text-xs bg-slate-50 border-slate-200 rounded-xl" />
+                className="h-10 w-36 text-xs bg-muted/50 border-border rounded-xl" />
               <span className="text-xs text-slate-400">até</span>
               <DateInput value={filterDateTo} onChange={(e) => setFilterDateTo(e.target.value)}
-                className="h-10 w-36 text-xs bg-slate-50 border-slate-200 rounded-xl" />
+                className="h-10 w-36 text-xs bg-muted/50 border-border rounded-xl" />
             </div>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500">
@@ -401,7 +401,7 @@ export default function Aprovacoes() {
       {loading ? (
         <div className="space-y-6">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border shadow-sm p-5 space-y-3">
+            <div key={i} className="bg-card rounded-2xl border shadow-sm p-5 space-y-3">
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-2/3" />
@@ -413,7 +413,7 @@ export default function Aprovacoes() {
           icon={FolderSearch}
           title="Nenhum orçamento encontrado"
           description="Ajuste os filtros aplicados para ver outros resultados."
-          className="bg-white rounded-2xl border border-slate-100 shadow-sm"
+          className="bg-card rounded-2xl border border-slate-100 shadow-sm"
         />
       ) : (
         <main className="space-y-6">
@@ -431,7 +431,7 @@ export default function Aprovacoes() {
               "border-warning/30 hover:border-warning/50";
 
             return (
-              <div key={a.id} className={cn("bg-white rounded-2xl border shadow-sm overflow-hidden hover:shadow-md transition-all duration-200", cardBorderClass)}>
+              <div key={a.id} className={cn("bg-card rounded-2xl border shadow-sm overflow-hidden hover:shadow-md transition-all duration-200", cardBorderClass)}>
                 {/* Cabeçalho do card */}
                 <div className="p-5 bg-slate-50/50 border-b border-slate-100">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
@@ -441,12 +441,12 @@ export default function Aprovacoes() {
                       </div>
 
                       {a.os?.numero_os_externo ? (
-                        <div className="flex items-center gap-1.5 bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200">
+                        <div className="flex items-center gap-1.5 bg-muted text-slate-600 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-border">
                           <ExternalLink className="h-3.5 w-3.5" />
                           <span>O.S. Externa: {a.os.numero_os_externo}</span>
                         </div>
                       ) : (
-                        <div className="text-xs text-slate-400 italic px-2.5 py-1.5 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <div className="text-xs text-slate-400 italic px-2.5 py-1.5 bg-muted/50 border border-dashed border-border rounded-xl">
                           Sem O.S. Externa
                         </div>
                       )}
@@ -459,7 +459,7 @@ export default function Aprovacoes() {
                         <CalendarIcon className="h-3.5 w-3.5" />
                         <span>{format(new Date(a.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
                       </div>
-                      <div className="text-slate-700 font-medium">
+                      <div className="text-foreground/80 font-medium">
                         Valor Total: <strong className="text-slate-950 font-bold text-lg">
                           R$ {totalCalc.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </strong>
@@ -469,7 +469,7 @@ export default function Aprovacoes() {
                           variant="outline"
                           size="sm"
                           onClick={() => navigate(`/ordens-servico?os=${a.os_id}`)}
-                          className="h-7 gap-1.5 text-xs rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="h-7 gap-1.5 text-xs rounded-lg border-border text-slate-600 hover:bg-slate-50"
                         >
                           <Eye className="h-3.5 w-3.5" /> Ver O.S. Completa
                         </Button>
@@ -478,7 +478,7 @@ export default function Aprovacoes() {
                             variant="outline"
                             size="sm"
                             onClick={() => navigate(`/ordens-servico?os=${a.os_id}&edit=true`)}
-                            className="h-7 gap-1.5 text-xs rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                            className="h-7 gap-1.5 text-xs rounded-lg border-border text-slate-600 hover:bg-slate-50"
                           >
                             <Pencil className="h-3.5 w-3.5" /> Editar
                           </Button>
@@ -487,7 +487,7 @@ export default function Aprovacoes() {
                           variant="outline"
                           size="sm"
                           onClick={() => setMemorialAprovacao(a)}
-                          className="h-7 gap-1.5 text-xs rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="h-7 gap-1.5 text-xs rounded-lg border-border text-slate-600 hover:bg-slate-50"
                         >
                           <FileText className="h-3.5 w-3.5" /> Ver Memorial de Cálculo
                         </Button>
@@ -495,7 +495,7 @@ export default function Aprovacoes() {
                           variant="outline"
                           size="sm"
                           onClick={() => downloadOrcamentoPdf(a)}
-                          className="h-7 gap-1.5 text-xs rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="h-7 gap-1.5 text-xs rounded-lg border-border text-slate-600 hover:bg-slate-50"
                         >
                           <Download className="h-3.5 w-3.5" /> Baixar PDF
                         </Button>
@@ -504,26 +504,26 @@ export default function Aprovacoes() {
                   </div>
 
                   {/* Grid de metadados */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm text-sm">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-card p-3.5 rounded-xl border border-slate-100 shadow-sm text-sm">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1.5 bg-slate-100 text-slate-500 rounded-lg"><Building2 className="h-4 w-4" /></div>
+                      <div className="p-1.5 bg-muted text-slate-500 rounded-lg"><Building2 className="h-4 w-4" /></div>
                       <div className="truncate">
                         <p className="text-[10px] uppercase font-bold text-slate-400 leading-none mb-0.5">Unidade de Manutenção</p>
-                        <p className="font-semibold text-slate-700 truncate" title={a.os?.bloco_nome || ""}>{a.os?.bloco_nome || "—"}</p>
+                        <p className="font-semibold text-foreground/80 truncate" title={a.os?.bloco_nome || ""}>{a.os?.bloco_nome || "—"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1.5 bg-slate-100 text-slate-500 rounded-lg"><Layers className="h-4 w-4" /></div>
+                      <div className="p-1.5 bg-muted text-slate-500 rounded-lg"><Layers className="h-4 w-4" /></div>
                       <div className="truncate">
                         <p className="text-[10px] uppercase font-bold text-slate-400 leading-none mb-0.5">Pavimento / Andar</p>
-                        <p className="font-semibold text-slate-700 truncate">{a.os?.andar || "—"}</p>
+                        <p className="font-semibold text-foreground/80 truncate">{a.os?.andar || "—"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1.5 bg-slate-100 text-slate-500 rounded-lg"><MapPin className="h-4 w-4" /></div>
+                      <div className="p-1.5 bg-muted text-slate-500 rounded-lg"><MapPin className="h-4 w-4" /></div>
                       <div className="truncate">
                         <p className="text-[10px] uppercase font-bold text-slate-400 leading-none mb-0.5">Ambiente / Sala</p>
-                        <p className="font-semibold text-slate-700 truncate" title={a.os?.sala || ""}>{a.os?.sala || "—"}</p>
+                        <p className="font-semibold text-foreground/80 truncate" title={a.os?.sala || ""}>{a.os?.sala || "—"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -536,22 +536,22 @@ export default function Aprovacoes() {
                   </div>
 
                   {(a.os?.observacoes || a.os?.data_inicio || a.os?.data_termino) && (
-                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm text-sm">
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-card p-3.5 rounded-xl border border-slate-100 shadow-sm text-sm">
                       {a.os?.observacoes && (
                         <div className="sm:col-span-2 flex items-start gap-2.5 min-w-0">
-                          <div className="p-1.5 bg-slate-100 text-slate-500 rounded-lg mt-0.5"><ClipboardList className="h-4 w-4" /></div>
+                          <div className="p-1.5 bg-muted text-slate-500 rounded-lg mt-0.5"><ClipboardList className="h-4 w-4" /></div>
                           <div className="min-w-0">
                             <p className="text-[10px] uppercase font-bold text-slate-400 leading-none mb-0.5">Objeto</p>
-                            <p className="font-medium text-slate-700 text-sm">{a.os.observacoes}</p>
+                            <p className="font-medium text-foreground/80 text-sm">{a.os.observacoes}</p>
                           </div>
                         </div>
                       )}
                       {(a.os?.data_inicio || a.os?.data_termino) && (
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-1.5 bg-slate-100 text-slate-500 rounded-lg"><CalendarIcon className="h-4 w-4" /></div>
+                          <div className="p-1.5 bg-muted text-slate-500 rounded-lg"><CalendarIcon className="h-4 w-4" /></div>
                           <div className="min-w-0">
                             <p className="text-[10px] uppercase font-bold text-slate-400 leading-none mb-0.5">Prazo</p>
-                            <p className="font-semibold text-slate-700 text-sm flex items-center gap-1.5 flex-wrap">
+                            <p className="font-semibold text-foreground/80 text-sm flex items-center gap-1.5 flex-wrap">
                               <span>{a.os?.data_inicio ? format(new Date(a.os.data_inicio + "T00:00:00"), "dd/MM/yyyy") : "—"}</span>
                               <ArrowRight className="h-3 w-3 text-slate-400" />
                               <span>{a.os?.data_termino ? format(new Date(a.os.data_termino + "T00:00:00"), "dd/MM/yyyy") : "—"}</span>
@@ -576,7 +576,7 @@ export default function Aprovacoes() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm text-slate-600">
                         <thead>
-                          <tr className="border-b-2 border-slate-200 text-slate-700 text-xs font-extrabold uppercase tracking-wider">
+                          <tr className="border-b-2 border-border text-foreground/80 text-xs font-extrabold uppercase tracking-wider">
                             <th className="pb-3">Material</th>
                             <th className="pb-3 text-right w-24">Qtd</th>
                             <th className="pb-3 text-right w-32">Valor Unit.</th>
@@ -586,12 +586,12 @@ export default function Aprovacoes() {
                         <tbody className="divide-y divide-slate-100">
                           {a.materiais.map((m) => (
                             <tr key={m.id} className="hover:bg-slate-50/50 transition-colors">
-                              <td className="py-3 font-medium text-slate-900">{m.nome_material}</td>
-                              <td className="py-3 text-right font-semibold text-slate-700">{m.quantidade} {m.unidade}</td>
+                              <td className="py-3 font-medium text-foreground">{m.nome_material}</td>
+                              <td className="py-3 text-right font-semibold text-foreground/80">{m.quantidade} {m.unidade}</td>
                               <td className="py-3 text-right text-slate-500">
                                 R$ {Number(m.custo_unitario).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
-                              <td className="py-3 text-right font-bold text-slate-900">
+                              <td className="py-3 text-right font-bold text-foreground">
                                 R$ {Number(m.custo_total_item).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                             </tr>
@@ -602,11 +602,11 @@ export default function Aprovacoes() {
 
                     {/* Justificativa + quem aprovou/reprovou */}
                     {a.os?.observacoes_fiscais && (
-                      <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 text-xs space-y-1">
+                      <div className="mt-4 rounded-xl bg-muted/50 border border-slate-100 px-4 py-3 text-xs space-y-1">
                         {a.os.aprovado_por_nome && a.os.aprovado_em && (
                           <p className="font-semibold text-slate-500">
                             {statusKey === "aprovado" ? "Aprovado" : "Reprovado"} por{" "}
-                            <span className="text-slate-800">{a.os.aprovado_por_nome}</span>
+                            <span className="text-foreground">{a.os.aprovado_por_nome}</span>
                             {" · "}
                             {format(new Date(a.os.aprovado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                           </p>
@@ -647,7 +647,7 @@ export default function Aprovacoes() {
                           variant="outline"
                           size="sm"
                           onClick={() => navigate(`/ordens-servico?os=${a.os_id}`)}
-                          className="h-7 gap-1.5 text-xs rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                          className="h-7 gap-1.5 text-xs rounded-lg border-border text-slate-600 hover:bg-slate-50"
                         >
                           <Eye className="h-3.5 w-3.5" /> Ver O.S. Completa
                         </Button>

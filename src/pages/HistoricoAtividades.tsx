@@ -40,7 +40,7 @@ const ACTION_COLORS: Record<string, string> = {
   exclusao: "bg-destructive/15 text-destructive border-destructive/30",
   finalizacao: "bg-primary/10 text-primary border-primary/20",
   login: "bg-blue-50 text-blue-700 border-blue-200",
-  logout: "bg-slate-100 text-slate-600 border-slate-200",
+  logout: "bg-muted text-slate-600 border-border",
   acesso: "bg-violet-50 text-violet-700 border-violet-200",
 };
 
