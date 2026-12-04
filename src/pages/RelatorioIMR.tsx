@@ -8,7 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { DateFilterButton } from "@/components/ui/date-filter-button";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { RefreshCw, Download, FileSpreadsheet, Gauge, AlertTriangle, Clock, Star } from "@/lib/icons";
+import { RefreshCw, Download, FileSpreadsheet, Gauge, AlertTriangle } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { format, subDays } from "date-fns";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
@@ -246,23 +247,22 @@ export default function RelatorioIMR() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Gauge className="h-6 w-6 text-primary" /> IMR — Índice de Medição de Rendimento
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">Rendimento da prestação de serviço: prazos cumpridos + avaliações das O.S. concluídas.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
-            <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
-          </Button>
-          <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
-            <FileSpreadsheet className="h-4 w-4" /> Excel
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "IMR"]}
+        title="IMR — Índice de Medição de Rendimento"
+        description="Rendimento da prestação de serviço: prazos cumpridos + avaliações das O.S. concluídas."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+            <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
+              <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
+            </Button>
+            <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
+              <FileSpreadsheet className="h-4 w-4" /> Excel
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
         <div>
@@ -282,18 +282,18 @@ export default function RelatorioIMR() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-5">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Gauge className="h-4 w-4 text-primary" /> IMR Geral</div>
-              <div className="text-4xl font-bold mt-1 text-primary">{fmtPct(calc.imr)}</div>
+            <div className="rounded-xl border bg-card p-5">
+              <div className="text-sm text-muted-foreground">IMR Geral</div>
+              <div className="text-4xl font-bold mt-1">{fmtPct(calc.imr)}</div>
               <p className="text-xs text-muted-foreground mt-1">Média entre prazos cumpridos e avaliação</p>
             </div>
             <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock className="h-4 w-4 text-sky-600" /> Prazos Cumpridos</div>
+              <div className="text-sm text-muted-foreground">Prazos Cumpridos</div>
               <div className="text-2xl font-bold mt-1">{fmtPct(calc.pctPrazo)}</div>
               <p className="text-xs text-muted-foreground mt-1">{calc.cumpridosQtd} de {calc.comPrazoQtd} O.S. com prazo definido</p>
             </div>
             <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Star className="h-4 w-4 text-amber-500" /> Avaliação Média</div>
+              <div className="text-sm text-muted-foreground">Avaliação Média</div>
               <div className="text-2xl font-bold mt-1">{fmtPct(calc.pctAvaliacao)}</div>
               <p className="text-xs text-muted-foreground mt-1">{calc.avaliadasQtd} avaliação(ões) no período</p>
             </div>
@@ -317,7 +317,7 @@ export default function RelatorioIMR() {
 
           <div>
             <h2 className="text-sm font-semibold mb-2">IMR por Responsável</h2>
-            <div className="rounded-md border overflow-auto">
+            <div className="rounded-lg border bg-card overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

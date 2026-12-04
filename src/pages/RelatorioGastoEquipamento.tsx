@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { comAtivosVinculados } from "@/lib/os-ativos";
+import { getStatusTone } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
@@ -245,30 +248,28 @@ export default function RelatorioGastoEquipamento() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Wrench className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Gasto de Material por Equipamento</h1>
-            <p className="text-sm text-muted-foreground">Selecione um equipamento para ver os materiais utilizados nele</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}>
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          {ativoSelecionado && (
-            <>
-              <Button variant="outline" onClick={exportExcel} disabled={usos.length === 0}>
-                <Download className="mr-2 h-4 w-4" /> Excel
-              </Button>
-              <Button variant="outline" onClick={exportPDF} disabled={usos.length === 0 || exporting}>
-                <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF"}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Gasto por Equipamento"]}
+        title="Gasto de Material por Equipamento"
+        description="Selecione um equipamento para ver os materiais utilizados nele."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData}>
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            {ativoSelecionado && (
+              <>
+                <Button variant="outline" onClick={exportExcel} disabled={usos.length === 0}>
+                  <Download className="mr-2 h-4 w-4" /> Excel
+                </Button>
+                <Button variant="outline" onClick={exportPDF} disabled={usos.length === 0 || exporting}>
+                  <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF"}
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {/* Aviso sobre o pré-requisito de vínculo do equipamento na O.S. */}
       <div className="flex items-start gap-2 rounded-lg border border-info/30 bg-info/5 px-4 py-3 text-sm text-muted-foreground">
@@ -349,7 +350,7 @@ export default function RelatorioGastoEquipamento() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-lg border bg-card p-4">
               <p className="text-xs text-muted-foreground">Gasto total</p>
-              <p className="text-2xl font-bold text-primary">R$ {fmtMoney(totalGasto)}</p>
+              <p className="text-2xl font-bold">R$ {fmtMoney(totalGasto)}</p>
             </div>
             <div className="rounded-lg border bg-card p-4">
               <p className="text-xs text-muted-foreground">O.S. com material lançado</p>
@@ -398,7 +399,7 @@ export default function RelatorioGastoEquipamento() {
                     <p className="font-medium text-sm truncate">{u.nome_material}</p>
                     <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
                       <span className="font-mono">{u.os?.codigo_os || "—"}</span>
-                      {u.os?.status && <span>{u.os.status}</span>}
+                      {u.os?.status && <StatusDot tone={getStatusTone(u.os.status)} className="text-xs font-normal text-muted-foreground">{u.os.status}</StatusDot>}
                       <span className="flex items-center gap-1"><CalendarIcon className="h-3 w-3" /> {fmtDate(u.created_at)}</span>
                       <span>{fmtQtd(u.quantidade)} {u.unidade}</span>
                     </div>

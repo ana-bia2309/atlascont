@@ -26,7 +26,9 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Pencil, Eye, UserX, RefreshCw, Search, X, ShieldCheck, Mail, Calendar } from "@/lib/icons";
+import { Plus, Pencil, Eye, UserX, RefreshCw, Search, X, Mail, Calendar } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -117,9 +119,10 @@ const ROLE_COLORS: Record<AppRole, string> = {
   visualizacao: "bg-muted text-muted-foreground border-border",
 };
 
-const STATUS_COLORS: Record<AppUserStatus, string> = {
-  ativo: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  inativo: "bg-destructive/15 text-destructive border-destructive/30",
+// Cor da bolinha de status do usuário
+const STATUS_TONES: Record<AppUserStatus, StatusTone> = {
+  ativo: "sucesso",
+  inativo: "apagado",
 };
 
 /* ------------------------------------------------------------------ */
@@ -898,18 +901,20 @@ const companyId = profile.company_id;
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Controle de Acesso</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => { fetchPerfisAcesso(); fetchUsers(); }} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          {can("controle_acesso.criar") && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Novo Usuário</Button>}
-        </div>
-      </div>
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Cadastros", "Controle de Acesso"]}
+        title="Controle de Acesso"
+        description="Usuários da empresa, seus perfis de acesso e status."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={() => { fetchPerfisAcesso(); fetchUsers(); }} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            {can("controle_acesso.criar") && <Button onClick={openCreate}><Plus className="mr-2 h-4 w-4" /> Novo Usuário</Button>}
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3 mb-4 rounded-lg border bg-card p-4">
@@ -1004,9 +1009,9 @@ const companyId = profile.company_id;
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn("text-xs capitalize", STATUS_COLORS[user.status])}>
+                    <StatusDot tone={STATUS_TONES[user.status] || "neutro"} className="capitalize">
                       {user.status}
-                    </Badge>
+                    </StatusDot>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{fmtDate(user.created_at)}</TableCell>
                   <TableCell className="text-right">
@@ -1053,7 +1058,7 @@ const companyId = profile.company_id;
             </div>
             {!editing && (
               <p className="text-xs text-muted-foreground bg-muted/50 rounded-md p-3">
-                📧 Um e-mail de convite será enviado para o usuário definir sua senha no primeiro acesso.
+                Um e-mail de convite será enviado para o usuário definir sua senha no primeiro acesso.
               </p>
             )}
             <div>
@@ -1171,7 +1176,7 @@ const companyId = profile.company_id;
               </div>
               {formScheduleType === "noturno" && (
                 <p className="text-xs text-muted-foreground mt-2 bg-muted/50 rounded-md p-2">
-                  🌙 Horários noturnos que cruzam meia-noite são suportados (ex: 19:00 às 07:00).
+                  Horários noturnos que cruzam meia-noite são suportados (ex: 19:00 às 07:00).
                 </p>
               )}
               {formScheduleType === "administrativo" && (
@@ -1251,7 +1256,7 @@ const companyId = profile.company_id;
                 </div>
                 <div>
                   <span className="text-muted-foreground">Status:</span>{" "}
-                  <Badge variant="outline" className={cn("text-xs capitalize", STATUS_COLORS[viewing.status])}>{viewing.status}</Badge>
+                  <StatusDot tone={STATUS_TONES[viewing.status] || "neutro"} className="capitalize">{viewing.status}</StatusDot>
                 </div>
                 <div><span className="text-muted-foreground">Criado em:</span> <span className="font-medium">{fmtDate(viewing.created_at)}</span></div>
                 <div><span className="text-muted-foreground">Cargo:</span> <span className="font-medium">{viewing.job_title || "—"}</span></div>

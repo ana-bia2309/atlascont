@@ -6,11 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Plus, Pencil, Trash2, RefreshCw, Settings2, ChevronLeft } from "@/lib/icons";
-import { cn } from "@/lib/utils";
 
 const TIPOS_PADRAO = [
   "Ar-condicionado", "Bombeamento hidráulico", "Bebedouro", "Elétrico",
@@ -104,24 +104,25 @@ export default function TiposSistema() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Settings2 className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Tipos de Sistema</h1>
-            <p className="text-sm text-muted-foreground">Gerencie os tipos de sistema vinculados a ativos, materiais e O.S.</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />Novo Tipo</Button>
-        </div>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <PageHeader
+          className="flex-1"
+          breadcrumb={["Configurações", "Tipos de Sistema"]}
+          title="Tipos de Sistema"
+          description="Gerencie os tipos de sistema vinculados a ativos, materiais e O.S."
+          actions={
+            <>
+              <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+              <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />Novo Tipo</Button>
+            </>
+          }
+        />
       </div>
 
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -143,11 +144,9 @@ export default function TiposSistema() {
                 <TableCell className="font-medium">{t.nome}</TableCell>
                 <TableCell className="text-muted-foreground">{t.descricao || "—"}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={cn(
-                    t.status === "ativo" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-zinc-100 text-zinc-600 border-zinc-200"
-                  )}>
+                  <StatusDot tone={t.status === "ativo" ? "sucesso" : "apagado"}>
                     {t.status === "ativo" ? "Ativo" : "Inativo"}
-                  </Badge>
+                  </StatusDot>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">

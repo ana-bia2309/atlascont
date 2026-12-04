@@ -15,7 +15,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
-import { Package, Plus, Search, CheckCircle, AlertTriangle, Clock, Wrench, RefreshCw, ArrowRight } from "lucide-react";
+import { Package, Plus, Search, CheckCircle, AlertTriangle, Wrench, RefreshCw, ArrowRight } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import {
     useMeuContexto, useEmprestimos, useColaboradores, useMateriaisDisponiveis,
     registrarHistorico, computeStatus, EmprestimoCard, ConferenciaDialog, HistoricoDialog,
@@ -73,27 +75,32 @@ export default function GestaoEmprestimos() {
 
     return (
         <div className="p-6 space-y-6 max-w-6xl mx-auto">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold flex items-center gap-2"><Wrench className="h-6 w-6 text-primary" /> Gestão de Empréstimos</h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">Designe ferramentas e materiais aos colaboradores.</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" size="icon" onClick={fetchEmprestimos} title="Atualizar"><RefreshCw className="h-4 w-4" /></Button>
-                    <Button onClick={() => setNovoOpen(true)} className="gap-2"><Plus className="h-4 w-4" /> Novo Empréstimo</Button>
-                </div>
-            </div>
+            <PageHeader
+                breadcrumb={["Almoxarifado", "Empréstimos (Gestão)"]}
+                title="Gestão de Empréstimos"
+                description="Designe ferramentas e materiais aos colaboradores."
+                actions={
+                    <>
+                        <Button variant="outline" size="icon" onClick={fetchEmprestimos} title="Atualizar"><RefreshCw className="h-4 w-4" /></Button>
+                        <Button onClick={() => setNovoOpen(true)} className="gap-2"><Plus className="h-4 w-4" /> Novo Empréstimo</Button>
+                    </>
+                }
+            />
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {[
-                    { label: "Total", value: stats.total, color: "text-foreground", icon: <Package className="h-4 w-4" /> },
-                    { label: "Em Uso", value: stats.emUso, color: "text-green-600", icon: <Wrench className="h-4 w-4" /> },
-                    { label: "Em Atraso", value: stats.atrasados, color: "text-red-600", icon: <AlertTriangle className="h-4 w-4" /> },
-                    { label: "Pendências", value: stats.pendencias, color: "text-amber-600", icon: <Clock className="h-4 w-4" /> },
-                ].map(s => (
+                {([
+                    { label: "Total", value: stats.total, tone: null },
+                    { label: "Em Uso", value: stats.emUso, tone: "info" },
+                    { label: "Em Atraso", value: stats.atrasados, tone: "perigo" },
+                    { label: "Pendências", value: stats.pendencias, tone: "atencao" },
+                ] as { label: string; value: number; tone: StatusTone | null }[]).map(s => (
                     <Card key={s.label} className="p-4">
-                        <div className="flex items-center justify-between mb-1"><span className="text-xs text-muted-foreground">{s.label}</span><span className={s.color}>{s.icon}</span></div>
-                        <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
+                        <div className="mb-1">
+                            {s.tone
+                                ? <StatusDot tone={s.tone} className="text-xs font-medium text-muted-foreground">{s.label}</StatusDot>
+                                : <span className="text-xs font-medium text-muted-foreground">{s.label}</span>}
+                        </div>
+                        <div className="text-2xl font-bold">{s.value}</div>
                     </Card>
                 ))}
             </div>

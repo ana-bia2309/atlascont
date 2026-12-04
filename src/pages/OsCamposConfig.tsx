@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { RefreshCw, Settings2, ChevronLeft } from "@/lib/icons";
+import { RefreshCw, ChevronLeft } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
 
 const CAMPOS = [
   { key: "codigo_os", label: "Código da O.S.", sempre: true },
@@ -79,18 +80,17 @@ export default function OsCamposConfig() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Settings2 className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Campos Obrigatórios da O.S.</h1>
-            <p className="text-sm text-muted-foreground">Configure quais campos serão obrigatórios ao criar uma O.S.</p>
-          </div>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchConfig}><RefreshCw className="h-4 w-4" /></Button>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <PageHeader
+          className="flex-1"
+          breadcrumb={["Configurações", "Campos Obrigatórios O.S."]}
+          title="Campos Obrigatórios da O.S."
+          description="Configure quais campos serão obrigatórios ao criar uma O.S."
+          actions={<Button variant="outline" size="icon" onClick={fetchConfig}><RefreshCw className="h-4 w-4" /></Button>}
+        />
       </div>
 
       <Card>

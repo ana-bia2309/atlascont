@@ -12,7 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { format } from "date-fns";
@@ -20,7 +21,7 @@ import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
-import { STATUS_OPTIONS, getStatusColor } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
 import { addPdfHeader, getCompanyInfo } from "@/lib/pdfHeader";
 
 type OSFull = {
@@ -434,17 +435,16 @@ const fetchData = useCallback(async () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6 flex-wrap">
-        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-          <BarChart3 className="h-5 w-5 text-primary" />
-        </div>
-        <h1 className="text-2xl font-bold">Relatórios</h1>
-        <div className="ml-auto flex items-center gap-2 flex-wrap">
+      <PageHeader
+        className="mb-6"
+        title="Relatórios"
+        description="Visão geral das O.S. por período, status, responsável e custos."
+        actions={
           <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filters */}
       <div className="rounded-xl border bg-card p-4 mb-6">
@@ -501,8 +501,8 @@ const fetchData = useCallback(async () => {
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-sky-50 flex items-center justify-center">
-            <ClipboardList className="h-5 w-5 text-sky-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <ClipboardList className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Total de O.S.</p>
@@ -510,8 +510,8 @@ const fetchData = useCallback(async () => {
           </div>
         </div>
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-            <DollarSign className="h-5 w-5 text-emerald-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <DollarSign className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Custo Total</p>
@@ -519,8 +519,8 @@ const fetchData = useCallback(async () => {
           </div>
         </div>
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-amber-50 flex items-center justify-center">
-            <TrendingUp className="h-5 w-5 text-amber-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <TrendingUp className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Média por O.S.</p>
@@ -575,7 +575,7 @@ const fetchData = useCallback(async () => {
                         <TableCell className="font-mono text-sm">{os.codigo_os || "—"}</TableCell>
                         <TableCell>{blocoMap[os.bloco_id || ""] || "—"}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={cn("text-[10px]", getStatusColor(os.status))}>{os.status || "—"}</Badge>
+                          <StatusDot tone={getStatusTone(os.status)} className="text-xs">{os.status || "—"}</StatusDot>
                         </TableCell>
                         <TableCell>{fmtDate(os.created_at)}</TableCell>
                         <TableCell className="text-right">{fmtBRLVal(os.custo_total)}</TableCell>
@@ -710,7 +710,7 @@ const fetchData = useCallback(async () => {
                         <TableCell className="font-mono text-sm">{c.codigo}</TableCell>
                         <TableCell>{c.bloco}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={cn("text-[10px]", getStatusColor(c.status))}>{c.status}</Badge>
+                          <StatusDot tone={getStatusTone(c.status)} className="text-xs">{c.status}</StatusDot>
                         </TableCell>
                         <TableCell className="text-right font-medium">{fmtBRL(c.custo)}</TableCell>
                       </TableRow>

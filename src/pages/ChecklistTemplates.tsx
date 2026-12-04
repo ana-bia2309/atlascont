@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Trash2, ListChecks, GripVertical, Pencil } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/hooks/use-permissions";
 
 const TIPO_SERVICO_OPTIONS = ["Elétrica", "Hidráulica", "Civil", "Climatização", "Outros"];
@@ -266,17 +267,16 @@ const { data } = await (supabase as any)
 
   return (
     <div className="p-6 space-y-6 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Templates de Checklist</h1>
-          <p className="text-muted-foreground text-sm">Crie checklists padrão por tipo de serviço</p>
-        </div>
-        {can("checklist_templates.criar") && (
+      <PageHeader
+        breadcrumb={["Configurações", "Modelos de Checklist"]}
+        title="Templates de Checklist"
+        description="Crie checklists padrão por tipo de serviço."
+        actions={can("checklist_templates.criar") && (
           <Button onClick={openNew}>
             <Plus className="mr-2 h-4 w-4" /> Novo Template
           </Button>
         )}
-      </div>
+      />
 
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2">

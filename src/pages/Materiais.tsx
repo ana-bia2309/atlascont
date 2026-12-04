@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Pencil, Trash2, RefreshCw, Search, X, Package, ChevronLeft, Hash, FileText, TrendingUp, SearchX } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -205,18 +206,19 @@ export default function Materiais() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Package className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Cadastro de Materiais</h1>
-            <p className="text-sm text-muted-foreground">Gerencie os materiais utilizados nas Ordens de Serviço</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Cadastro de Materiais"]}
+        title={
+          <span className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2" onClick={() => window.history.back()}>
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            Cadastro de Materiais
+          </span>
+        }
+        description="Gerencie os materiais utilizados nas Ordens de Serviço."
+        actions={
+        <>
           {can("materiais.reajustar") && (
             <Button
               variant="outline"
@@ -248,8 +250,9 @@ export default function Materiais() {
           </Button>
           <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
           <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />Novo Material</Button>
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
@@ -276,10 +279,10 @@ export default function Materiais() {
             <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todas</SelectItem>
-              <SelectItem value="Material">📦 Material</SelectItem>
-              <SelectItem value="Ferramenta">🔧 Ferramenta</SelectItem>
-              <SelectItem value="EPI">🦺 EPI</SelectItem>
-              <SelectItem value="Serviço">🛠️ Serviço</SelectItem>
+              <SelectItem value="Material">Material</SelectItem>
+              <SelectItem value="Ferramenta">Ferramenta</SelectItem>
+              <SelectItem value="EPI">EPI</SelectItem>
+              <SelectItem value="Serviço">Serviço</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -303,7 +306,7 @@ export default function Materiais() {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -356,7 +359,7 @@ export default function Materiais() {
                     (m as any).categoria === "Serviço" && "bg-violet-50 text-violet-700 border-violet-200",
                     (!((m as any).categoria) || (m as any).categoria === "Material") && "bg-emerald-50 text-emerald-700 border-emerald-200",
                   )}>
-                    {(m as any).categoria === "Ferramenta" ? "🔧 Ferramenta" : (m as any).categoria === "EPI" ? "🦺 EPI" : (m as any).categoria === "Serviço" ? "🛠️ Serviço" : "📦 Material"}
+                    {(m as any).categoria === "Ferramenta" ? "Ferramenta" : (m as any).categoria === "EPI" ? "EPI" : (m as any).categoria === "Serviço" ? "Serviço" : "Material"}
                   </span>
                 </TableCell>
                 <TableCell>{m.unidade || "—"}</TableCell>
@@ -364,11 +367,9 @@ export default function Materiais() {
                 <TableCell>{m.fornecedor || "—"}</TableCell>
                 <TableCell>{m.tipo_sistema || "—"}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={cn(
-                    m.status === "ativo" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-zinc-100 text-zinc-600 border-zinc-200"
-                  )}>
+                  <StatusDot tone={m.status === "ativo" ? "sucesso" : "apagado"}>
                     {m.status === "ativo" ? "Ativo" : "Inativo"}
-                  </Badge>
+                  </StatusDot>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
@@ -446,10 +447,10 @@ export default function Materiais() {
                 <Select value={(form as any).categoria || "Material"} onValueChange={v => setForm(f => ({ ...f, categoria: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Material">📦 Material</SelectItem>
-                    <SelectItem value="Ferramenta">🔧 Ferramenta</SelectItem>
-                    <SelectItem value="EPI">🦺 EPI</SelectItem>
-                    <SelectItem value="Serviço">🛠️ Serviço</SelectItem>
+                    <SelectItem value="Material">Material</SelectItem>
+                    <SelectItem value="Ferramenta">Ferramenta</SelectItem>
+                    <SelectItem value="EPI">EPI</SelectItem>
+                    <SelectItem value="Serviço">Serviço</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

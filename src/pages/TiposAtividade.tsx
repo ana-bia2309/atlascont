@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
@@ -96,13 +97,13 @@ export default function TiposAtividade() {
      if (result.error) { toast({ title: "Erro ao atualizar", description: result.error.message, variant: "destructive" }); return; }
       toast({ title: "Tipo de atividade atualizado!" });
     } else {
-      const result = await (supabase as any)
-        .from("tipos_atividade" as any)
-        const {
+      const {
   data: { user },
 } = await supabase.auth.getUser();
 
-if (!deleteId) return;
+// Antes havia aqui um "if (!deleteId) return;" (copiado da função de excluir),
+// que fazia a criação de um tipo novo sair sem gravar nada.
+if (!user) return;
 
 const { data: profile }: any = await (supabase as any)
   .from("profiles")
@@ -170,22 +171,21 @@ const { error } = await (supabase as any)
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <ClipboardList className="h-5 w-5 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold">Tipos de Atividade</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Novo Tipo
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Configurações", "Tipos de Atividade"]}
+        title="Tipos de Atividade"
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Novo Tipo
+            </Button>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="space-y-2">
@@ -208,9 +208,11 @@ const { error } = await (supabase as any)
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">{t.nome}</TableCell>
                   <TableCell>
-                    <Badge variant={t.ativo ? "default" : "secondary"} className="text-xs cursor-pointer" onClick={() => toggleAtivo(t)}>
-                      {t.ativo ? "Ativo" : "Inativo"}
-                    </Badge>
+                    <button type="button" className="cursor-pointer rounded hover:opacity-80" onClick={() => toggleAtivo(t)} title="Clique para ativar/desativar">
+                      <StatusDot tone={t.ativo ? "sucesso" : "apagado"}>
+                        {t.ativo ? "Ativo" : "Inativo"}
+                      </StatusDot>
+                    </button>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">

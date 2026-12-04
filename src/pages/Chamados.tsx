@@ -13,7 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -63,6 +64,17 @@ const statusColor = (s: string | null) => {
     case "Aberto": return "bg-info/15 text-info border-info/30";
     case "Encerrado": return "bg-zinc-200 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700";
     default: return "bg-muted text-muted-foreground border-border";
+  }
+};
+
+// Cor da bolinha de status do chamado
+const statusTone = (s: string | null): StatusTone => {
+  switch (s) {
+    case "Concluído": return "sucesso";
+    case "Em andamento": return "info";
+    case "Aberto": return "atencao";
+    case "Encerrado": return "apagado";
+    default: return "neutro";
   }
 };
 
@@ -335,15 +347,12 @@ export default function Chamados() {
   return (
     <div className="space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
-            <MessagesSquare className="h-5 w-5 text-primary" />
-            Chamados
-          </h1>
-          <p className="text-xs text-muted-foreground">Chamados abertos a partir das atividades de Ordens Preventivas.</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumb={["Manutenção Preventiva", "Chamados"]}
+        title="Chamados"
+        description="Chamados abertos a partir das atividades de Ordens Preventivas."
+        actions={
+          <>
           {selectedIds.size > 0 && can("painel_os.excluir") && (
             <Button
               variant="destructive"
@@ -358,8 +367,9 @@ export default function Chamados() {
           <Button variant="outline" size="sm" onClick={fetchData} className="gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" /> Atualizar
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="rounded-lg border bg-card p-3 space-y-3">
@@ -459,10 +469,10 @@ export default function Chamados() {
       </div>
 
       {/* Table */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/70 hover:bg-muted/70">
+            <TableRow>
               {can("painel_os.excluir") && (
                 <TableHead className="w-[40px]">
                   <Checkbox
@@ -524,9 +534,7 @@ export default function Chamados() {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-1">
-                    <Badge variant="outline" className={cn("text-xs border w-fit", statusColor(c.status))}>
-                      {c.status || "—"}
-                    </Badge>
+                    <StatusDot tone={statusTone(c.status)}>{c.status || "—"}</StatusDot>
                     {isIgnorado(c) && (
                       <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1">
                         <Ban className="h-2.5 w-2.5" /> Chamado ignorado
@@ -557,14 +565,10 @@ export default function Chamados() {
             <DialogTitle className="flex items-center gap-2 flex-wrap">
               <span className="font-mono">{viewing?.codigo_os}</span>
               {viewing && (
-                <Badge variant="outline" className={cn("text-xs border", statusColor(viewing.status))}>
-                  {viewing.status || "—"}
-                </Badge>
+                <StatusDot tone={statusTone(viewing.status)}>{viewing.status || "—"}</StatusDot>
               )}
               {viewing && isIgnorado(viewing) && (
-                <Badge variant="outline" className="text-xs border bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700 gap-1">
-                  <Ban className="h-3 w-3" /> Chamado ignorado
-                </Badge>
+                <StatusDot tone="apagado">Chamado ignorado</StatusDot>
               )}
             </DialogTitle>
             <DialogDescription>{viewing?.titulo || "Chamado"}</DialogDescription>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
 import { RefreshCw, Wrench } from "lucide-react";
 import {
   useMeuContexto, useEmprestimos, registrarHistorico, computeStatus,
@@ -64,13 +65,12 @@ export default function MeusEmprestimos() {
 
   return (
     <div className="p-6 space-y-6 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Wrench className="h-6 w-6 text-primary" /> Meus Empréstimos</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Ferramentas e materiais sob sua responsabilidade.</p>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchEmprestimos} title="Atualizar"><RefreshCw className="h-4 w-4" /></Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Meus Empréstimos"]}
+        title="Meus Empréstimos"
+        description="Ferramentas e materiais sob sua responsabilidade."
+        actions={<Button variant="outline" size="icon" onClick={fetchEmprestimos} title="Atualizar"><RefreshCw className="h-4 w-4" /></Button>}
+      />
 
       {ativos.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground"><Wrench className="h-10 w-10 mx-auto mb-3 opacity-30" /><p>Você não possui empréstimos ativos no momento.</p></div>

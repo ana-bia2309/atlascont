@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RefreshCw, Download, BarChart3, Clock, AlertTriangle, CheckCircle2, XCircle } from "@/lib/icons";
+import { RefreshCw, Download } from "@/lib/icons";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import * as XLSX from "xlsx";
@@ -137,53 +138,48 @@ export default function RelatorioAtivos() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BarChart3 className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Relatório de Indisponibilidade</h1>
-            <p className="text-sm text-muted-foreground">Controle de tempo parado dos ativos por O.S.</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={exportarExcel} disabled={registros.length === 0}>
-            <Download className="h-4 w-4 mr-2" /> Exportar Excel
-          </Button>
-          <Button variant="outline" onClick={fetchData} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} /> Atualizar
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Tempo de Parada de Ativos"]}
+        title="Relatório de Indisponibilidade"
+        description="Controle de tempo parado dos ativos por O.S."
+        actions={
+          <>
+            <Button variant="outline" onClick={exportarExcel} disabled={registros.length === 0}>
+              <Download className="h-4 w-4 mr-2" /> Exportar Excel
+            </Button>
+            <Button variant="outline" onClick={fetchData} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} /> Atualizar
+            </Button>
+          </>
+        }
+      />
 
       {/* Cards resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
-          <CardHeader className="pb-2 flex flex-row items-center gap-2">
-            <XCircle className="h-4 w-4 text-red-500" />
-            <CardTitle className="text-sm text-muted-foreground">Ativos Indisponíveis</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground"><StatusDot tone="perigo" className="text-sm text-muted-foreground">Ativos Indisponíveis</StatusDot></CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="text-3xl font-bold text-red-600">{indisponiveis.length}</span>
+            <span className="text-3xl font-bold">{indisponiveis.length}</span>
             <p className="text-xs text-muted-foreground mt-1">de {registros.length} registros</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2 flex flex-row items-center gap-2">
-            <Clock className="h-4 w-4 text-amber-500" />
-            <CardTitle className="text-sm text-muted-foreground">Tempo Total Parado</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground"><StatusDot tone="atencao" className="text-sm text-muted-foreground">Tempo Total Parado</StatusDot></CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="text-3xl font-bold text-amber-600">{formatSegundos(totalTempo)}</span>
+            <span className="text-3xl font-bold">{formatSegundos(totalTempo)}</span>
             <p className="text-xs text-muted-foreground mt-1">acumulado no período</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2 flex flex-row items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-orange-500" />
+          <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Mais Problemático</CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="text-sm font-bold text-orange-600 truncate block">
+            <span className="text-sm font-bold truncate block">
               {maisProblematico?.ativo_nome || "—"}
             </span>
             <p className="text-xs text-muted-foreground mt-1">
@@ -223,7 +219,7 @@ export default function RelatorioAtivos() {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -261,13 +257,9 @@ export default function RelatorioAtivos() {
                   }
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={
-                    r.disponibilidade === "indisponivel"
-                      ? "bg-red-50 text-red-700 border-red-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  }>
-                    {r.disponibilidade === "indisponivel" ? "🔴 Indisponível" : "🟢 Disponível"}
-                  </Badge>
+                  <StatusDot tone={r.disponibilidade === "indisponivel" ? "perigo" : "sucesso"}>
+                    {r.disponibilidade === "indisponivel" ? "Indisponível" : "Disponível"}
+                  </StatusDot>
                 </TableCell>
                 <TableCell className="text-sm">
                   {r.indisponivel_desde

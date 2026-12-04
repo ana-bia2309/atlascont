@@ -12,7 +12,9 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ArrowLeft, Pencil, MapPin, Cpu, Info, ClipboardList, FileText, History, QrCode, Download, Zap, Users, Thermometer, MessagesSquare, DollarSign, Package, Shield, Wrench } from "@/lib/icons";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { getStatusTone } from "@/lib/os-status";
 import { QRCodeSVG } from "qrcode.react";
 
 type Ativo = {
@@ -32,6 +34,14 @@ type Chamado = { id: string; codigo_os: string | null; status: string | null; de
 type HistoricoAtivo = { id: string; acao: string; detalhes: string | null; created_at: string | null; };
 
 const STATUS_OPTIONS: Record<string, string> = { ativo: "Ativo", inativo: "Inativo", "manutenção": "Manutenção" };
+// Cor da bolinha: status do ativo e status de O.S./preventivas/chamados
+const ATIVO_STATUS_TONES: Record<string, StatusTone> = { ativo: "sucesso", "manutenção": "atencao", inativo: "apagado" };
+const toneDoStatus = (status: string | null | undefined): StatusTone => {
+  const s = (status || "").toLowerCase();
+  if (s === "em andamento" || s === "em execução") return "info";
+  if (s === "concluído") return "sucesso";
+  return getStatusTone(status);
+};
 const fmtDate = (d: string | null) => { if (!d) return "—"; try { return format(new Date(d + "T12:00:00"), "dd/MM/yyyy"); } catch { return "—"; } };
 const PUBLISHED_URL = "https://atlascontrol.systems";
 
@@ -170,52 +180,54 @@ export default function AtivoDetalhes() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/ativos")}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h1 className="text-xl md:text-2xl font-bold truncate flex-1">{ativo.nome}</h1>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap pl-1">
-          {ativo.codigo_identificacao && <span className="text-sm font-mono text-muted-foreground">{ativo.codigo_identificacao}</span>}
-          {ativo.patrimonio && <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">PAT: {ativo.patrimonio}</span>}
-          <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-            ativo.status === "ativo" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-            ativo.status === "manutenção" && "bg-yellow-50 text-yellow-700 border-yellow-200",
-            ativo.status === "inativo" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-          )}>{STATUS_OPTIONS[ativo.status] || ativo.status}</span>
-        </div>
-        <div className="flex items-center gap-2 pl-1">
-          <Button variant="outline" size="sm" onClick={() => setQrOpen(true)}><QrCode className="mr-1.5 h-3.5 w-3.5" /> QR Code</Button>
-          <Button variant="outline" size="sm" onClick={() => navigate(`/ativos?edit=${ativo.id}`)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
-        </div>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate("/ativos")}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <PageHeader
+          className="flex-1 min-w-0"
+          breadcrumb={["Ativos", "Detalhes do ativo"]}
+          title={<span className="block truncate">{ativo.nome}</span>}
+          description={
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              {ativo.codigo_identificacao && <span className="font-mono">{ativo.codigo_identificacao}</span>}
+              {ativo.patrimonio && <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">PAT: {ativo.patrimonio}</span>}
+              <StatusDot tone={ATIVO_STATUS_TONES[ativo.status] || "neutro"}>{STATUS_OPTIONS[ativo.status] || ativo.status}</StatusDot>
+            </span>
+          }
+          actions={
+            <>
+              <Button variant="outline" size="sm" onClick={() => setQrOpen(true)}><QrCode className="mr-1.5 h-3.5 w-3.5" /> QR Code</Button>
+              <Button variant="outline" size="sm" onClick={() => navigate(`/ativos?edit=${ativo.id}`)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
+            </>
+          }
+        />
       </div>
 
       {/* Cards resumo */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="border-indigo-200 bg-indigo-50/30">
+        <Card>
           <CardContent className="pt-4 pb-4 px-4">
-            <p className="text-xs text-indigo-600 font-medium">O.S. Executadas</p>
-            <p className="text-2xl font-bold text-indigo-700">{osVinculadas.length}</p>
+            <p className="text-xs text-muted-foreground font-medium">O.S. Executadas</p>
+            <p className="text-2xl font-bold">{osVinculadas.length}</p>
           </CardContent>
         </Card>
-        <Card className="border-teal-200 bg-teal-50/30">
+        <Card>
           <CardContent className="pt-4 pb-4 px-4">
-            <p className="text-xs text-teal-600 font-medium">Preventivas</p>
-            <p className="text-2xl font-bold text-teal-700">{preventivas.length}</p>
+            <p className="text-xs text-muted-foreground font-medium">Preventivas</p>
+            <p className="text-2xl font-bold">{preventivas.length}</p>
           </CardContent>
         </Card>
-        <Card className="border-amber-200 bg-amber-50/30">
+        <Card>
           <CardContent className="pt-4 pb-4 px-4">
-            <p className="text-xs text-amber-600 font-medium">Custo Total</p>
-            <p className="text-xl font-bold text-amber-700">R$ {custoTotal.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground font-medium">Custo Total</p>
+            <p className="text-xl font-bold">R$ {custoTotal.toFixed(2)}</p>
           </CardContent>
         </Card>
-        <Card className="border-violet-200 bg-violet-50/30">
+        <Card>
           <CardContent className="pt-4 pb-4 px-4">
-            <p className="text-xs text-violet-600 font-medium">Custo Peças</p>
-            <p className="text-xl font-bold text-violet-700">R$ {custoPecas.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground font-medium">Custo Peças</p>
+            <p className="text-xl font-bold">R$ {custoPecas.toFixed(2)}</p>
           </CardContent>
         </Card>
       </div>
@@ -308,11 +320,7 @@ export default function AtivoDetalhes() {
                     {osVinculadas.map(os => (
                       <TableRow key={os.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/ordens-servico?os=${os.id}`)}>
                         <TableCell className="font-mono text-sm">{os.codigo_os || "—"}</TableCell>
-                        <TableCell><span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border",
-                          os.status === "Concluída" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                          os.status === "Em andamento" && "bg-sky-50 text-sky-700 border-sky-200",
-                          os.status === "Não Iniciada" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                        )}>{os.status || "—"}</span></TableCell>
+                        <TableCell><StatusDot tone={toneDoStatus(os.status)}>{os.status || "—"}</StatusDot></TableCell>
                         <TableCell className="text-sm max-w-[200px] truncate">{os.equipamentos || "—"}</TableCell>
                         <TableCell className="text-right font-semibold text-primary">{os.custo_total ? `R$ ${Number(os.custo_total).toFixed(2)}` : "—"}</TableCell>
                         <TableCell className="text-sm">{os.created_at ? format(new Date(os.created_at), "dd/MM/yyyy") : "—"}</TableCell>
@@ -339,11 +347,7 @@ export default function AtivoDetalhes() {
                     {preventivas.map((op: any) => (
                       <TableRow key={op.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/ordens-preventivas?op=${op.id}`)}>
                         <TableCell className="font-mono text-sm font-semibold text-teal-700">{op.codigo_op}</TableCell>
-                        <TableCell><span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border",
-                          op.status === "Concluída" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                          op.status === "Não Iniciada" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                          op.status === "Em Execução" && "bg-sky-50 text-sky-700 border-sky-200",
-                        )}>{op.status}</span></TableCell>
+                        <TableCell><StatusDot tone={toneDoStatus(op.status)}>{op.status}</StatusDot></TableCell>
                         <TableCell className="text-sm">{op.tipo_servico || "—"}</TableCell>
                         <TableCell className="text-sm">{op.data_inicio ? format(new Date(op.data_inicio + "T00:00:00"), "dd/MM/yyyy") : "—"}</TableCell>
                       </TableRow>
@@ -387,19 +391,19 @@ export default function AtivoDetalhes() {
         {/* Custos */}
         <TabsContent value="custos" className="mt-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Card className="border-amber-200"><CardContent className="pt-5">
+            <Card><CardContent className="pt-5">
               <p className="text-xs text-muted-foreground mb-1">Custo Total O.S.</p>
-              <p className="text-2xl font-bold text-amber-700">R$ {custoTotal.toFixed(2)}</p>
+              <p className="text-2xl font-bold">R$ {custoTotal.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">{osVinculadas.length} ordens de serviço</p>
             </CardContent></Card>
-            <Card className="border-violet-200"><CardContent className="pt-5">
+            <Card><CardContent className="pt-5">
               <p className="text-xs text-muted-foreground mb-1">Custo em Peças</p>
-              <p className="text-2xl font-bold text-violet-700">R$ {custoPecas.toFixed(2)}</p>
+              <p className="text-2xl font-bold">R$ {custoPecas.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground mt-1">{pecas.length} itens utilizados</p>
             </CardContent></Card>
-            <Card className="border-primary"><CardContent className="pt-5">
+            <Card><CardContent className="pt-5">
               <p className="text-xs text-muted-foreground mb-1">Custo Médio por O.S.</p>
-              <p className="text-2xl font-bold text-primary">R$ {osVinculadas.length > 0 ? (custoTotal / osVinculadas.length).toFixed(2) : "0.00"}</p>
+              <p className="text-2xl font-bold">R$ {osVinculadas.length > 0 ? (custoTotal / osVinculadas.length).toFixed(2) : "0.00"}</p>
               <p className="text-xs text-muted-foreground mt-1">média por atendimento</p>
             </CardContent></Card>
           </div>
@@ -442,11 +446,7 @@ export default function AtivoDetalhes() {
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{c.created_at ? format(new Date(c.created_at), "dd/MM/yyyy HH:mm") : "—"}</TableCell>
                         <TableCell className="text-sm max-w-[280px] truncate">{c.descricao || c.observacoes || "—"}</TableCell>
                         <TableCell className="text-sm">{c.responsible_user_id ? profilesMap[c.responsible_user_id] || "—" : "—"}</TableCell>
-                        <TableCell><span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border",
-                          c.status === "Concluído" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                          c.status === "Em andamento" && "bg-amber-50 text-amber-700 border-amber-200",
-                          c.status === "Aberto" && "bg-sky-50 text-sky-700 border-sky-200",
-                        )}>{c.status || "—"}</span></TableCell>
+                        <TableCell><StatusDot tone={toneDoStatus(c.status)}>{c.status || "—"}</StatusDot></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

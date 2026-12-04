@@ -4,6 +4,7 @@
 // só lugar, com as TELAS separadas por perfil de acesso (segurança).
 
 import React, { useState, useEffect, useCallback } from "react";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/use-user-role";
@@ -71,13 +72,22 @@ export const STATUS_CONFIG: Record<StatusEmprestimo, { label: string; color: str
 
 export const ESTADOS_CONSERVACAO = ["Excelente", "Bom", "Regular", "Desgastado", "Com avaria"];
 
+// Cor da bolinha de cada status de empréstimo (padrão visual StatusDot)
+const STATUS_TONE: Record<string, StatusTone> = {
+    "Agendado": "neutro",
+    "Aguardando recebimento": "atencao",
+    "Em uso": "info",
+    "Solicitação de devolução": "roxo",
+    "Aguardando conferência": "laranja",
+    "Devolvido": "sucesso",
+    "Em atraso": "perigo",
+    "Em manutenção": "atencao",
+    "Cancelado": "apagado",
+};
+
 export function StatusBadge({ status }: { status: StatusEmprestimo }) {
     const cfg = STATUS_CONFIG[status] || STATUS_CONFIG["Cancelado"];
-    return (
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.bg} ${cfg.color}`}>
-            {cfg.icon}{cfg.label}
-        </span>
-    );
+    return <StatusDot tone={STATUS_TONE[status] || "neutro"} className="text-xs">{cfg.label}</StatusDot>;
 }
 
 export function fmtData(d?: string | null) {

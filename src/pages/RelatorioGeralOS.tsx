@@ -18,7 +18,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import * as XLSX from "xlsx";
-import { STATUS_OPTIONS, getStatusColor } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
+};
 
 type OSRow = {
   id: string;
@@ -251,29 +260,27 @@ export default function RelatorioGeralOS() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ClipboardList className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Relatório Geral de O.S.</h1>
-            <p className="text-sm text-muted-foreground">{filtered.length} ordens encontradas</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          <Button variant="outline" onClick={exportExcel} disabled={filtered.length === 0}>
-            <Download className="mr-2 h-4 w-4" /> Excel
-          </Button>
-          <Button variant="outline" onClick={exportPDF} disabled={filtered.length === 0 || exporting}>
-            <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF Completo"}
-          </Button>
-          <Button variant="outline" onClick={exportWord} disabled={filtered.length === 0 || exportingWord}>
-            <FileText className="mr-2 h-4 w-4" /> {exportingWord ? "Gerando..." : "Word"}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Relatório Geral de O.S."]}
+        title="Relatório Geral de O.S."
+        description={<>{filtered.length} ordens encontradas</>}
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            <Button variant="outline" onClick={exportExcel} disabled={filtered.length === 0}>
+              <Download className="mr-2 h-4 w-4" /> Excel
+            </Button>
+            <Button variant="outline" onClick={exportPDF} disabled={filtered.length === 0 || exporting}>
+              <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF Completo"}
+            </Button>
+            <Button variant="outline" onClick={exportWord} disabled={filtered.length === 0 || exportingWord}>
+              <FileText className="mr-2 h-4 w-4" /> {exportingWord ? "Gerando..." : "Word"}
+            </Button>
+          </>
+        }
+      />
 
       {/* Filtros */}
       <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -339,15 +346,17 @@ export default function RelatorioGeralOS() {
 
       {/* Resumo */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: "Total filtrado", value: filtered.length, color: "text-primary" },
-          { label: "Concluídas", value: filtered.filter(o => o.status === "Concluída").length, color: "text-emerald-600" },
-          { label: "Em aberto", value: filtered.filter(o => !["Concluída","Cancelada"].includes(o.status || "")).length, color: "text-amber-600" },
-          { label: "Custo total", value: `R$ ${totalGeral.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`, color: "text-primary" },
-        ].map(s => (
+        {([
+          { label: "Total filtrado", value: filtered.length },
+          { label: "Concluídas", value: filtered.filter(o => o.status === "Concluída").length, tone: "sucesso" },
+          { label: "Em aberto", value: filtered.filter(o => !["Concluída","Cancelada"].includes(o.status || "")).length, tone: "atencao" },
+          { label: "Custo total", value: `R$ ${totalGeral.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` },
+        ] as { label: string; value: number | string; tone?: StatusTone }[]).map(s => (
           <div key={s.label} className="rounded-lg border bg-card p-4">
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={cn("text-xl font-bold mt-1", s.color)}>{s.value}</p>
+            {s.tone
+              ? <StatusDot tone={s.tone} className="text-xs font-normal text-muted-foreground">{s.label}</StatusDot>
+              : <p className="text-xs text-muted-foreground">{s.label}</p>}
+            <p className="text-xl font-bold mt-1">{s.value}</p>
           </div>
         ))}
       </div>
@@ -374,13 +383,13 @@ export default function RelatorioGeralOS() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <span className="font-mono text-xs font-semibold text-muted-foreground">{os.codigo_os || "—"}</span>
-                      <Badge variant="outline" className={cn("text-xs border", getStatusColor(os.status))}>
+                      <StatusDot tone={getStatusTone(os.status)} className="text-xs">
                         {os.status || "—"}
-                      </Badge>
+                      </StatusDot>
                       {os.prioridade && (
-                        <Badge variant="outline" className="text-xs border bg-muted text-muted-foreground">
+                        <StatusDot tone={PRIORIDADE_TONES[os.prioridade] || "neutro"} className="text-xs">
                           {os.prioridade}
-                        </Badge>
+                        </StatusDot>
                       )}
                       {os.origem && os.origem !== "Portal do Cliente" && (
                         <Badge variant="outline" className="text-xs border bg-muted text-muted-foreground">
@@ -389,18 +398,18 @@ export default function RelatorioGeralOS() {
                       )}
                       {os.origem === "Portal do Cliente" && (
                         <Badge variant="outline" className="text-xs border bg-violet-50 text-violet-700 border-violet-200">
-                          🌐 Portal do Cliente
+                          Portal do Cliente
                         </Badge>
                       )}
                     </div>
                     <p className="font-medium text-sm">{os.titulo || os.equipamentos || "—"}</p>
                     <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
-                      {os.responsible_user_id && <span>👤 {profilesMap[os.responsible_user_id] || "—"}</span>}
-                      {os.bloco_id && <span>📍 {blocosMap[os.bloco_id] || "—"}</span>}
-                      {(os.ativo_ids || []).length > 0 && <span>🔧 {nomesAtivos(os)}</span>}
-                      <span>📅 {fmtDate(os.created_at)}</span>
-                      {(os.finalizado_em || os.data_termino) && <span>✅ {fmtDate(os.finalizado_em || os.data_termino)}</span>}
-                      {mats.length > 0 && <span>📦 {mats.length} material(is)</span>}
+                      {os.responsible_user_id && <span>{profilesMap[os.responsible_user_id] || "—"}</span>}
+                      {os.bloco_id && <span>{blocosMap[os.bloco_id] || "—"}</span>}
+                      {(os.ativo_ids || []).length > 0 && <span>{nomesAtivos(os)}</span>}
+                      <span>Aberta em {fmtDate(os.created_at)}</span>
+                      {(os.finalizado_em || os.data_termino) && <span>Concluída em {fmtDate(os.finalizado_em || os.data_termino)}</span>}
+                      {mats.length > 0 && <span>{mats.length} material(is)</span>}
                       {os.custo_total > 0 && (
                         <span className="text-primary font-medium">R$ {Number(os.custo_total).toFixed(2)}</span>
                       )}
@@ -422,10 +431,10 @@ export default function RelatorioGeralOS() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 flex-wrap">
               <span className="font-mono">{viewing?.codigo_os}</span>
-              {viewing && <Badge variant="outline" className={cn("text-xs border", getStatusColor(viewing.status))}>{viewing.status}</Badge>}
+              {viewing && <StatusDot tone={getStatusTone(viewing.status)} className="text-xs">{viewing.status}</StatusDot>}
               {viewing?.origem === "Portal do Cliente" && (
                 <Badge variant="outline" className="text-xs border bg-violet-50 text-violet-700 border-violet-200">
-                  🌐 Portal do Cliente
+                  Portal do Cliente
                 </Badge>
               )}
             </DialogTitle>

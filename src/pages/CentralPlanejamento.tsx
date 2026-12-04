@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -40,18 +42,12 @@ const NOTA_CATEGORIAS = ["Geral", "Reunião", "Manutenção", "Financeiro", "Pes
 const IDEIA_TEMAS = ["Geral", "Sistema", "Processo", "Infraestrutura", "Equipe", "Cliente", "Financeiro", "Outro"];
 const IDEIA_STATUS = ["Ideia", "Em análise", "Em desenvolvimento", "Implementada"];
 
-const STATUS_COLORS: Record<string, string> = {
-  "Ideia": "bg-zinc-100 text-zinc-700 border-zinc-200",
-  "Em análise": "bg-blue-50 text-blue-700 border-blue-200",
-  "Em desenvolvimento": "bg-amber-50 text-amber-700 border-amber-200",
-  "Implementada": "bg-emerald-50 text-emerald-700 border-emerald-200",
-};
-
-const STATUS_ICONS: Record<string, string> = {
-  "Ideia": "💡",
-  "Em análise": "🔍",
-  "Em desenvolvimento": "⚙️",
-  "Implementada": "✅",
+// Cor da bolinha de status de cada ideia
+const STATUS_TONES: Record<string, StatusTone> = {
+  "Ideia": "neutro",
+  "Em análise": "atencao",
+  "Em desenvolvimento": "info",
+  "Implementada": "sucesso",
 };
 
 export default function CentralPlanejamento() {
@@ -228,23 +224,21 @@ export default function CentralPlanejamento() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            Central de Planejamento
-          </h1>
-          <p className="text-sm text-muted-foreground">Notas, ideias e muito mais</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={() => { fetchNotas(); fetchIdeias(); }}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button onClick={() => tab === "notas" ? openNota() : tab === "ideias" ? openIdeia() : tab === "kanban" ? window.location.href = "/kanban" : tab === "canvas" ? window.location.href = "/canvas" : window.location.href = "/agenda"}>
-            <Plus className="h-4 w-4 mr-2" />
-            {tab === "notas" ? "Nova Nota" : tab === "ideias" ? "Nova Ideia" : "Novo Evento"}
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Central de Planejamento"
+        description="Notas, ideias e muito mais."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={() => { fetchNotas(); fetchIdeias(); }}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => tab === "notas" ? openNota() : tab === "ideias" ? openIdeia() : tab === "kanban" ? window.location.href = "/kanban" : tab === "canvas" ? window.location.href = "/canvas" : window.location.href = "/agenda"}>
+              <Plus className="h-4 w-4 mr-2" />
+              {tab === "notas" ? "Nova Nota" : tab === "ideias" ? "Nova Ideia" : "Novo Evento"}
+            </Button>
+          </>
+        }
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 border-b">
@@ -364,8 +358,7 @@ export default function CentralPlanejamento() {
                 onClick={() => setIdeiaStatus(prev => prev === s ? "__all__" : s)}>
                 <CardContent className="pt-4 pb-4 px-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-lg">{STATUS_ICONS[s]}</span>
-                    <span className="text-xs font-medium text-muted-foreground">{s}</span>
+                    <StatusDot tone={STATUS_TONES[s] || "neutro"} className="text-xs font-medium text-muted-foreground">{s}</StatusDot>
                   </div>
                   <span className="text-2xl font-bold">{ideias.filter(i => i.status === s).length}</span>
                 </CardContent>
@@ -391,7 +384,7 @@ export default function CentralPlanejamento() {
               <SelectTrigger className="w-[170px] h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__all__">Todos os status</SelectItem>
-                {IDEIA_STATUS.map(s => <SelectItem key={s} value={s}>{STATUS_ICONS[s]} {s}</SelectItem>)}
+                {IDEIA_STATUS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
               </SelectContent>
             </Select>
             <span className="text-xs text-muted-foreground self-center ml-auto">{ideiasFiltradas.length} ideias</span>
@@ -414,7 +407,6 @@ export default function CentralPlanejamento() {
                 <Card key={ideia.id} className="group hover:shadow-sm transition-all">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
-                      <span className="text-2xl shrink-0 mt-0.5">{STATUS_ICONS[ideia.status]}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                           <h3 className="font-semibold text-sm">{ideia.titulo}</h3>
@@ -423,7 +415,7 @@ export default function CentralPlanejamento() {
                               <SelectTrigger className="h-7 text-xs w-[160px]"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {IDEIA_STATUS.map(s => (
-                                  <SelectItem key={s} value={s}>{STATUS_ICONS[s]} {s}</SelectItem>
+                                  <SelectItem key={s} value={s}>{s}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -440,9 +432,9 @@ export default function CentralPlanejamento() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <Badge variant="outline" className={cn("text-xs", STATUS_COLORS[ideia.status])}>
+                          <StatusDot tone={STATUS_TONES[ideia.status] || "neutro"} className="text-xs">
                             {ideia.status}
-                          </Badge>
+                          </StatusDot>
                           <Badge variant="outline" className="text-xs">{ideia.tema}</Badge>
                           <span className="text-[10px] text-muted-foreground">{fmtDate(ideia.updated_at)}</span>
                         </div>
@@ -554,7 +546,7 @@ export default function CentralPlanejamento() {
                 <Select value={ideiaS} onValueChange={setIdeiaS}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {IDEIA_STATUS.map(s => <SelectItem key={s} value={s}>{STATUS_ICONS[s]} {s}</SelectItem>)}
+                    {IDEIA_STATUS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

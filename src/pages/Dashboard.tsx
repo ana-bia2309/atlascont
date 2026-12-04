@@ -17,7 +17,8 @@ import autoTable from "jspdf-autotable";
 import { computeSlaStatus } from "@/lib/sla-utils";
 import { isFinishedStatus } from "@/lib/os-status";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import DashboardHealthScore from "@/components/dashboard/DashboardHealthScore";
@@ -75,9 +76,8 @@ function DashboardAtividades({ atividades, navigate }: { atividades: AtividadeGl
 
   const fmtDate = (d: string) => { try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return d; } };
 
-  const Row = ({ a, indicator }: { a: AtividadeGlobal; indicator: string }) => (
+  const Row = ({ a }: { a: AtividadeGlobal }) => (
     <div className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-      <span className="text-base shrink-0">{indicator}</span>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{a.nome}</div>
         <div className="text-xs text-muted-foreground">
@@ -85,12 +85,10 @@ function DashboardAtividades({ atividades, navigate }: { atividades: AtividadeGl
           {a.responsavel && ` • ${a.responsavel}`}
         </div>
       </div>
-      <span className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border shrink-0",
-        a.status === "Concluído" && "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
-        a.status === "Em andamento" && "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
-        a.status === "Não iniciado" && "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-300 dark:border-zinc-700",
-      )}>{a.status}</span>
+      <StatusDot
+        className="shrink-0 text-xs"
+        tone={a.status === "Concluído" ? "sucesso" : a.status === "Em andamento" ? "info" : "neutro"}
+      >{a.status}</StatusDot>
     </div>
   );
 
@@ -99,35 +97,35 @@ function DashboardAtividades({ atividades, navigate }: { atividades: AtividadeGl
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
       <div className="rounded-xl border bg-card p-4">
-        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-red-600 dark:text-red-400">
-          🔴 Atividades Atrasadas
-          {atrasadas.length > 0 && <span className="text-xs bg-red-500/15 rounded-full px-2 py-0.5">{atrasadas.length}</span>}
+        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
+          <StatusDot tone="perigo" className="font-semibold">Atividades Atrasadas</StatusDot>
+          {atrasadas.length > 0 && <span className="text-xs bg-muted rounded-full px-2 py-0.5">{atrasadas.length}</span>}
         </h3>
         {atrasadas.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Nenhuma atividade atrasada 🎉</p>
+          <p className="text-xs text-muted-foreground">Nenhuma atividade atrasada</p>
         ) : (
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">{atrasadas.map((a) => <Row key={a.id} a={a} indicator="🔴" />)}</div>
+          <div className="space-y-2 max-h-[300px] overflow-y-auto">{atrasadas.map((a) => <Row key={a.id} a={a} />)}</div>
         )}
       </div>
       <div className="rounded-xl border bg-card p-4">
-        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-yellow-600 dark:text-yellow-400">
-          🟡 Hoje você precisa fazer
-          {hojeList.length > 0 && <span className="text-xs bg-yellow-500/15 rounded-full px-2 py-0.5">{hojeList.length}</span>}
+        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
+          <StatusDot tone="atencao" className="font-semibold">Hoje você precisa fazer</StatusDot>
+          {hojeList.length > 0 && <span className="text-xs bg-muted rounded-full px-2 py-0.5">{hojeList.length}</span>}
         </h3>
         {hojeList.length === 0 ? (
           <p className="text-xs text-muted-foreground">Nenhuma atividade para hoje</p>
         ) : (
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">{hojeList.map((a) => <Row key={a.id} a={a} indicator="🟡" />)}</div>
+          <div className="space-y-2 max-h-[300px] overflow-y-auto">{hojeList.map((a) => <Row key={a.id} a={a} />)}</div>
         )}
       </div>
       <div className="rounded-xl border bg-card p-4">
-        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3 text-sky-600 dark:text-sky-400">
-          🔵 Próximas Atividades
+        <h3 className="text-sm font-semibold flex items-center gap-2 mb-3">
+          <StatusDot tone="info" className="font-semibold">Próximas Atividades</StatusDot>
         </h3>
         {proximas.length === 0 ? (
           <p className="text-xs text-muted-foreground">Nenhuma atividade futura</p>
         ) : (
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">{proximas.map((a) => <Row key={a.id} a={a} indicator="🔵" />)}</div>
+          <div className="space-y-2 max-h-[300px] overflow-y-auto">{proximas.map((a) => <Row key={a.id} a={a} />)}</div>
         )}
         {atividades.filter(isFuture).length > 10 && (
           <Button variant="link" size="sm" className="mt-2 text-xs" onClick={() => navigate("/cronogramas")}>
@@ -431,12 +429,13 @@ useRealtime(
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+      <PageHeader
+        className="mb-6"
+        title="Dashboard"
+        description="Visão geral das ordens de serviço, prazos e indicadores."
+        actions={
+        <>
           <DashboardWeather />
-        </div>
-        <div className="flex gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
             const doc = new jsPDF();
             const company = await getAtlasCompanyInfo();
@@ -509,8 +508,9 @@ useRealtime(
           <Button variant="outline" size="icon" onClick={fetchStats} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {loading ? (
         <div className="space-y-6">
@@ -611,9 +611,6 @@ useRealtime(
                     onClick={() => navigate("/ordens-servico")}
                     className="flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
                   >
-                    <span className="text-lg shrink-0">
-                      {os.diasRestantes < 0 ? "🔴" : os.diasRestantes === 0 ? "🟠" : "🟡"}
-                    </span>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm truncate">{os.codigo_os || os.titulo || "—"}</div>
                       <div className="text-xs text-muted-foreground">
@@ -622,13 +619,13 @@ useRealtime(
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <Badge variant={os.diasRestantes < 0 ? "destructive" : "outline"} className="text-xs">
+                      <StatusDot tone={os.diasRestantes < 0 ? "perigo" : "atencao"} className="text-xs">
                         {os.diasRestantes < 0
                           ? `${Math.abs(os.diasRestantes)}d atraso`
                           : os.diasRestantes === 0
                           ? "Vence hoje"
                           : "Vence amanhã"}
-                      </Badge>
+                      </StatusDot>
                     </div>
                   </div>
                 ))}

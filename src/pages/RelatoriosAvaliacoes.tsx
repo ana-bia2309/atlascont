@@ -5,7 +5,9 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart3, Download, FileText, RefreshCw, Star, TrendingDown, TrendingUp } from "@/lib/icons";
+import { Download, FileText, RefreshCw, Star, TrendingDown, TrendingUp } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import * as XLSX from "xlsx";
@@ -248,25 +250,24 @@ export default function RelatoriosAvaliacoes() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <BarChart3 className="h-6 w-6 text-indigo-600" /> Relatórios de Avaliações
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">Indicadores de qualidade dos serviços executados.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="rounded-xl" onClick={fetchData}>
-            <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} /> Atualizar
-          </Button>
-          <Button variant="outline" className="rounded-xl" onClick={exportExcel} disabled={!rows.length}>
-            <Download className="h-4 w-4 mr-1" /> Excel
-          </Button>
-          <Button className="rounded-xl bg-indigo-600 hover:bg-indigo-700" onClick={exportPDF} disabled={!rows.length}>
-            <FileText className="h-4 w-4 mr-1" /> PDF
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Relatório de Avaliações"]}
+        title="Relatórios de Avaliações"
+        description="Indicadores de qualidade dos serviços executados."
+        actions={
+          <>
+            <Button variant="outline" onClick={fetchData}>
+              <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} /> Atualizar
+            </Button>
+            <Button variant="outline" onClick={exportExcel} disabled={!rows.length}>
+              <Download className="h-4 w-4 mr-1" /> Excel
+            </Button>
+            <Button onClick={exportPDF} disabled={!rows.length}>
+              <FileText className="h-4 w-4 mr-1" /> PDF
+            </Button>
+          </>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap gap-3">
@@ -334,8 +335,8 @@ export default function RelatoriosAvaliacoes() {
               <p className="text-3xl font-bold text-slate-900 mt-1">{rows.length}</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-slate-400">Reprovações</p>
-              <p className="text-3xl font-bold text-rose-600 mt-1">{rows.filter((r) => r.decisao === "reprovado").length}</p>
+              <StatusDot tone="perigo" className="text-xs font-semibold uppercase text-slate-400">Reprovações</StatusDot>
+              <p className="text-3xl font-bold text-slate-900 mt-1">{rows.filter((r) => r.decisao === "reprovado").length}</p>
             </div>
           </div>
 

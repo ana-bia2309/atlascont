@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Pencil, Trash2, Tags, RefreshCw } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 
 type TipoGasto = {
   id: string;
@@ -108,27 +109,24 @@ export default function TiposGasto() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Tags className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Tipos de Gasto</h1>
-            <p className="text-sm text-muted-foreground">{tipos.length} tipos cadastrados</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          {can("tipos_gasto.criar") && (
-            <Button onClick={openCreate}>
-              <Plus className="mr-2 h-4 w-4" /> Novo Tipo
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Gestão Financeira", "Tipos de Gasto"]}
+        title="Tipos de Gasto"
+        description={`${tipos.length} tipos cadastrados`}
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-          )}
-        </div>
-      </div>
+            {can("tipos_gasto.criar") && (
+              <Button onClick={openCreate}>
+                <Plus className="mr-2 h-4 w-4" /> Novo Tipo
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {loading ? (
         <div className="space-y-2">
@@ -155,9 +153,9 @@ export default function TiposGasto() {
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">{t.nome}</TableCell>
                   <TableCell>
-                    <Badge variant={t.ativo ? "default" : "secondary"}>
+                    <StatusDot tone={t.ativo ? "sucesso" : "apagado"}>
                       {t.ativo ? "Ativo" : "Inativo"}
-                    </Badge>
+                    </StatusDot>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">

@@ -32,6 +32,8 @@ import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { migrateLegacyPreventiveOrdersIfNeeded } from "@/lib/migrateLegacyPreventiveOrders";
 import { createPreventiveOrder } from "@/lib/createPreventiveOrder";
 import { autoGeneratePreventivas } from "@/lib/autoGeneratePreventivas";
@@ -220,6 +222,14 @@ const opStatusColor = (s: string | null | undefined) => {
   if (v.includes("execu") || v.includes("andamento")) return "text-amber-600";
   if (v.includes("atras")) return "text-rose-600";
   return "text-muted-foreground";
+};
+// Cor da bolinha de status da última ordem preventiva
+const opStatusTone = (s: string | null | undefined): StatusTone => {
+  const v = (s || "").toLowerCase();
+  if (v.includes("conclu")) return "sucesso";
+  if (v.includes("execu") || v.includes("andamento")) return "info";
+  if (v.includes("atras")) return "perigo";
+  return "neutro";
 };
 const opStatusDot = (s: string | null | undefined) => {
   const v = (s || "").toLowerCase();
@@ -971,17 +981,16 @@ for (const mestre of existentesArr) {
   return (
     <div className="p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-        <div>
-          <button onClick={() => navigate("/dashboard")} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-1">
-            ← Dashboard
-          </button>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Planos de Manutenção</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Gerenciamento de planos e ordens de serviço preventivas
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <button onClick={() => navigate("/dashboard")} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-1">
+        ← Dashboard
+      </button>
+      <PageHeader
+        className="mb-1"
+        breadcrumb={["Manutenção Preventiva", "Planos de Manutenção"]}
+        title="Planos de Manutenção"
+        description="Gerenciamento de planos e ordens de serviço preventivas."
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={fetchAll} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -990,8 +999,9 @@ for (const mestre of existentesArr) {
               <Plus className="mr-2 h-4 w-4" /> Novo Plano
             </Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Filters bar */}
       <div className="flex flex-wrap items-center gap-2 mt-5 mb-5 p-3 rounded-xl border bg-card">
@@ -1145,14 +1155,9 @@ for (const mestre of existentesArr) {
                           {fmtFreq(mainFreq)} <Zap className="h-2.5 w-2.5" />
                         </span>
                       )}
-                      <span className={cn(
-                        "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border",
-                        p.status === "ativo"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-muted text-muted-foreground border-border"
-                      )}>
+                      <StatusDot tone={p.status === "ativo" ? "sucesso" : "apagado"} className="text-xs">
                         {p.status === "ativo" ? "Ativa" : "Pausada"}
-                      </span>
+                      </StatusDot>
                     </div>
                   </div>
 
@@ -1337,14 +1342,8 @@ for (const mestre of existentesArr) {
                 >
                   <div className="flex items-start justify-between gap-3 p-4 border-b border-border/60">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className={cn(
-                        "h-10 w-10 rounded-lg flex items-center justify-center shrink-0",
-                        overdue ? "bg-rose-50" : isConcluida ? "bg-emerald-50" : "bg-amber-50"
-                      )}>
-                        <AlertCircle className={cn(
-                          "h-5 w-5",
-                          overdue ? "text-rose-600" : isConcluida ? "text-emerald-600" : "text-amber-600"
-                        )} />
+                      <div className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0 bg-muted">
+                        <AlertCircle className="h-5 w-5 text-muted-foreground" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h4 className="font-bold text-[15px] leading-tight truncate">
@@ -1357,16 +1356,9 @@ for (const mestre of existentesArr) {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className={cn(
-                        "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border",
-                        overdue
-                          ? "bg-rose-50 text-rose-700 border-rose-200"
-                          : isConcluida
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-amber-50 text-amber-700 border-amber-200"
-                      )}>
+                      <StatusDot tone={overdue ? "perigo" : isConcluida ? "sucesso" : "atencao"} className="text-xs">
                         {overdue ? "Atrasada" : isConcluida ? "Concluída" : "Pendente"}
-                      </div>
+                      </StatusDot>
                       <p className="text-[10.5px] text-muted-foreground mt-1 font-mono">
                         {fmtDate(pv.proxima_execucao)}
                       </p>
@@ -1445,15 +1437,14 @@ for (const mestre of existentesArr) {
                       onClick={(e) => { e.stopPropagation(); handleOpenOpFromCard(pv as any, lastOp.id); }}
                       className={cn(
                         "w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors",
-                        isConcluida ? "bg-emerald-50/60 hover:bg-emerald-50" : "bg-amber-50/40 hover:bg-amber-50/70"
+                        "bg-muted/20 hover:bg-muted/50"
                       )}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className={cn("h-2 w-2 rounded-full shrink-0", opStatusDot(lastOp.status))} />
                         <span className="font-bold text-[12.5px] font-mono shrink-0">{lastOp.codigo_op}</span>
-                        <span className={cn("text-[12.5px] font-medium truncate", opStatusColor(lastOp.status))}>
+                        <StatusDot tone={opStatusTone(lastOp.status)} className="text-[12.5px] truncate">
                           {lastOp.status}
-                        </span>
+                        </StatusDot>
                       </div>
                       <span className="text-primary font-semibold text-[11.5px] inline-flex items-center gap-0.5 shrink-0">
                         Ver <ExternalLink className="h-3 w-3" />

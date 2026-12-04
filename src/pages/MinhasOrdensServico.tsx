@@ -3,7 +3,6 @@ import { isFinishedStatus } from "@/lib/os-status";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +11,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Search, Eye, RefreshCw, Paperclip } from "@/lib/icons";
 import { useNavigate } from "react-router-dom";
-import { getStatusColor } from "@/lib/os-status";
+import { getStatusTone } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import AnexosModal from "@/components/os/AnexosModal";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useUserRole } from "@/hooks/use-user-role";
@@ -239,22 +240,29 @@ const companyId = profile.company_id;
     );
   });
 
-  const prioridadeColor = (p: string) => {
-    switch (p) {
-      case "alta": return "destructive";
-      case "media": return "default";
-      default: return "secondary";
+  // Cor da bolinha de prioridade (aceita "Média" ou "media")
+  const prioridadeTone = (p: string | null | undefined): StatusTone => {
+    const v = (p || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    switch (v) {
+      case "critica": return "perigo";
+      case "alta": return "laranja";
+      case "media": return "info";
+      default: return "neutro";
     }
   };
 
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Minhas Ordens de Serviço</h1>
-        <Button variant="outline" size="icon" onClick={fetchData}>
-          <RefreshCw className="h-4 w-4" />
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Ordens de Serviço", "Minhas Ordens de Serviço"]}
+        title="Minhas Ordens de Serviço"
+        description="Ordens de serviço atribuídas a você."
+        actions={
+          <Button variant="outline" size="icon" onClick={fetchData}>
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        }
+      />
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -276,7 +284,7 @@ const companyId = profile.company_id;
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma O.S. atribuída a você.</p>
       ) : (
-        <div className="rounded-md border overflow-auto">
+        <div className="rounded-lg border bg-card overflow-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -296,14 +304,10 @@ const companyId = profile.company_id;
                   <TableCell>{os.titulo || "—"}</TableCell>
                   <TableCell>{os.bloco_id ? blocosMap[os.bloco_id] || "—" : "—"}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={getStatusColor(os.status)}>
-                      {os.status || "—"}
-                    </Badge>
+                    <StatusDot tone={getStatusTone(os.status)}>{os.status || "—"}</StatusDot>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={prioridadeColor(os.prioridade) as any}>
-                      {os.prioridade}
-                    </Badge>
+                    <StatusDot tone={prioridadeTone(os.prioridade)}>{os.prioridade}</StatusDot>
                   </TableCell>
                   <TableCell className="text-xs">
                     {os.prazo ? new Date(os.prazo + "T00:00:00").toLocaleDateString("pt-BR") : "—"}

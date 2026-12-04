@@ -15,7 +15,8 @@ import { useCompany } from "@/hooks/use-company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Building2 } from "@/lib/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -531,27 +532,25 @@ export default function Blocos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Unidades de Manutenção</h1>
-          <p className="text-muted-foreground">
-            Gerencie as unidades de manutenção da empresa
-          </p>
-        </div>
+      <PageHeader
+        breadcrumb={["Cadastros", "Unidades de Manutenção"]}
+        title="Unidades de Manutenção"
+        description="Gerencie as unidades de manutenção da empresa."
+        actions={
+          can("blocos.criar") && (
+            <Button
+              onClick={() => {
+                resetForm();
+                setDialogOpen(true);
+              }}
+            >
+              Nova Unidade
+            </Button>
+          )
+        }
+      />
 
-        {can("blocos.criar") && (
-          <Button
-            onClick={() => {
-              resetForm();
-              setDialogOpen(true);
-            }}
-          >
-            Nova Unidade
-          </Button>
-        )}
-      </div>
-
-      <div className="rounded-md border overflow-x-auto">
+      <div className="rounded-lg border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -591,11 +590,9 @@ export default function Blocos() {
                   </TableCell>
                   <TableCell>{bloco.situacao_imovel || "—"}</TableCell>
                   <TableCell>
-                    <Badge
-                      variant={bloco.status === "Inativo" ? "outline" : "default"}
-                    >
+                    <StatusDot tone={bloco.status === "Inativo" ? "apagado" : "sucesso"}>
                       {bloco.status || "Ativo"}
-                    </Badge>
+                    </StatusDot>
                   </TableCell>
                   <TableCell className="space-x-2 whitespace-nowrap">
                     {can("blocos.editar") && (

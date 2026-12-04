@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Timer, Save, RefreshCw, ChevronLeft } from "@/lib/icons";
+import { Save, RefreshCw, ChevronLeft } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useNavigate } from "react-router-dom";
 
-const PRIORIDADES = [
-  { key: "Baixa",    color: "bg-zinc-100 text-zinc-700 border-zinc-200",   icon: "🔵" },
-  { key: "Média",    color: "bg-blue-50 text-blue-700 border-blue-200",    icon: "🟡" },
-  { key: "Alta",     color: "bg-amber-50 text-amber-700 border-amber-200", icon: "🟠" },
-  { key: "Crítica",  color: "bg-red-50 text-red-700 border-red-200",       icon: "🔴" },
+const PRIORIDADES: { key: string; tone: StatusTone }[] = [
+  { key: "Baixa",    tone: "neutro" },
+  { key: "Média",    tone: "info" },
+  { key: "Alta",     tone: "laranja" },
+  { key: "Crítica",  tone: "perigo" },
 ];
 
 type Regra = {
@@ -76,33 +78,32 @@ export default function RegrasPrioridade() {
   return (
     <div className="space-y-6 max-w-2xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Timer className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Regras de Prioridade</h1>
-            <p className="text-sm text-muted-foreground">
-              Configure o prazo automático para cada nível de prioridade das O.S.
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchRegras}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button onClick={handleSave} disabled={saving}>
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? "Salvando..." : "Salvar"}
-          </Button>
-        </div>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <PageHeader
+          className="flex-1"
+          breadcrumb={["Configurações", "Regras de Prioridade"]}
+          title="Regras de Prioridade"
+          description="Configure o prazo automático para cada nível de prioridade das O.S."
+          actions={
+            <>
+              <Button variant="outline" size="icon" onClick={fetchRegras}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button onClick={handleSave} disabled={saving}>
+                <Save className="h-4 w-4 mr-2" />
+                {saving ? "Salvando..." : "Salvar"}
+              </Button>
+            </>
+          }
+        />
       </div>
 
       {/* Info */}
       <div className="rounded-lg bg-primary/5 border border-primary/10 p-4 text-sm text-muted-foreground">
-        💡 Ao selecionar uma prioridade ao criar uma O.S., o prazo será preenchido automaticamente com base nas regras abaixo. O usuário poderá editar manualmente se necessário.
+        Ao selecionar uma prioridade ao criar uma O.S., o prazo será preenchido automaticamente com base nas regras abaixo. O usuário poderá editar manualmente se necessário.
       </div>
 
       {/* Regras */}
@@ -112,13 +113,11 @@ export default function RegrasPrioridade() {
         </div>
       ) : (
         <div className="space-y-4">
-          {PRIORIDADES.map(({ key, color, icon }) => (
+          {PRIORIDADES.map(({ key, tone }) => (
             <Card key={key}>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${color}`}>
-                    {icon} {key}
-                  </span>
+                  <StatusDot tone={tone}>{key}</StatusDot>
                   <span className="text-muted-foreground font-normal">
                     → prazo de <strong className="text-foreground">{formatPrazo(regras[key] || 24)}</strong> após abertura
                   </span>

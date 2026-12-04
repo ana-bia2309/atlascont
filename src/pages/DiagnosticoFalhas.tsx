@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Search, Plus, ChevronRight, CheckCircle2, AlertTriangle, Wrench, Trash2, Pencil, RefreshCw, SearchX } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -123,21 +124,19 @@ export default function DiagnosticoFalhas() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Wrench className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Diagnóstico de Falhas</h1>
-            <p className="text-sm text-muted-foreground">Árvore de decisão para resolução de problemas</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        breadcrumb={["Ordens de Serviço", "Diagnóstico de Falhas"]}
+        title="Diagnóstico de Falhas"
+        description="Árvore de decisão para resolução de problemas."
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
           {can("painel_os.criar") && (
             <Button onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Novo Diagnóstico</Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap gap-3 rounded-lg border bg-card p-4">

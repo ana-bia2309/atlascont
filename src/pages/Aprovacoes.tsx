@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import MemorialMateriaisSection from "@/components/os/MemorialMateriaisSection";
 // ⚠️ Se algum destes ícones não existir em "@/lib/icons", importe-o diretamente de "lucide-react"
 import {
-  FileCheck2, RefreshCw, Search, Clock, CheckCircle2, XCircle,
+  RefreshCw, Search, Clock, CheckCircle2, XCircle,
   Layers, ExternalLink, Building2, MapPin, ShieldCheck,
   CalendarIcon, Info, FolderSearch, Filter, X, FileText,
   Download, ClipboardList, ArrowRight, Eye, Pencil,
@@ -19,10 +19,11 @@ import {
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getOrcamentoStatusLabel, getOrcamentoStatusVariant } from "@/lib/orcamento-status";
+import { getOrcamentoStatusLabel } from "@/lib/orcamento-status";
 
 type Aprovacao = {
   id: string;
@@ -254,20 +255,17 @@ export default function Aprovacoes() {
   return (
     <div className="max-w-[1600px] mx-auto">
       {/* Header */}
-      <header className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl border border-indigo-100 shadow-sm">
-            <FileCheck2 className="h-8 w-8" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Aprovações de Orçamento</h1>
-            <p className="text-sm text-slate-500">Gerencie e acompanhe os orçamentos das Ordens de Serviço.</p>
-          </div>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchData} className="self-start md:self-auto rounded-xl">
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-        </Button>
-      </header>
+      <PageHeader
+        className="mb-8"
+        breadcrumb={["Ordens de Serviço", "Aprovações"]}
+        title="Aprovações de Orçamento"
+        description="Gerencie e acompanhe os orçamentos das Ordens de Serviço."
+        actions={
+          <Button variant="outline" size="icon" onClick={fetchData}>
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+        }
+      />
 
       {/* Cards de estatísticas */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -290,14 +288,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("pendente")}
-          className="text-left bg-white p-5 rounded-2xl border-l-4 border-l-amber-500 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-500 mb-1">Pendentes</p>
+              <p className="mb-1"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Pendentes</StatusDot></p>
               <h3 className="text-3xl font-extrabold text-slate-900">{stats.pendentes}</h3>
             </div>
-            <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
               <Clock className="h-5 w-5" />
             </div>
           </div>
@@ -306,14 +304,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("aprovado")}
-          className="text-left bg-white p-5 rounded-2xl border-l-4 border-l-emerald-500 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-500 mb-1">Aprovados</p>
+              <p className="mb-1"><StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">Aprovados</StatusDot></p>
               <h3 className="text-3xl font-extrabold text-slate-900">{stats.aprovados}</h3>
             </div>
-            <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
@@ -322,14 +320,14 @@ export default function Aprovacoes() {
         <button
           type="button"
           onClick={() => setFilterStatus("reprovado")}
-          className="text-left bg-white p-5 rounded-2xl border-l-4 border-l-rose-500 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
+          className="text-left bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200"
         >
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-rose-500 mb-1">Reprovados</p>
+              <p className="mb-1"><StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">Reprovados</StatusDot></p>
               <h3 className="text-3xl font-extrabold text-slate-900">{stats.reprovados}</h3>
             </div>
-            <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+            <div className="p-2.5 bg-slate-50 text-slate-500 rounded-xl">
               <XCircle className="h-5 w-5" />
             </div>
           </div>
@@ -425,7 +423,7 @@ export default function Aprovacoes() {
             // padrão de getOrcamentoStatusLabel ("Em Análise") usado no PDF —
             // só a cor foi unificada com o resto do sistema, o texto não mudou.
             const statusLabel = statusKey === "aprovado" ? "Aprovado" : statusKey === "reprovado" ? "Reprovado" : "Pendente";
-            const statusVariant = getOrcamentoStatusVariant(a.orcamento_status);
+            const statusTone: StatusTone = statusKey === "aprovado" ? "sucesso" : statusKey === "reprovado" ? "perigo" : "atencao";
             const cardBorderClass =
               statusKey === "aprovado" ? "border-success/30 hover:border-success/50" :
               statusKey === "reprovado" ? "border-destructive/30 hover:border-destructive/50" :
@@ -452,9 +450,7 @@ export default function Aprovacoes() {
                         </div>
                       )}
 
-                      <Badge variant={statusVariant} className="rounded-full text-xs font-bold uppercase tracking-wider px-3 py-1">
-                        {statusLabel}
-                      </Badge>
+                      <StatusDot tone={statusTone}>{statusLabel}</StatusDot>
                     </div>
 
                     <div className="flex flex-col items-start sm:items-end gap-2 text-sm text-slate-500">
@@ -608,7 +604,7 @@ export default function Aprovacoes() {
                       <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 text-xs space-y-1">
                         {a.os.aprovado_por_nome && a.os.aprovado_em && (
                           <p className="font-semibold text-slate-500">
-                            {statusKey === "aprovado" ? "✅ Aprovado" : "❌ Reprovado"} por{" "}
+                            {statusKey === "aprovado" ? "Aprovado" : "Reprovado"} por{" "}
                             <span className="text-slate-800">{a.os.aprovado_por_nome}</span>
                             {" · "}
                             {format(new Date(a.os.aprovado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
@@ -624,13 +620,13 @@ export default function Aprovacoes() {
                         <div className="mt-6 flex flex-wrap gap-3 justify-end border-t border-slate-100 pt-4">
                           <Button
                             variant="outline"
-                            className="h-auto px-5 py-2.5 border-rose-200 text-rose-700 hover:bg-rose-50 rounded-xl text-sm font-semibold gap-2"
+                            className="h-auto px-5 py-2.5 rounded-xl text-sm font-semibold gap-2"
                             onClick={() => { setSelected(a); setAction("reprovar"); setJustificativa(""); }}
                           >
                             <XCircle className="h-4 w-4" /> Reprovar Orçamento
                           </Button>
                           <Button
-                            className="h-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold gap-2 shadow-sm"
+                            className="h-auto px-5 py-2.5 rounded-xl text-sm font-semibold gap-2"
                             onClick={() => { setSelected(a); setAction("aprovar"); setJustificativa(""); }}
                           >
                             <CheckCircle2 className="h-4 w-4" /> Aprovar Orçamento
@@ -638,7 +634,7 @@ export default function Aprovacoes() {
                         </div>
                       ) : (
                         <div className="mt-6 flex justify-end border-t border-slate-100 pt-4">
-                          <p className="text-xs text-slate-400">🔒 Apenas o fiscal designado pode aprovar este orçamento.</p>
+                          <p className="text-xs text-slate-400">Apenas o fiscal designado pode aprovar este orçamento.</p>
                         </div>
                       )
                     ) : (
@@ -669,7 +665,7 @@ export default function Aprovacoes() {
         <DialogContent className="sm:max-w-[500px] rounded-2xl">
           <DialogHeader>
             <DialogTitle>
-              {action === "aprovar" ? "✅ Aprovar Orçamento" : "❌ Reprovar Orçamento"} — O.S. {selected?.os?.codigo_os}
+              {action === "aprovar" ? "Aprovar Orçamento" : "Reprovar Orçamento"} — O.S. {selected?.os?.codigo_os}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
@@ -692,10 +688,7 @@ export default function Aprovacoes() {
               <Button
                 onClick={handleAction}
                 disabled={submitting || !justificativa.trim()}
-                className={cn(
-                  "rounded-xl",
-                  action === "aprovar" ? "bg-indigo-600 hover:bg-indigo-700" : "bg-rose-600 hover:bg-rose-700"
-                )}
+                className="rounded-xl"
               >
                 {submitting ? "Processando..." : action === "aprovar" ? "Confirmar Aprovação" : "Confirmar Reprovação"}
               </Button>

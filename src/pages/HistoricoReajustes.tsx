@@ -14,6 +14,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   RefreshCw, Search, X, Clock, ChevronLeft, ChevronRight, FileText, TrendingUp, TrendingDown, SearchX, Package,
@@ -243,26 +244,28 @@ export default function HistoricoReajustes() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/materiais")}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <Clock className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Histórico de Reajustes</h1>
-            <p className="text-sm text-muted-foreground">Operações de reajuste de valores em lote no Cadastro de Materiais</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-2" onClick={handleExport} disabled={exporting}>
-            <FileText className="h-4 w-4" /> {exporting ? "Exportando..." : "Exportar Excel"}
-          </Button>
-          <Button variant="outline" size="icon" onClick={fetchRows}>
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Histórico de Reajustes"]}
+        title={
+          <span className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" className="h-8 w-8 -ml-2" onClick={() => navigate("/materiais")}>
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            Histórico de Reajustes
+          </span>
+        }
+        description="Operações de reajuste de valores em lote no Cadastro de Materiais."
+        actions={
+          <>
+            <Button variant="outline" size="sm" className="gap-2" onClick={handleExport} disabled={exporting}>
+              <FileText className="h-4 w-4" /> {exporting ? "Exportando..." : "Exportar Excel"}
+            </Button>
+            <Button variant="outline" size="icon" onClick={fetchRows}>
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+          </>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
@@ -338,7 +341,7 @@ export default function HistoricoReajustes() {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>

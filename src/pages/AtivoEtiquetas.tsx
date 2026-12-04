@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Printer, Tags, CheckSquare, LayoutGrid, Filter, X } from "@/lib/icons";
@@ -251,32 +252,30 @@ export default function AtivoEtiquetas() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Tags className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Etiquetas de Ativos</h1>
-            <p className="text-sm text-muted-foreground">Filtre, selecione e imprima etiquetas em lote</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="h-4 w-4 text-muted-foreground" />
-          <Select value={layout} onValueChange={setLayout}>
-            <SelectTrigger className="w-[200px] h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(LAYOUTS).map(([key, val]) => (
-                <SelectItem key={key} value={key}>{val.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button onClick={handlePrint} disabled={selected.size === 0} className="gap-2">
-            <Printer className="h-4 w-4" />
-            Imprimir ({selected.size})
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Ativos", "Etiquetas"]}
+        title="Etiquetas de Ativos"
+        description="Filtre, selecione e imprima etiquetas em lote."
+        actions={
+          <>
+            <LayoutGrid className="h-4 w-4 text-muted-foreground" />
+            <Select value={layout} onValueChange={setLayout}>
+              <SelectTrigger className="w-[200px] h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(LAYOUTS).map(([key, val]) => (
+                  <SelectItem key={key} value={key}>{val.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={handlePrint} disabled={selected.size === 0} className="gap-2">
+              <Printer className="h-4 w-4" />
+              Imprimir ({selected.size})
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters */}
       <Card>

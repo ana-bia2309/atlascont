@@ -4,7 +4,8 @@ import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,6 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { RefreshCw, Search, ShoppingCart, Package, PackageCheck, Clock, Filter, Trash2, Eye, FileText, X } from "@/lib/icons";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 
 type PedidoItem = {
   id: string;
@@ -41,12 +41,13 @@ type Pedido = {
   itens: PedidoItem[];
 };
 
-const STATUS_OPTIONS = [
-  { value: "pendente", label: "🟡 Pendente", color: "bg-amber-50 text-amber-700 border-amber-200" },
-  { value: "em_compra", label: "🔵 Em Compra", color: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "comprado", label: "🟢 Comprado", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { value: "recebido", label: "✅ Armazenado", color: "bg-green-50 text-green-700 border-green-200" },
-  { value: "cancelado", label: "🔴 Cancelado", color: "bg-red-50 text-red-700 border-red-200" },
+// label (com emoji) continua sendo usado só no PDF; na tela usa-se text + tone (bolinha)
+const STATUS_OPTIONS: { value: string; label: string; text: string; tone: StatusTone }[] = [
+  { value: "pendente", label: "🟡 Pendente", text: "Pendente", tone: "atencao" },
+  { value: "em_compra", label: "🔵 Em Compra", text: "Em Compra", tone: "info" },
+  { value: "comprado", label: "🟢 Comprado", text: "Comprado", tone: "sucesso" },
+  { value: "recebido", label: "✅ Armazenado", text: "Armazenado", tone: "sucesso" },
+  { value: "cancelado", label: "🔴 Cancelado", text: "Cancelado", tone: "apagado" },
 ];
 
 export default function PedidosRecebidos() {
@@ -184,7 +185,7 @@ export default function PedidosRecebidos() {
 
   const getStatusBadge = (status: string) => {
     const opt = STATUS_OPTIONS.find(o => o.value === status);
-    return <Badge variant="outline" className={cn("text-xs", opt?.color)}>{opt?.label || status}</Badge>;
+    return <StatusDot tone={opt?.tone || "neutro"}>{opt?.text || status}</StatusDot>;
   };
 
   const gerarPDF = (p: Pedido) => {
@@ -257,33 +258,31 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <ShoppingCart className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Pedidos Recebidos</h1>
-            <p className="text-sm text-muted-foreground">Acompanhe e gerencie todos os pedidos de compra</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => gerarExcel(filtered)}>
-            <FileText className="h-4 w-4 mr-2" /> Exportar Excel
-          </Button>
-          <Button variant="outline" size="icon" onClick={fetchData}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Pedidos Recebidos"]}
+        title="Pedidos Recebidos"
+        description="Acompanhe e gerencie todos os pedidos de compra."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => gerarExcel(filtered)}>
+              <FileText className="h-4 w-4 mr-2" /> Exportar Excel
+            </Button>
+            <Button variant="outline" size="icon" onClick={fetchData}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-muted-foreground">Total</CardTitle></CardHeader>
           <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.total}</span></CardContent></Card>
-        <Card className="border-amber-200 bg-amber-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-amber-600">🟡 Pendentes</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-amber-700">{stats.pendentes}</span></CardContent></Card>
-        <Card className="border-blue-200 bg-blue-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-blue-600">🔵 Em Compra</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-blue-700">{stats.em_compra}</span></CardContent></Card>
-        <Card className="border-emerald-200 bg-emerald-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-emerald-600">✅ Armazenados</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-emerald-700">{stats.recebidos}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Pendentes</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.pendentes}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="info" className="text-xs font-medium text-muted-foreground">Em Compra</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.em_compra}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">Armazenados</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.recebidos}</span></CardContent></Card>
       </div>
 
       <div className="flex flex-wrap gap-3 rounded-lg border bg-card p-4">
@@ -299,7 +298,7 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
           <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos</SelectItem>
-            {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.text}</SelectItem>)}
           </SelectContent>
         </Select>
         {(filterStatus !== "todos" || filterSearch) && (
@@ -321,18 +320,18 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
         filtered.length === 0 ? (
           <EmptyState icon={ShoppingCart} title="Nenhum pedido encontrado" />
         ) : (
-          <div className="rounded-md border overflow-auto">
+          <div className="rounded-lg border bg-card overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-bold">Número</TableHead>
-                  <TableHead className="font-bold">Solicitante</TableHead>
-                  <TableHead className="font-bold">Responsável</TableHead>
-                  <TableHead className="font-bold">Prazo</TableHead>
-                  <TableHead className="font-bold">Itens</TableHead>
-                  <TableHead className="font-bold">Status</TableHead>
-                  <TableHead className="font-bold">Data</TableHead>
-                  <TableHead className="font-bold text-right">Ações</TableHead>
+                  <TableHead className="">Número</TableHead>
+                  <TableHead className="">Solicitante</TableHead>
+                  <TableHead className="">Responsável</TableHead>
+                  <TableHead className="">Prazo</TableHead>
+                  <TableHead className="">Itens</TableHead>
+                  <TableHead className="">Status</TableHead>
+                  <TableHead className="">Data</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -462,7 +461,7 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
             <p className="text-sm text-muted-foreground">Pedido: <strong>{selected?.numero}</strong></p>
             <Select value={novoStatus} onValueChange={setNovoStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+              <SelectContent>{STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.text}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <DialogFooter>
@@ -488,7 +487,7 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEntradaPedido(null)} disabled={entradaSaving}>Cancelar</Button>
-            <Button onClick={handleDarEntradaEstoque} disabled={entradaSaving} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleDarEntradaEstoque} disabled={entradaSaving}>
               {entradaSaving ? "Processando..." : "Confirmar entrada"}
             </Button>
           </DialogFooter>
@@ -502,7 +501,7 @@ ${p.observacoes ? `<div class="section"><div class="section-title">Observações
           <div className="space-y-3 py-2">
             <p className="text-sm text-muted-foreground">Tem certeza que deseja excluir o pedido <strong>{confirmDeleteNumero}</strong>?</p>
             <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-              ⚠️ Esta ação não pode ser desfeita.
+              Esta ação não pode ser desfeita.
             </div>
           </div>
           <DialogFooter>

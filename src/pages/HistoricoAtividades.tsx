@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Search, X, Activity, ChevronLeft, ChevronRight, History } from "@/lib/icons";
+import { RefreshCw, Search, X, ChevronLeft, ChevronRight, History } from "@/lib/icons";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -126,15 +127,17 @@ export default function HistoricoAtividades() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Activity className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold">Histórico de Atividades</h1>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchEntries} title="Atualizar">
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Relatórios", "Histórico Atividades"]}
+        title="Histórico de Atividades"
+        description="Registro das ações feitas pelos usuários no sistema."
+        actions={
+          <Button variant="outline" size="icon" onClick={fetchEntries} title="Atualizar">
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3 mb-4 rounded-lg border bg-card p-4">

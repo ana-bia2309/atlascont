@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { DateFilterButton } from "@/components/ui/date-filter-button";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { RefreshCw, Search, X, Download, FileSpreadsheet, ArrowLeftRight, AlertTriangle } from "@/lib/icons";
 import { format, differenceInCalendarDays, subDays } from "date-fns";
@@ -211,23 +213,22 @@ export default function RelatorioFluxoMateriais() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <ArrowLeftRight className="h-6 w-6 text-primary" /> Fluxo de Materiais
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">Entradas, saídas via O.S. e sugestão de compra por material.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
-            <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
-          </Button>
-          <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
-            <FileSpreadsheet className="h-4 w-4" /> Excel
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Fluxo de Materiais"]}
+        title="Fluxo de Materiais"
+        description="Entradas, saídas via O.S. e sugestão de compra por material."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+            <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
+              <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
+            </Button>
+            <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
+              <FileSpreadsheet className="h-4 w-4" /> Excel
+            </Button>
+          </>
+        }
+      />
 
       {/* Cards de resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -242,7 +243,7 @@ export default function RelatorioFluxoMateriais() {
           <p className="text-xs text-muted-foreground mt-0.5">movimentações no período</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><AlertTriangle className="h-4 w-4 text-amber-600" /> Materiais com Sugestão de Compra</div>
+          <div className="text-sm text-muted-foreground"><StatusDot tone="atencao" className="text-sm font-normal text-muted-foreground">Materiais com Sugestão de Compra</StatusDot></div>
           <div className="text-2xl font-bold mt-1">{totais.materiaisComSugestao}</div>
         </div>
       </div>
@@ -297,7 +298,7 @@ export default function RelatorioFluxoMateriais() {
       </p>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -329,9 +330,9 @@ export default function RelatorioFluxoMateriais() {
                 <TableCell className="text-right">{l.consumoMedioDia.toFixed(2)}</TableCell>
                 <TableCell className="text-right">
                   {l.sugestaoCompra > 0 ? (
-                    <span className="inline-flex items-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-xs font-semibold">
+                    <StatusDot tone="atencao">
                       {l.sugestaoCompra} {l.unidade}
-                    </span>
+                    </StatusDot>
                   ) : (
                     <span className="text-muted-foreground text-xs">—</span>
                   )}

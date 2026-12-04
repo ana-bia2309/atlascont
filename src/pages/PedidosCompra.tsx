@@ -5,7 +5,8 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,12 +54,13 @@ type Profile = {
   nome: string;
 };
 
-const STATUS_OPTIONS = [
-  { value: "pendente", label: "🟡 Pendente", color: "bg-warning/10 text-warning border-warning/20" },
-  { value: "em_compra", label: "🔵 Em Compra", color: "bg-info/10 text-info border-info/20" },
-  { value: "comprado", label: "🟢 Comprado", color: "bg-success/10 text-success border-success/20" },
-  { value: "recebido", label: "✅ Armazenado", color: "bg-success/10 text-success border-success/20" },
-  { value: "cancelado", label: "🔴 Cancelado", color: "bg-destructive/10 text-destructive border-destructive/20" },
+// label (com emoji) continua sendo usado só no PDF; na tela usa-se text + tone (bolinha)
+const STATUS_OPTIONS: { value: string; label: string; text: string; tone: StatusTone }[] = [
+  { value: "pendente", label: "🟡 Pendente", text: "Pendente", tone: "atencao" },
+  { value: "em_compra", label: "🔵 Em Compra", text: "Em Compra", tone: "info" },
+  { value: "comprado", label: "🟢 Comprado", text: "Comprado", tone: "sucesso" },
+  { value: "recebido", label: "✅ Armazenado", text: "Armazenado", tone: "sucesso" },
+  { value: "cancelado", label: "🔴 Cancelado", text: "Cancelado", tone: "apagado" },
 ];
 
 export default function PedidosCompra() {
@@ -348,7 +350,7 @@ if (itens.length === 0) { toast({ title: "Adicione pelo menos um item", variant:
 
   const getStatusBadge = (status: string) => {
     const opt = STATUS_OPTIONS.find(o => o.value === status);
-    return <Badge variant="outline" className={cn("text-xs", opt?.color)}>{opt?.label || status}</Badge>;
+    return <StatusDot tone={opt?.tone || "neutro"}>{opt?.text || status}</StatusDot>;
   };
 
   const stats = useMemo(() => ({
@@ -428,30 +430,28 @@ const gerarExcel = (pedidosList: Pedido[]) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <ShoppingCart className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Pedidos de Compra</h1>
-            <p className="text-sm text-muted-foreground">Gerencie solicitações de compra de materiais</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button variant="outline" onClick={() => gerarExcel(filtered)}><FileText className="h-4 w-4 mr-2" /> Exportar Excel</Button>
-          <Button onClick={() => { resetForm(); setDialogOpen(true); }}><Plus className="h-4 w-4 mr-2" /> Novo Pedido</Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Pedidos de Compra"]}
+        title="Pedidos de Compra"
+        description="Gerencie solicitações de compra de materiais."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+            <Button variant="outline" onClick={() => gerarExcel(filtered)}><FileText className="h-4 w-4 mr-2" /> Exportar Excel</Button>
+            <Button onClick={() => { resetForm(); setDialogOpen(true); }}><Plus className="h-4 w-4 mr-2" /> Novo Pedido</Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-muted-foreground">Total</CardTitle></CardHeader>
           <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.total}</span></CardContent></Card>
-        <Card className="border-amber-200 bg-amber-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-amber-600">🟡 Pendentes</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-amber-700">{stats.pendentes}</span></CardContent></Card>
-        <Card className="border-blue-200 bg-blue-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-blue-600">🔵 Em Compra</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-blue-700">{stats.em_compra}</span></CardContent></Card>
-        <Card className="border-emerald-200 bg-emerald-50/30"><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-emerald-600">✅ Recebidos</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-emerald-700">{stats.recebidos}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Pendentes</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.pendentes}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="info" className="text-xs font-medium text-muted-foreground">Em Compra</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.em_compra}</span></CardContent></Card>
+        <Card><CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">Recebidos</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.recebidos}</span></CardContent></Card>
       </div>
 
       <div className="flex flex-wrap gap-3 items-center border-b pb-3">
@@ -466,7 +466,7 @@ const gerarExcel = (pedidosList: Pedido[]) => {
             <SelectTrigger className="w-[150px] h-9"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Todos</SelectItem>
-              {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.text}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -483,10 +483,10 @@ const gerarExcel = (pedidosList: Pedido[]) => {
         filtered.length === 0 ? (
           <EmptyState icon={ShoppingCart} title="Nenhum pedido encontrado" />
         ) : (
-          <div className="rounded-md border overflow-auto">
+          <div className="rounded-lg border bg-card overflow-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/70 hover:bg-muted/70">
+                <TableRow>
                   <TableHead>Número</TableHead><TableHead>Solicitante</TableHead><TableHead>Responsável</TableHead>
                   <TableHead>Prazo</TableHead><TableHead>Itens</TableHead><TableHead>Status</TableHead>
                   <TableHead>Data</TableHead><TableHead className="text-right">Ações</TableHead>
@@ -735,7 +735,7 @@ const gerarExcel = (pedidosList: Pedido[]) => {
             <p className="text-sm text-muted-foreground">Pedido: <strong>{statusPedido?.numero}</strong></p>
             <Select value={novoStatus} onValueChange={setNovoStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent>
+              <SelectContent>{STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.text}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <DialogFooter>
@@ -752,7 +752,7 @@ const gerarExcel = (pedidosList: Pedido[]) => {
           <div className="space-y-3 py-2">
             <p className="text-sm text-muted-foreground">Tem certeza que deseja excluir o pedido <strong>{confirmDeleteNumero}</strong>?</p>
             <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-              ⚠️ Esta ação não pode ser desfeita. Todos os itens do pedido serão removidos.
+              Esta ação não pode ser desfeita. Todos os itens do pedido serão removidos.
             </div>
           </div>
           <DialogFooter>

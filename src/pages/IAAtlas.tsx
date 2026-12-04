@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import { Bot, Send, User, Loader2, FileSpreadsheet, FileText, Sparkles } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import * as XLSX from "xlsx";
@@ -356,21 +357,11 @@ export default function IAAtlas() {
   return (
     <div className="flex flex-col h-[calc(100vh-80px)] max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex items-center gap-4 pb-4 border-b">
-        <div className="relative">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-violet-200">
-            <Bot className="w-8 h-8 text-white" />
-          </div>
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-background" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            IA Atlas Control
-            <Sparkles className="w-4 h-4 text-violet-500" />
-          </h1>
-          <p className="text-sm text-muted-foreground">Assistente inteligente com dados reais do sistema</p>
-        </div>
-      </div>
+      <PageHeader
+        className="pb-4 border-b"
+        title="IA Atlas Control"
+        description="Assistente inteligente com dados reais do sistema."
+      />
 
       {/* Mensagens */}
       <div className="flex-1 overflow-y-auto py-4 space-y-4">
@@ -388,29 +379,30 @@ export default function IAAtlas() {
             {/* Módulos disponíveis */}
             <div className="flex flex-wrap gap-2 justify-center">
               {[
-                { label: "📋 OS", desc: "Ordens de Serviço" },
-                { label: "📦 Estoque", desc: "Materiais e Almoxarifado" },
-                { label: "💰 Financeiro", desc: "Gastos e Boletos" },
-                { label: "🔧 Ativos", desc: "Equipamentos" },
-                { label: "📞 Chamados", desc: "Tickets" },
-                { label: "🔄 Preventivas", desc: "Manutenção Preventiva" },
+                { label: "OS", desc: "Ordens de Serviço" },
+                { label: "Estoque", desc: "Materiais e Almoxarifado" },
+                { label: "Financeiro", desc: "Gastos e Boletos" },
+                { label: "Ativos", desc: "Equipamentos" },
+                { label: "Chamados", desc: "Tickets" },
+                { label: "Preventivas", desc: "Manutenção Preventiva" },
               ].map(m => (
                 <span key={m.label} className="text-xs px-2 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
                   {m.label}
                 </span>
               ))}
             </div>
-            <button
+            <Button
+              size="lg"
               onClick={async () => {
                 if (!companyId) return;
                 const dados = await buscarAtencaoHoje(companyId);
                 sendMessage(`O que precisa da minha atenção hoje? Dados do sistema: ${dados}. Responda de forma objetiva listando os pontos mais críticos.`);
               }}
-              className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white font-semibold text-sm hover:from-violet-600 hover:to-purple-700 transition-all shadow-lg shadow-violet-200 hover:shadow-violet-300 hover:-translate-y-0.5"
+              className="gap-2"
             >
               <Sparkles className="w-5 h-5" />
               O que precisa da minha atenção hoje?
-            </button>
+            </Button>
             <div className="grid grid-cols-2 gap-3 w-full max-w-lg">
               {SUGGESTIONS.map(s => (
                 <button key={s} onClick={() => sendMessage(s)}
@@ -442,18 +434,18 @@ export default function IAAtlas() {
                   <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
                 )}
                 {msg.excelData && (
-                  <button onClick={() => downloadExcel(msg.excelData!.titulo, msg.excelData!.rows)}
-                    className="mt-3 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg w-full justify-center transition-colors">
+                  <Button variant="outline" size="sm" onClick={() => downloadExcel(msg.excelData!.titulo, msg.excelData!.rows)}
+                    className="mt-3 gap-2 text-xs w-full">
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     Baixar Excel — {msg.excelData.titulo}
-                  </button>
+                  </Button>
                 )}
                 {msg.pdfData && (
-                  <button onClick={() => downloadPdf(msg.pdfData!.titulo, msg.pdfData!.rows)}
-                    className="mt-3 flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-2 rounded-lg w-full justify-center transition-colors">
+                  <Button variant="outline" size="sm" onClick={() => downloadPdf(msg.pdfData!.titulo, msg.pdfData!.rows)}
+                    className="mt-3 gap-2 text-xs w-full">
                     <FileText className="w-3.5 h-3.5" />
                     Baixar PDF — {msg.pdfData.titulo}
-                  </button>
+                  </Button>
                 )}
               </div>
               {msg.role === "user" && (
@@ -492,7 +484,7 @@ export default function IAAtlas() {
             disabled={loading}
           />
           <Button onClick={() => sendMessage()} disabled={loading || !input.trim()}
-            className="rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 px-4">
+            className="rounded-xl px-4">
             <Send className="w-4 h-4" />
           </Button>
         </div>

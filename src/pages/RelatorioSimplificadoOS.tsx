@@ -11,19 +11,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { RefreshCw, Search, X, Download, FileSpreadsheet, ClipboardList, Wrench, Paperclip } from "@/lib/icons";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { addPdfHeader, getAtlasCompanyInfo } from "@/lib/pdfHeader";
-import { STATUS_OPTIONS, getStatusColor } from "@/lib/os-status";
-import { computeSlaStatus } from "@/lib/sla-utils";
+import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
+import { computeSlaStatus, type SlaStatus } from "@/lib/sla-utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 
-const PRIORIDADE_COLORS: Record<string, string> = {
-  "Baixa": "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-300 dark:border-zinc-700",
-  "Média": "bg-info/10 text-info border-info/20",
-  "Alta": "bg-warning/10 text-warning border-warning/20",
-  "Crítica": "bg-destructive/10 text-destructive border-destructive/20",
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
+};
+
+// Cor da bolinha da situação do SLA
+const SLA_TONES: Record<SlaStatus, StatusTone> = {
+  concluida: "sucesso",
+  dentro_do_prazo: "sucesso",
+  em_risco: "atencao",
+  atrasada: "perigo",
+  sem_sla: "neutro",
 };
 
 type OSRow = {
@@ -203,23 +213,22 @@ export default function RelatorioSimplificadoOS() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <ClipboardList className="h-6 w-6 text-primary" /> Relatório Simplificado de O.S.
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">Lista das ordens de serviço com filtros por período, unidade, prazo, status e valor.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
-            <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
-          </Button>
-          <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
-            <FileSpreadsheet className="h-4 w-4" /> Excel
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Simplificado de O.S."]}
+        title="Relatório Simplificado de O.S."
+        description="Lista das ordens de serviço com filtros por período, unidade, prazo, status e valor."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+            <Button variant="outline" onClick={exportarPDF} disabled={exportingPdf} className="gap-1.5">
+              <Download className="h-4 w-4" /> {exportingPdf ? "Gerando..." : "PDF"}
+            </Button>
+            <Button variant="outline" onClick={exportarExcel} className="gap-1.5">
+              <FileSpreadsheet className="h-4 w-4" /> Excel
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
         <div className="flex-1 min-w-[160px]">
@@ -281,7 +290,7 @@ export default function RelatorioSimplificadoOS() {
         <span className="text-sm text-muted-foreground ml-auto">{filtered.length} O.S.</span>
       </div>
 
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -329,19 +338,17 @@ export default function RelatorioSimplificadoOS() {
                     {anexos > 0 && <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1"><Paperclip className="h-3 w-3" /> {anexos}</p>}
                   </TableCell>
                   <TableCell>
-                    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border", PRIORIDADE_COLORS[os.prioridade || "Média"] || "")}>
-                      {os.prioridade || "—"}
-                    </span>
+                    {os.prioridade ? (
+                      <StatusDot tone={PRIORIDADE_TONES[os.prioridade] || "neutro"}>{os.prioridade}</StatusDot>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell>
-                    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border", getStatusColor(os.status))}>
-                      {os.status || "—"}
-                    </span>
+                    <StatusDot tone={getStatusTone(os.status)}>{os.status || "—"}</StatusDot>
                   </TableCell>
                   <TableCell>
-                    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border", sla.colorClass)}>
-                      {sla.label}
-                    </span>
+                    <StatusDot tone={SLA_TONES[sla.status]}>{sla.label}</StatusDot>
                   </TableCell>
                   <TableCell className="text-sm">{fmtDate(os.prazo)}</TableCell>
                   <TableCell className="text-right text-sm">{fmtMoney(os.custo_total)}</TableCell>

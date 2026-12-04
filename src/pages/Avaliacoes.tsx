@@ -9,12 +9,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Star, RefreshCw, Search, Clock, CheckCircle2, XCircle,
+  Star, RefreshCw, Search, Clock,
   ClipboardCheck, Building2, MapPin, User, Layers, ChevronRight, Filter,
 } from "@/lib/icons";
 import { format, differenceInCalendarDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 
 type AvaliacaoRow = {
   os_id: string;
@@ -222,28 +225,22 @@ export default function Avaliacoes() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <ClipboardCheck className="h-6 w-6 text-indigo-600" /> Avaliações de Serviço
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Ordens de Serviço concluídas aguardando ou já submetidas à avaliação de qualidade.
-          </p>
-        </div>
-        <button
-          onClick={fetchData}
-          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
-        >
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> Atualizar
-        </button>
-      </div>
+      <PageHeader
+        breadcrumb={["Ordens de Serviço", "Avaliações"]}
+        title="Avaliações de Serviço"
+        description="Ordens de Serviço concluídas aguardando ou já submetidas à avaliação de qualidade."
+        actions={
+          <Button variant="outline" size="sm" onClick={fetchData} className="gap-1.5">
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} /> Atualizar
+          </Button>
+        }
+      />
 
       {/* Dashboard */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase text-slate-400">Avaliações Pendentes</p>
-          <p className="text-2xl font-bold text-amber-600 mt-1">{stats.pendentes}</p>
+          <StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Avaliações Pendentes</StatusDot>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pendentes}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-xs font-semibold uppercase text-slate-400">Média Geral</p>
@@ -253,12 +250,12 @@ export default function Avaliacoes() {
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase text-slate-400">% Serviços Aprovados</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{stats.pctAprovados.toFixed(0)}%</p>
+          <StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">% Serviços Aprovados</StatusDot>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pctAprovados.toFixed(0)}%</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase text-slate-400">% Serviços Reprovados</p>
-          <p className="text-2xl font-bold text-rose-600 mt-1">{stats.pctReprovados.toFixed(0)}%</p>
+          <StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">% Serviços Reprovados</StatusDot>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{stats.pctReprovados.toFixed(0)}%</p>
         </div>
       </div>
 
@@ -376,13 +373,9 @@ export default function Avaliacoes() {
                     <td className="px-4 py-3"><StarsDisplay value={r.nota_geral} /></td>
                     <td className="px-4 py-3">
                       {r.avaliacao_status === "avaliada" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Avaliada
-                        </span>
+                        <StatusDot tone="sucesso">Avaliada</StatusDot>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                          <XCircle className="h-3.5 w-3.5" /> Pendente
-                        </span>
+                        <StatusDot tone="atencao">Pendente</StatusDot>
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-300"><ChevronRight className="h-4 w-4" /></td>

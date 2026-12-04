@@ -10,7 +10,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { RefreshCw, Search, X, FileText, Download, Filter, Package, ChevronDown, ChevronRight } from "@/lib/icons";
-import { STATUS_OPTIONS } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import * as XLSX from "xlsx";
@@ -306,15 +308,12 @@ export default function RelatorioMateriais() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Package className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Relatório de Materiais por O.S.</h1>
-            <p className="text-sm text-muted-foreground">{osComMateriais.length} O.S. com materiais</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumb={["Relatórios", "Materiais por O.S."]}
+        title="Relatório de Materiais por O.S."
+        description={<>{osComMateriais.length} O.S. com materiais</>}
+        actions={
+        <>
           <Button variant="outline" size="icon" onClick={fetchData}>
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -329,8 +328,9 @@ export default function RelatorioMateriais() {
               <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF Filtrado"}
             </Button>
           )}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Filtros */}
       <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -374,7 +374,7 @@ export default function RelatorioMateriais() {
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">O.S. com materiais</p>
-          <p className="text-2xl font-bold text-primary">{osComMateriais.length}</p>
+          <p className="text-2xl font-bold">{osComMateriais.length}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">Total de itens</p>
@@ -382,7 +382,7 @@ export default function RelatorioMateriais() {
         </div>
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">Custo total materiais</p>
-          <p className="text-2xl font-bold text-primary">R$ {totalMateriais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+          <p className="text-2xl font-bold">R$ {totalMateriais.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
         </div>
       </div>
 
@@ -420,15 +420,15 @@ export default function RelatorioMateriais() {
                       <span className="text-sm font-medium truncate">{os.titulo || os.equipamentos || "—"}</span>
                       {os.origem === "Portal do Cliente" && (
                         <span className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">
-                          🌐 Portal do Cliente
+                          Portal do Cliente
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-3 mt-0.5 text-xs text-muted-foreground">
-                      <span>{os.status || "—"}</span>
-                      {os.responsible_user_id && <span>👤 {profilesMap[os.responsible_user_id] || "—"}</span>}
-                      <span>📅 {fmtDate(os.created_at)}</span>
-                      <span>📦 {mats.length} item(ns)</span>
+                    <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
+                      {os.status ? <StatusDot tone={getStatusTone(os.status)} className="text-xs font-normal text-muted-foreground">{os.status}</StatusDot> : <span>—</span>}
+                      {os.responsible_user_id && <span>{profilesMap[os.responsible_user_id] || "—"}</span>}
+                      <span>{fmtDate(os.created_at)}</span>
+                      <span>{mats.length} item(ns)</span>
                     </div>
                   </div>
                   <span className="text-sm font-bold text-primary shrink-0">R$ {total.toFixed(2)}</span>

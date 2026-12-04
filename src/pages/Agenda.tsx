@@ -14,6 +14,8 @@ import { Plus, ChevronLeft, ChevronRight, RefreshCw, Calendar, CheckCircle2, Clo
 import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO, addWeeks, subWeeks } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 
 type Evento = {
   id: string;
@@ -31,14 +33,6 @@ type Evento = {
   _op?: any;
 };
 
-const TIPO_ICONS: Record<string, string> = {
-  "Evento": "📅",
-  "Lembrete": "🔔",
-  "Tarefa": "✅",
-  "OS": "🔧",
-  "Preventiva": "🛡️",
-};
-
 const TIPO_COLORS: Record<string, string> = {
   "Evento": "bg-blue-50 text-blue-700 border-blue-200",
   "Lembrete": "bg-amber-50 text-amber-700 border-amber-200",
@@ -47,11 +41,11 @@ const TIPO_COLORS: Record<string, string> = {
   "Preventiva": "bg-teal-50 text-teal-700 border-teal-200",
 };
 
-const PRIORIDADE_COLORS: Record<string, string> = {
-  "Baixa": "bg-zinc-100 text-zinc-600",
-  "Média": "bg-blue-50 text-blue-700",
-  "Alta": "bg-amber-50 text-amber-700",
-  "Crítica": "bg-red-50 text-red-700",
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
 };
 
 const COR_OPTIONS = [
@@ -266,7 +260,7 @@ export default function Agenda() {
                       onClick={ev => { ev.stopPropagation(); openDialog(e); }}
                       className={cn("text-[10px] px-1.5 py-0.5 rounded truncate font-medium cursor-pointer hover:opacity-80", e.concluido && "line-through opacity-50")}
                       style={{ backgroundColor: e.cor + "20", color: e.cor }}>
-                      {TIPO_ICONS[e.tipo]} {e.titulo}
+                      {e.titulo}
                     </div>
                   ))}
                   {evs.length > 3 && (
@@ -309,7 +303,7 @@ export default function Agenda() {
                     onClick={() => openDialog(e)}
                     className={cn("text-[10px] px-1.5 py-1 rounded cursor-pointer hover:opacity-80", e.concluido && "opacity-50 line-through")}
                     style={{ backgroundColor: e.cor + "20", color: e.cor }}>
-                    {TIPO_ICONS[e.tipo]} {e.titulo}
+                    {e.titulo}
                   </div>
                 ))}
                 <button onClick={() => { setSelectedDate(day); openDialog(undefined, day); }}
@@ -350,12 +344,11 @@ export default function Agenda() {
                 onClick={() => openDialog(e)}
                 className={cn("flex items-start gap-3 p-4 rounded-lg border cursor-pointer hover:bg-accent/30 transition-colors", e.concluido && "opacity-60")}
                 style={{ borderLeftColor: e.cor, borderLeftWidth: 4 }}>
-                <span className="text-xl">{TIPO_ICONS[e.tipo]}</span>
                 <div className="flex-1 min-w-0">
                   <p className={cn("font-semibold", e.concluido && "line-through")}>{e.titulo}</p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <Badge variant="outline" className={cn("text-xs", TIPO_COLORS[e.tipo])}>{e.tipo}</Badge>
-                    <Badge variant="outline" className={cn("text-xs", PRIORIDADE_COLORS[e.prioridade])}>{e.prioridade}</Badge>
+                    <StatusDot tone={PRIORIDADE_TONES[e.prioridade] || "neutro"} className="text-xs">{e.prioridade}</StatusDot>
                     <span className="text-xs text-muted-foreground">
                       <Clock className="h-3 w-3 inline mr-1" />
                       {e.dia_inteiro ? "Dia inteiro" : format(parseISO(e.data_inicio), "HH:mm")}
@@ -421,38 +414,35 @@ export default function Agenda() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Calendar className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Calendário Geral</h1>
-            <p className="text-sm text-muted-foreground">OS, Preventivas e Eventos em uma única tela</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Calendário Geral"
+        description="O.S., preventivas e eventos em uma única tela."
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={fetchEventos}>
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button onClick={() => openDialog(undefined, selectedDate || new Date())}>
             <Plus className="h-4 w-4 mr-2" /> Novo Evento
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Legenda / filtro */}
       <div className="flex flex-wrap gap-2">
         {[
-          { key: "todos", label: "Todos", icon: "📋", count: eventos.length, color: "border-border" },
-          { key: "OS", label: "O.S. Corretivas", icon: "🔧", count: contadores.os, color: "border-indigo-400" },
-          { key: "Preventiva", label: "Preventivas", icon: "🛡️", count: contadores.op, color: "border-teal-400" },
-          { key: "Evento", label: "Eventos", icon: "📅", count: contadores.evento, color: "border-blue-400" },
+          { key: "todos", label: "Todos", count: eventos.length, color: "border-border" },
+          { key: "OS", label: "O.S. Corretivas", count: contadores.os, color: "border-indigo-400" },
+          { key: "Preventiva", label: "Preventivas", count: contadores.op, color: "border-teal-400" },
+          { key: "Evento", label: "Eventos", count: contadores.evento, color: "border-blue-400" },
         ].map(f => (
           <button key={f.key} onClick={() => setFilterTipo(f.key)}
             className={cn(
               "flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all",
               filterTipo === f.key ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-accent " + f.color
             )}>
-            {f.icon} {f.label}
+            {f.label}
             <span className={cn("px-1.5 py-0.5 rounded-full text-[10px]", filterTipo === f.key ? "bg-white/20" : "bg-muted")}>
               {f.count}
             </span>
@@ -468,7 +458,7 @@ export default function Agenda() {
               onClick={() => openDialog(e)}
               className="flex-shrink-0 rounded-lg border p-3 cursor-pointer hover:shadow-sm transition-all min-w-[180px]"
               style={{ borderLeftColor: e.cor, borderLeftWidth: 3 }}>
-              <p className="text-xs font-semibold truncate">{TIPO_ICONS[e.tipo]} {e.titulo}</p>
+              <p className="text-xs font-semibold truncate">{e.titulo}</p>
               <p className="text-[10px] text-muted-foreground mt-1">
                 {format(parseISO(e.data_inicio), "dd/MM HH:mm")}
               </p>
@@ -562,7 +552,7 @@ export default function Agenda() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {["Evento", "Lembrete", "Tarefa"].map(t => (
-                      <SelectItem key={t} value={t}>{TIPO_ICONS[t]} {t}</SelectItem>
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

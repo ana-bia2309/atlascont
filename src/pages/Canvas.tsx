@@ -6,6 +6,7 @@ import { useCompany } from "@/hooks/use-company";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Trash2, RefreshCw, ChevronLeft, PenLine } from "@/lib/icons";
@@ -150,24 +151,26 @@ export default function Canvas() {
 
   if (!boardAtivo) return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => window.location.href = "/planejamento"}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">Canvas / Whiteboard</h1>
-            <p className="text-sm text-muted-foreground">Quadros visuais para brainstorm e fluxogramas</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={fetchBoards}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button onClick={() => setBoardDialog(true)}>
-            <Plus className="h-4 w-4 mr-2" /> Novo Canvas
-          </Button>
-        </div>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" onClick={() => window.location.href = "/planejamento"}>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <PageHeader
+          className="flex-1"
+          breadcrumb={["Central de Planejamento", "Canvas"]}
+          title="Canvas / Whiteboard"
+          description="Quadros visuais para brainstorm e fluxogramas."
+          actions={
+            <>
+              <Button variant="outline" size="icon" onClick={fetchBoards}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button onClick={() => setBoardDialog(true)}>
+                <Plus className="h-4 w-4 mr-2" /> Novo Canvas
+              </Button>
+            </>
+          }
+        />
       </div>
 
       {loading ? (
@@ -243,7 +246,7 @@ export default function Canvas() {
           </span>
         </div>
         <div className="text-xs text-muted-foreground bg-muted px-3 py-1 rounded-full hidden sm:block">
-          💡 Ctrl+Z desfaz · Ctrl+C/V copia · Delete exclui · Scroll = zoom
+          Ctrl+Z desfaz · Ctrl+C/V copia · Delete exclui · Scroll = zoom
         </div>
       </div>
 

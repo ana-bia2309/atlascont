@@ -7,8 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { DateFilterButton } from "@/components/ui/date-filter-button";
-import { RefreshCw, Search, X, FileText, Download, Package, ChevronDown, ChevronRight, TrendingUp } from "@/lib/icons";
-import { STATUS_OPTIONS } from "@/lib/os-status";
+import { RefreshCw, Search, X, FileText, Download, Package, ChevronDown, ChevronRight } from "@/lib/icons";
+import { STATUS_OPTIONS, getStatusTone } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import * as XLSX from "xlsx";
@@ -314,15 +316,12 @@ export default function RelatorioConsolidadoMateriais() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <TrendingUp className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Consolidado de Materiais</h1>
-            <p className="text-sm text-muted-foreground">{filtered.length} materiais diferentes</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        breadcrumb={["Relatórios", "Consolidado de Materiais"]}
+        title="Consolidado de Materiais"
+        description={<>{filtered.length} materiais diferentes</>}
+        actions={
+        <>
           <Button variant="outline" size="icon" onClick={fetchData}>
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -340,8 +339,9 @@ export default function RelatorioConsolidadoMateriais() {
               <FileText className="mr-2 h-4 w-4" /> {exporting ? "Gerando..." : "PDF Filtrado"}
             </Button>
           )}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Busca e ordenação */}
       <div className="flex flex-wrap gap-3 items-center">
@@ -409,7 +409,7 @@ export default function RelatorioConsolidadoMateriais() {
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">Materiais distintos</p>
-          <p className="text-2xl font-bold text-primary">{filtered.length}</p>
+          <p className="text-2xl font-bold">{filtered.length}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">Total de itens consumidos</p>
@@ -417,7 +417,7 @@ export default function RelatorioConsolidadoMateriais() {
         </div>
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs text-muted-foreground">Custo total</p>
-          <p className="text-2xl font-bold text-primary">R$ {totalCusto.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
+          <p className="text-2xl font-bold">R$ {totalCusto.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
         </div>
       </div>
 
@@ -445,9 +445,9 @@ export default function RelatorioConsolidadoMateriais() {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm">{m.nome}</p>
                     <div className="flex gap-3 mt-0.5 text-xs text-muted-foreground">
-                      <span>📦 {m.totalQtd.toLocaleString("pt-BR")} {m.unidade}</span>
-                      <span>🔧 {m.totalOS} O.S.</span>
-                      {m.ultimaUtilizacao && <span>📅 Último uso: {fmtDate(m.ultimaUtilizacao)}</span>}
+                      <span>{m.totalQtd.toLocaleString("pt-BR")} {m.unidade}</span>
+                      <span>{m.totalOS} O.S.</span>
+                      {m.ultimaUtilizacao && <span>Último uso: {fmtDate(m.ultimaUtilizacao)}</span>}
                     </div>
                   </div>
                   <span className="text-sm font-bold text-primary shrink-0">R$ {m.totalCusto.toFixed(2)}</span>
@@ -461,10 +461,10 @@ export default function RelatorioConsolidadoMateriais() {
                         <div key={i} className="flex items-center justify-between rounded-lg border px-3 py-2 bg-muted/30">
                           <div>
                             <p className="text-sm font-medium">{o.codigoOs || "—"}</p>
-                            <div className="flex gap-2 text-xs text-muted-foreground">
-                              <span>{o.status || "—"}</span>
-                              {o.tecnico && <span>👤 {o.tecnico}</span>}
-                              {o.data && <span>📅 {fmtDate(o.data)}</span>}
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              {o.status ? <StatusDot tone={getStatusTone(o.status)} className="text-xs font-normal text-muted-foreground">{o.status}</StatusDot> : <span>—</span>}
+                              {o.tecnico && <span>{o.tecnico}</span>}
+                              {o.data && <span>{fmtDate(o.data)}</span>}
                             </div>
                           </div>
                           <span className="text-sm font-semibold text-right">

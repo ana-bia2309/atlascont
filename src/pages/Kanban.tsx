@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2, RefreshCw, ChevronLeft, LayoutGrid, Calendar, User } from "@/lib/icons";
@@ -43,11 +44,11 @@ type Card = {
   concluido: boolean;
 };
 
-const PRIORIDADE_COLORS: Record<string, string> = {
-  "Baixa": "bg-zinc-100 text-zinc-600 border-zinc-200",
-  "Média": "bg-blue-50 text-blue-700 border-blue-200",
-  "Alta": "bg-amber-50 text-amber-700 border-amber-200",
-  "Crítica": "bg-red-50 text-red-700 border-red-200",
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
 };
 
 const COR_OPTIONS = [
@@ -241,19 +242,16 @@ export default function Kanban() {
   // ── Lista de Projetos ──
   if (!projetoAtivo) return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <LayoutGrid className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Kanban de Projetos</h1>
-            <p className="text-sm text-muted-foreground">Gerencie seus projetos com quadros visuais</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Kanban de Projetos"
+        description="Gerencie seus projetos com quadros visuais."
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={fetchProjetos}><RefreshCw className="h-4 w-4" /></Button>
           <Button onClick={() => openProjeto()}><Plus className="h-4 w-4 mr-2" /> Novo Projeto</Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {projetos.length === 0 ? (
         <div className="flex flex-col items-center py-16 text-muted-foreground border rounded-lg">
@@ -337,25 +335,31 @@ export default function Kanban() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => setProjetoAtivo(null)}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <div className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: projetoAtivo.cor }} />
-          <div>
-            <h1 className="text-xl font-bold">{projetoAtivo.nome}</h1>
-            {projetoAtivo.descricao && <p className="text-xs text-muted-foreground">{projetoAtivo.descricao}</p>}
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setColunaDialog(true)}>
-            <Plus className="h-4 w-4 mr-1" /> Coluna
-          </Button>
-          <Button size="sm" onClick={() => openCard(colunas[0]?.id || "")}>
-            <Plus className="h-4 w-4 mr-1" /> Card
-          </Button>
-        </div>
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon" className="mt-3 shrink-0" onClick={() => setProjetoAtivo(null)}>
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <PageHeader
+          className="flex-1"
+          breadcrumb={["Kanban de Projetos", projetoAtivo.nome]}
+          title={
+            <span className="inline-flex items-center gap-2">
+              <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: projetoAtivo.cor }} />
+              {projetoAtivo.nome}
+            </span>
+          }
+          description={projetoAtivo.descricao || undefined}
+          actions={
+            <>
+            <Button variant="outline" size="sm" onClick={() => setColunaDialog(true)}>
+              <Plus className="h-4 w-4 mr-1" /> Coluna
+            </Button>
+            <Button size="sm" onClick={() => openCard(colunas[0]?.id || "")}>
+              <Plus className="h-4 w-4 mr-1" /> Card
+            </Button>
+            </>
+          }
+        />
       </div>
 
       {/* Board */}
@@ -417,9 +421,9 @@ export default function Kanban() {
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{card.descricao}</p>
                     )}
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                      <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", PRIORIDADE_COLORS[card.prioridade])}>
+                      <StatusDot tone={PRIORIDADE_TONES[card.prioridade] || "neutro"} className="text-[11px]">
                         {card.prioridade}
-                      </Badge>
+                      </StatusDot>
                       {card.prazo && (
                         <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
                           <Calendar className="h-2.5 w-2.5" />

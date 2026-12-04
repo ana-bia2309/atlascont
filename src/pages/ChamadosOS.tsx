@@ -17,7 +17,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
-  MessagesSquare,
   QrCode,
   Keyboard,
   CheckCircle2,
@@ -32,6 +31,9 @@ import {
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import QrCodeScanner from "@/components/op/QrCodeScanner";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { getStatusTone } from "@/lib/os-status";
 
 type Ativo = {
   id: string;
@@ -106,12 +108,13 @@ async function fetchBlocoNome(blocoId: string | null): Promise<string | null> {
   return data?.nome ?? null;
 }
 
-function statusInfo(c: MeuChamado) {
+function statusInfo(c: MeuChamado): { label: string; className: string; icon: typeof Clock; tone: StatusTone } {
   if (c.status === "Em análise") {
     return {
       label: "Em análise",
       className: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-500/30",
       icon: Clock,
+      tone: "atencao",
     };
   }
   if (c.status === "Encerrado" && c.os_id) {
@@ -119,6 +122,7 @@ function statusInfo(c: MeuChamado) {
       label: "Aprovado",
       className: "bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/30",
       icon: CheckCircle2,
+      tone: "sucesso",
     };
   }
   if (c.status === "Encerrado" && c.justificativa_recusa) {
@@ -126,12 +130,14 @@ function statusInfo(c: MeuChamado) {
       label: "Recusado",
       className: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30",
       icon: XCircle,
+      tone: "perigo",
     };
   }
   return {
     label: c.status,
     className: "bg-muted text-muted-foreground border-border",
     icon: FileText,
+    tone: "neutro",
   };
 }
 
@@ -402,10 +408,10 @@ export default function ChamadosOS() {
 
   return (
     <div className="p-4 space-y-4 max-w-3xl mx-auto">
-      <div className="flex items-center gap-2">
-        <MessagesSquare className="h-5 w-5 text-primary" />
-        <h1 className="text-2xl font-bold">Chamados</h1>
-      </div>
+      <PageHeader
+        title="Chamados"
+        description="Identifique o equipamento, abra um chamado e acompanhe os seus chamados."
+      />
 
       <Card>
         <CardHeader>
@@ -581,7 +587,6 @@ export default function ChamadosOS() {
             <div className="space-y-2">
               {chamadosFiltrados.map((c) => {
                 const info = statusInfo(c);
-                const Icon = info.icon;
                 const isHighlighted = highlightId === c.id;
                 return (
                   <Collapsible key={c.id}>
@@ -597,10 +602,7 @@ export default function ChamadosOS() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-mono font-semibold text-sm">{c.codigo}</span>
-                              <Badge variant="outline" className={info.className}>
-                                <Icon className="h-3 w-3 mr-1" />
-                                {info.label}
-                              </Badge>
+                              <StatusDot tone={info.tone}>{info.label}</StatusDot>
                               {c.os_codigo && (
                                 <Badge variant="outline" className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30">
                                   O.S. {c.os_codigo}
@@ -671,11 +673,7 @@ export default function ChamadosOS() {
                                       {c.os_status && (
                                         <div className="flex items-center gap-1.5">
                                           <span className="font-semibold">Status:</span>
-                                          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                            c.os_status === "Concluída" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                                            c.os_status?.includes("Execução") ? "bg-blue-50 text-blue-700 border-blue-200" :
-                                            "bg-zinc-100 text-zinc-600 border-zinc-200"
-                                          }`}>{c.os_status}</span>
+                                          <StatusDot tone={getStatusTone(c.os_status)} className="text-xs">{c.os_status}</StatusDot>
                                         </div>
                                       )}
                                       {c.os_responsavel && (

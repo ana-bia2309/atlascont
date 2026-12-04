@@ -1911,7 +1911,7 @@ export default function OrdensServico() {
         <div className="rounded-lg overflow-auto">
           <Table className="border-separate border-spacing-y-2">
             <TableHeader>
-              <TableRow className="bg-muted/70 hover:bg-muted/70 border-b-0 [&>th]:border-y [&>th]:border-border [&>th:first-child]:border-l [&>th:first-child]:rounded-l-lg [&>th:last-child]:border-r [&>th:last-child]:rounded-r-lg">
+              <TableRow>
                 {can("painel_os.excluir") && !isTecnico && (
                   <TableHead className="w-[40px]">
                     <Checkbox
@@ -1923,32 +1923,32 @@ export default function OrdensServico() {
                     />
                   </TableHead>
                 )}
-                <TableHead className="w-[110px] font-semibold text-slate-700">Código</TableHead>
-                <TableHead className="w-[100px] font-semibold text-slate-700">OS Externa</TableHead>
-                <TableHead className="w-[120px] font-semibold text-slate-700">Local</TableHead>
-                <TableHead className="w-[220px] font-semibold text-slate-700">Equipamentos</TableHead>
+                <TableHead className="w-[110px]">Código</TableHead>
+                <TableHead className="w-[100px]">OS Externa</TableHead>
+                <TableHead className="w-[120px]">Local</TableHead>
+                <TableHead className="w-[220px]">Equipamentos</TableHead>
                 <TableHead
-                  className="w-[110px] font-semibold text-slate-700 cursor-pointer select-none hover:text-primary"
+                  className="w-[110px] cursor-pointer select-none hover:text-primary"
                   onClick={() => toggleSort("prioridade")}
                 >
                   Prioridade {sortColumn === "prioridade" && (sortAsc ? "↑" : "↓")}
                 </TableHead>
-                <TableHead className="w-[130px] font-semibold text-slate-700">Status</TableHead>
-                <TableHead className="w-[90px] font-semibold text-slate-700">SLA</TableHead>
+                <TableHead className="w-[130px]">Status</TableHead>
+                <TableHead className="w-[90px]">SLA</TableHead>
                 <TableHead
-                  className="w-[150px] font-semibold text-slate-700 cursor-pointer select-none hover:text-primary"
+                  className="w-[150px] cursor-pointer select-none hover:text-primary"
                   onClick={() => toggleSort("prazo")}
                 >
                   Prazo {sortColumn === "prazo" && (sortAsc ? "↑" : "↓")}
                 </TableHead>
                 <TableHead
-                  className="w-[100px] font-semibold text-slate-700 cursor-pointer select-none hover:text-primary"
+                  className="w-[100px] cursor-pointer select-none hover:text-primary"
                   onClick={() => toggleSort("custo")}
                 >
                   Custo {sortColumn === "custo" && (sortAsc ? "↑" : "↓")}
                 </TableHead>
-                <TableHead className="w-[120px] font-semibold text-slate-700">Auxiliares</TableHead>
-                <TableHead className="w-[180px] text-center font-semibold text-slate-700">Ações</TableHead>
+                <TableHead className="w-[120px]">Auxiliares</TableHead>
+                <TableHead className="w-[180px] text-center">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -4,6 +4,7 @@ import { useRealtime } from "@/hooks/use-realtime";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -420,29 +421,24 @@ if (editing) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <DollarSign className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Gastos</h1>
-            <p className="text-sm text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? "registro" : "registros"} · Total: {fmtValor(totalGastos)}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          {can("gastos.criar") && (
-            <Button onClick={openCreate}>
-              <Plus className="mr-2 h-4 w-4" /> Novo Gasto
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Gestão Financeira", "Gastos"]}
+        title="Gastos"
+        description={<>{filtered.length} {filtered.length === 1 ? "registro" : "registros"} · Total: {fmtValor(totalGastos)}</>}
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-          )}
-        </div>
-      </div>
+            {can("gastos.criar") && (
+              <Button onClick={openCreate}>
+                <Plus className="mr-2 h-4 w-4" /> Novo Gasto
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 mb-4 rounded-lg border bg-card p-3">

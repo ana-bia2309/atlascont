@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Plus, Trash2, RefreshCw, Search, DollarSign, CheckCircle2, X, Pencil, Download, Copy, Image, Bell, Settings2, Receipt } from "@/lib/icons";
+import { Plus, Trash2, RefreshCw, Search, CheckCircle2, X, Pencil, Download, Copy, Image, Bell, Settings2, Receipt } from "@/lib/icons";
 import { format, differenceInDays, parseISO, addMonths } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +39,10 @@ type Boleto = {
 };
 
 const STATUS_OPTIONS = [
-  { value: "pendente", label: "🟡 Pendente", color: "bg-warning/10 text-warning border-warning/20" },
-  { value: "pago", label: "✅ Pago", color: "bg-success/10 text-success border-success/20" },
-  { value: "vencido", label: "🔴 Vencido", color: "bg-destructive/10 text-destructive border-destructive/20" },
-  { value: "cancelado", label: "⛔ Cancelado", color: "bg-zinc-100 text-zinc-600 border-zinc-200" },
+  { value: "pendente", label: "Pendente", tone: "atencao" as StatusTone },
+  { value: "pago", label: "Pago", tone: "sucesso" as StatusTone },
+  { value: "vencido", label: "Vencido", tone: "perigo" as StatusTone },
+  { value: "cancelado", label: "Cancelado", tone: "apagado" as StatusTone },
 ];
 
 const CATEGORIAS = [
@@ -375,15 +377,15 @@ export default function Boletos() {
     const dias = differenceInDays(parseISO(b.data_vencimento), new Date());
     return (
       <div className="flex flex-col gap-0.5">
-        <Badge variant="outline" className={cn("text-xs", opt?.color)}>{opt?.label || b.status}</Badge>
+        <StatusDot tone={opt?.tone || "neutro"}>{opt?.label || b.status}</StatusDot>
         {b.status === "pendente" && dias <= 7 && dias >= 0 && (
-          <span className="text-[10px] text-amber-600 font-medium">⚠️ Vence em {dias === 0 ? "hoje" : `${dias}d`}</span>
+          <span className="text-[10px] text-amber-600 font-medium">Vence em {dias === 0 ? "hoje" : `${dias}d`}</span>
         )}
         {b.status === "vencido" && (
-          <span className="text-[10px] text-red-600 font-medium">🔴 {Math.abs(dias)}d em atraso</span>
+          <span className="text-[10px] text-red-600 font-medium">{Math.abs(dias)}d em atraso</span>
         )}
         {b.recorrencia && b.recorrencia !== "nenhuma" && (
-          <span className="text-[10px] text-blue-600 font-medium">🔄 {b.recorrencia}</span>
+          <span className="text-[10px] text-muted-foreground font-medium">Recorrência: {b.recorrencia}</span>
         )}
       </div>
     );
@@ -393,25 +395,23 @@ export default function Boletos() {
     <div className="space-y-6">
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <DollarSign className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Boletos</h1>
-            <p className="text-sm text-muted-foreground">Controle de vencimentos e pagamentos</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" title={`Alertas: ${diasAlerta} dias`}
-            onClick={() => { setDiasAlertaTemp(diasAlerta); setAlertaConfigOpen(true); }}>
-            <Bell className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-          <Button onClick={() => { setEditing(null); setForm(emptyForm); setFotoPreview(null); setFotoBoletoFile(null); setDialogOpen(true); }}>
-            <Plus className="h-4 w-4 mr-2" /> Novo Boleto
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Gestão Financeira", "Boletos"]}
+        title="Boletos"
+        description="Controle de vencimentos e pagamentos."
+        actions={
+          <>
+            <Button variant="outline" size="icon" title={`Alertas: ${diasAlerta} dias`}
+              onClick={() => { setDiasAlertaTemp(diasAlerta); setAlertaConfigOpen(true); }}>
+              <Bell className="h-4 w-4" />
+            </Button>
+            <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
+            <Button onClick={() => { setEditing(null); setForm(emptyForm); setFotoPreview(null); setFotoBoletoFile(null); setDialogOpen(true); }}>
+              <Plus className="h-4 w-4 mr-2" /> Novo Boleto
+            </Button>
+          </>
+        }
+      />
 
       {/* Banners de Alerta */}
       {(boletosVencidos.length > 0 || boletosAlerta.length > 0) && (
@@ -466,18 +466,18 @@ export default function Boletos() {
           <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-muted-foreground">Total</CardTitle></CardHeader>
           <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.total}</span></CardContent>
         </Card>
-        <Card className="border-amber-200 bg-amber-50/30">
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-amber-600">🟡 Pendentes</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-amber-700">{stats.pendentes}</span></CardContent>
+        <Card>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Pendentes</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.pendentes}</span></CardContent>
         </Card>
-        <Card className="border-red-200 bg-red-50/30">
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-red-600">🔴 Vencidos</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-red-700">{stats.vencidos}</span></CardContent>
+        <Card>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">Vencidos</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.vencidos}</span></CardContent>
         </Card>
-        <Card className="border-orange-200 bg-orange-50/30">
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-orange-600">⚠️ Vencendo em 7d</CardTitle></CardHeader>
+        <Card>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Vencendo em 7 dias</StatusDot></CardTitle></CardHeader>
           <CardContent className="px-4 pb-4">
-            <span className="text-3xl font-bold text-orange-700">{stats.vencendo}</span>
+            <span className="text-3xl font-bold">{stats.vencendo}</span>
             <p className="text-xs text-muted-foreground mt-1">R$ {stats.totalPendente.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em aberto</p>
           </CardContent>
         </Card>
@@ -514,10 +514,10 @@ export default function Boletos() {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
-            <TableRow className="bg-muted/70 hover:bg-muted/70">
+            <TableRow>
               <TableHead>Descrição</TableHead>
               <TableHead>Favorecido</TableHead>
               <TableHead>Banco / Categoria</TableHead>
@@ -709,7 +709,7 @@ export default function Boletos() {
       {/* Dialog Pagamento */}
       <Dialog open={pagamentoDialog} onOpenChange={o => { if (!o) { setPagamentoDialog(false); setPagamentoBoleto(null); } }}>
         <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader><DialogTitle>✅ Registrar Pagamento</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Registrar Pagamento</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <p className="text-sm text-muted-foreground">Boleto: <strong>{pagamentoBoleto?.descricao}</strong></p>
             <p className="text-sm">Valor original: <strong>R$ {Number(pagamentoBoleto?.valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong></p>
@@ -741,7 +741,7 @@ export default function Boletos() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setPagamentoDialog(false); setPagamentoBoleto(null); }}>Cancelar</Button>
-            <Button onClick={handleMarcarPago} disabled={pagamentoSaving} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleMarcarPago} disabled={pagamentoSaving}>
               {pagamentoSaving ? "Salvando..." : "Confirmar Pagamento"}
             </Button>
           </DialogFooter>
@@ -751,7 +751,7 @@ export default function Boletos() {
       {/* Dialog Foto */}
       <Dialog open={fotoDialog} onOpenChange={setFotoDialog}>
         <DialogContent className="sm:max-w-[700px]">
-          <DialogHeader><DialogTitle>📄 Foto do Boleto</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Foto do Boleto</DialogTitle></DialogHeader>
           {fotoUrl && (
             fotoUrl.endsWith(".pdf") ? (
               <iframe src={fotoUrl} className="w-full h-[500px] rounded-md border" />
@@ -771,7 +771,7 @@ export default function Boletos() {
       {/* Dialog Configurar Alerta */}
       <Dialog open={alertaConfigOpen} onOpenChange={setAlertaConfigOpen}>
         <DialogContent className="sm:max-w-[360px]">
-          <DialogHeader><DialogTitle>🔔 Configurar Alertas</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Configurar Alertas</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <p className="text-sm text-muted-foreground">Alertar quando um boleto pendente vencer em quantos dias?</p>
             <div className="flex items-center gap-3">
@@ -803,7 +803,7 @@ export default function Boletos() {
         if (!o) { setProximoDialog(false); setProximoBoleto(null); setPagamentoBoleto(null); setValorPago(""); }
       }}>
         <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader><DialogTitle>🔄 Criar Próximo Boleto</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Criar Próximo Boleto</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <div className="rounded-md bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
               <p><strong>{proximoBoleto?.descricao}</strong> é um boleto <strong>{proximoBoleto?.recorrencia}</strong>.</p>
@@ -821,8 +821,8 @@ export default function Boletos() {
               </div>
             </div>
             <div className="text-xs text-muted-foreground space-y-0.5">
-              <p>✅ Herda: favorecido, banco, categoria, recorrência</p>
-              <p>🆕 Novo: valor (acima) e código de barras (em branco)</p>
+              <p>Herda: favorecido, banco, categoria, recorrência</p>
+              <p>Novo: valor (acima) e código de barras (em branco)</p>
             </div>
           </div>
           <DialogFooter className="gap-2">
@@ -830,7 +830,7 @@ export default function Boletos() {
               setProximoDialog(false); setProximoBoleto(null); setPagamentoBoleto(null); setValorPago("");
               toast({ title: "Próximo boleto não criado" });
             }}>Não criar</Button>
-            <Button onClick={handleCriarProximo} disabled={proximoSaving} className="bg-blue-600 hover:bg-blue-700">
+            <Button onClick={handleCriarProximo} disabled={proximoSaving}>
               {proximoSaving ? "Criando..." : "Criar Próximo"}
             </Button>
           </DialogFooter>

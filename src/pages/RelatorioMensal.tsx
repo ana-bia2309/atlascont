@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRealtime } from "@/hooks/use-realtime";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
+import { getStatusTone } from "@/lib/os-status";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -302,27 +305,28 @@ const fetchData = useCallback(async () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6 flex-wrap">
-        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-          <CalendarIcon className="h-5 w-5 text-primary" />
-        </div>
-        <h1 className="text-2xl font-bold">Relatório Mensal de Gastos</h1>
-        <div className="ml-auto flex items-center gap-2">
-          {can("relatorio_mensal.exportar") && (
-            <>
-              <Button variant="outline" size="sm" onClick={exportPDF}>
-                <FileDown className="h-4 w-4 mr-1" /> PDF
-              </Button>
-              <Button variant="outline" size="sm" onClick={exportExcel}>
-                <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
-              </Button>
-            </>
-          )}
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Gestão Financeira", "Relatório Mensal"]}
+        title="Relatório Mensal de Gastos"
+        actions={
+          <>
+            {can("relatorio_mensal.exportar") && (
+              <>
+                <Button variant="outline" size="sm" onClick={exportPDF}>
+                  <FileDown className="h-4 w-4 mr-1" /> PDF
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportExcel}>
+                  <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
+                </Button>
+              </>
+            )}
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="rounded-xl border bg-card p-4 mb-6">
@@ -420,8 +424,8 @@ const fetchData = useCallback(async () => {
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-emerald-50 flex items-center justify-center">
-            <DollarSign className="h-5 w-5 text-emerald-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <DollarSign className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Total Gasto</p>
@@ -429,8 +433,8 @@ const fetchData = useCallback(async () => {
           </div>
         </div>
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-sky-50 flex items-center justify-center">
-            <ClipboardList className="h-5 w-5 text-sky-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <ClipboardList className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">O.S. no Período</p>
@@ -438,8 +442,8 @@ const fetchData = useCallback(async () => {
           </div>
         </div>
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-yellow-50 flex items-center justify-center">
-            <TrendingUp className="h-5 w-5 text-yellow-600" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <TrendingUp className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Média por O.S.</p>
@@ -447,8 +451,8 @@ const fetchData = useCallback(async () => {
           </div>
         </div>
         <div className="rounded-xl border bg-card p-5 flex items-center gap-4">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Building2 className="h-5 w-5 text-primary" />
+          <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center">
+            <Building2 className="h-5 w-5 text-muted-foreground" />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Bloco com Maior Gasto</p>
@@ -513,15 +517,9 @@ const fetchData = useCallback(async () => {
                   <TableCell className="font-mono text-sm">{os.codigo_os || "—"}</TableCell>
                   <TableCell>{os.bloco_id ? blocoMap[os.bloco_id] || "—" : "—"}</TableCell>
                   <TableCell>
-                    <span className={cn(
-                      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-                      os.status === "Concluída" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                      os.status === "Em andamento" && "bg-sky-50 text-sky-700 border-sky-200",
-                      os.status === "Não Iniciada" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                      os.status === "Atrasada" && "bg-red-50 text-red-700 border-red-200",
-                    )}>
+                    <StatusDot tone={os.status === "Em andamento" ? "info" : os.status === "Atrasada" ? "perigo" : getStatusTone(os.status)}>
                       {os.status || "—"}
-                    </span>
+                    </StatusDot>
                   </TableCell>
                   <TableCell className="text-center">{matCountMap[os.id] || 0}</TableCell>
                   <TableCell className="text-right font-semibold text-primary whitespace-nowrap">

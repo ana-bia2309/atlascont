@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COMPANY_MODULES, ALL_MODULE_KEYS } from "@/lib/company-modules";
@@ -407,26 +408,24 @@ export default function GerenciarEmpresas() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Building2 className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Gerenciar Empresas</h1>
-            <p className="text-sm text-muted-foreground">Painel exclusivo — Super Admin</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchCompanies} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          <Button variant="outline" onClick={() => setPlanosOpen(true)}>
-            Pacotes
-          </Button>
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" /> Nova Empresa
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-6"
+        title="Gerenciar Empresas"
+        description="Painel exclusivo do Super Admin."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchCompanies} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+            <Button variant="outline" onClick={() => setPlanosOpen(true)}>
+              Pacotes
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Nova Empresa
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="rounded-lg border bg-card p-4">
@@ -434,8 +433,8 @@ export default function GerenciarEmpresas() {
           <p className="text-3xl font-bold">{companies.length}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Empresas Ativas</p>
-          <p className="text-3xl font-bold text-emerald-600">{companies.filter(c => c.is_active).length}</p>
+          <StatusDot tone="sucesso" className="text-sm font-normal text-muted-foreground">Empresas Ativas</StatusDot>
+          <p className="text-3xl font-bold">{companies.filter(c => c.is_active).length}</p>
         </div>
       </div>
 
@@ -493,16 +492,16 @@ export default function GerenciarEmpresas() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={cn("text-xs cursor-pointer", company.is_active
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-destructive/15 text-destructive border-destructive/30"
-                      )}
+                    <button
+                      type="button"
+                      className="cursor-pointer rounded hover:opacity-80"
                       onClick={() => handleToggleActive(company)}
+                      title="Clique para ativar/inativar"
                     >
-                      {company.is_active ? "Ativa" : "Inativa"}
-                    </Badge>
+                      <StatusDot tone={company.is_active ? "sucesso" : "apagado"}>
+                        {company.is_active ? "Ativa" : "Inativa"}
+                      </StatusDot>
+                    </button>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{fmtDate(company.created_at)}</TableCell>
                   <TableCell className="text-right">
@@ -568,12 +567,9 @@ export default function GerenciarEmpresas() {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Status:</span>{" "}
-                  <Badge variant="outline" className={cn("text-xs", viewing.is_active
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-destructive/15 text-destructive border-destructive/30"
-                  )}>
+                  <StatusDot tone={viewing.is_active ? "sucesso" : "apagado"}>
                     {viewing.is_active ? "Ativa" : "Inativa"}
-                  </Badge>
+                  </StatusDot>
                 </div>
                 <div className="col-span-2">
                   <span className="text-muted-foreground">Módulos liberados:</span>{" "}
@@ -712,7 +708,7 @@ export default function GerenciarEmpresas() {
               <div className="border-t pt-4">
                 <p className="text-sm font-medium mb-3">Administrador Inicial</p>
                 <p className="text-xs text-muted-foreground bg-muted/50 rounded-md p-3 mb-3">
-                  📧 Um e-mail de convite será enviado para o administrador definir sua senha.
+                  Um e-mail de convite será enviado para o administrador definir sua senha.
                 </p>
                 <div className="space-y-3">
                   <div>

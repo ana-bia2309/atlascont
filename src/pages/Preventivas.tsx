@@ -32,6 +32,8 @@ import { Plus, Pencil, Trash2, RefreshCw, Play, Pause, History, Wrench, Eye, Eye
 import { Switch } from "@/components/ui/switch";
 import { format, addMonths, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { createPreventiveOrder } from "@/lib/createPreventiveOrder";
 import { getNextGenerationDate, getNextBusinessDay, isBusinessDay } from "@/lib/business-days";
 import { CalendarClock } from "@/lib/icons";
@@ -622,14 +624,11 @@ export default function Preventivas() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Wrench className="h-5 w-5 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold">Manutenção Preventiva</h1>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        className="mb-6"
+        title="Manutenção Preventiva"
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={() => { fetchData(); if (activeTab === "concluidas") fetchConcluidas(); }} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -638,8 +637,9 @@ export default function Preventivas() {
               <Plus className="mr-2 h-4 w-4" /> Nova Preventiva
             </Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {(() => {
         const next = getNextGenerationDate();
@@ -793,11 +793,11 @@ export default function Preventivas() {
                           );
                         })()}
                         {overdue ? (
-                          <Badge variant="destructive" className="text-[10px]">Vencida</Badge>
+                          <StatusDot tone="perigo" className="text-xs">Vencida</StatusDot>
                         ) : (
-                          <Badge variant={p.ativo ? "default" : "secondary"} className="text-[10px]">
+                          <StatusDot tone={p.ativo ? "sucesso" : "apagado"} className="text-xs">
                             {p.ativo ? "Ativa" : "Pausada"}
-                          </Badge>
+                          </StatusDot>
                         )}
                       </div>
                     </div>

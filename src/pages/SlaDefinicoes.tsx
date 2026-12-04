@@ -11,6 +11,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Pencil, Trash2, RefreshCw, Clock } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { usePermissions } from "@/hooks/use-permissions";
 
 type SlaDefinicao = {
@@ -22,6 +24,12 @@ type SlaDefinicao = {
 };
 
 const PRIORIDADE_OPTIONS = ["Baixa", "Média", "Alta", "Crítica"];
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
+};
 const TIPO_OPTIONS = ["Elétrica", "Hidráulica", "Civil", "Climatização", "Outros"];
 
 export default function SlaDefinicoes() {
@@ -129,19 +137,24 @@ export default function SlaDefinicoes() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Definições de SLA</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
-          {can("sla.criar") && (
-            <Button onClick={openCreate}>
-              <Plus className="mr-2 h-4 w-4" /> Novo SLA
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Configurações", "Definições de SLA"]}
+        title="Definições de SLA"
+        description="Prazo de atendimento por tipo de serviço e prioridade."
+        actions={
+          <>
+            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
-          )}
-        </div>
-      </div>
+            {can("sla.criar") && (
+              <Button onClick={openCreate}>
+                <Plus className="mr-2 h-4 w-4" /> Novo SLA
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {loading ? (
         <div className="space-y-2">
@@ -166,15 +179,9 @@ export default function SlaDefinicoes() {
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.tipo_servico}</TableCell>
                   <TableCell>
-                    <span className={cn(
-                      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-                      item.prioridade === "Baixa" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                      item.prioridade === "Média" && "bg-blue-50 text-blue-700 border-blue-200",
-                      item.prioridade === "Alta" && "bg-amber-50 text-amber-700 border-amber-200",
-                      item.prioridade === "Crítica" && "bg-red-50 text-red-700 border-red-200",
-                    )}>
+                    <StatusDot tone={PRIORIDADE_TONES[item.prioridade] || "neutro"}>
                       {item.prioridade}
-                    </span>
+                    </StatusDot>
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1 text-sm">

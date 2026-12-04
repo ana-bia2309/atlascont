@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Clock, Download, FileSpreadsheet, RefreshCw, Wrench, ShieldCheck } from "@/lib/icons";
+import { Clock, Download, FileSpreadsheet, RefreshCw } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { format, parseISO } from "date-fns";
 import { usePermissions } from "@/hooks/use-permissions";
 import { toast } from "@/hooks/use-toast";
@@ -284,27 +285,27 @@ const fetchData = useCallback(async () => {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Clock className="h-6 w-6 text-primary" />
-          Relatório Homem-Hora
-        </h1>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={fetchData}>
-            <RefreshCw className="h-4 w-4 mr-1" /> Atualizar
-          </Button>
-          {can("relatorio_hh.exportar") && (
-            <>
-              <Button variant="outline" size="sm" onClick={exportPDF}>
-                <Download className="h-4 w-4 mr-1" /> PDF
-              </Button>
-              <Button variant="outline" size="sm" onClick={exportExcel}>
-                <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Relatório Homem-Hora"]}
+        title="Relatório Homem-Hora"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={fetchData}>
+              <RefreshCw className="h-4 w-4 mr-1" /> Atualizar
+            </Button>
+            {can("relatorio_hh.exportar") && (
+              <>
+                <Button variant="outline" size="sm" onClick={exportPDF}>
+                  <Download className="h-4 w-4 mr-1" /> PDF
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportExcel}>
+                  <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
 
       <p className="text-xs text-muted-foreground">
         Fonte: tabela horas_atividade — registros gerados pelos cronômetros das O.S. (Corretivas) e das Ordens Preventivas (Preventivas).
@@ -342,19 +343,15 @@ const fetchData = useCallback(async () => {
           <p className="text-xs text-muted-foreground">Lançamentos</p>
         </div>
         <div className="rounded-lg border bg-card p-3 text-center">
-          <p className="text-2xl font-bold text-primary">{formatHours(totalGeral)}</p>
+          <p className="text-2xl font-bold">{formatHours(totalGeral)}</p>
           <p className="text-xs text-muted-foreground">Total (visível)</p>
         </div>
         <div className="rounded-lg border bg-card p-3 text-center">
-          <p className="text-2xl font-bold text-sky-600 flex items-center justify-center gap-1">
-            <ShieldCheck className="h-5 w-5" /> {formatHours(totalPreventiva)}
-          </p>
+          <p className="text-2xl font-bold">{formatHours(totalPreventiva)}</p>
           <p className="text-xs text-muted-foreground">Preventiva</p>
         </div>
         <div className="rounded-lg border bg-card p-3 text-center">
-          <p className="text-2xl font-bold text-amber-600 flex items-center justify-center gap-1">
-            <Wrench className="h-5 w-5" /> {formatHours(totalCorretiva)}
-          </p>
+          <p className="text-2xl font-bold">{formatHours(totalCorretiva)}</p>
           <p className="text-xs text-muted-foreground">Corretiva</p>
         </div>
       </div>

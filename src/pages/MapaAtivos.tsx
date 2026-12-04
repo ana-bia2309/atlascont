@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { Building2, Wrench, CheckCircle2, AlertTriangle, X, Eye, RefreshCw, TrendingUp } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
@@ -111,11 +113,11 @@ export default function MapaAtivos() {
   };
 
   const getBlocoStatus = (bloco: BlocoInfo) => {
-    if (bloco.os_abertas > 3) return { icon: "🔴", label: `${bloco.os_abertas} OS abertas`, color: "text-red-600" };
-    if (bloco.os_abertas > 0) return { icon: "🟡", label: `${bloco.os_abertas} OS aberta(s)`, color: "text-amber-600" };
-    if (bloco.ativos_manutencao > 0) return { icon: "🔧", label: `${bloco.ativos_manutencao} em manutenção`, color: "text-yellow-600" };
-    if (bloco.total_ativos === 0) return { icon: "⚪", label: "Sem ativos", color: "text-muted-foreground" };
-    return { icon: "✅", label: "Tudo OK", color: "text-emerald-600" };
+    if (bloco.os_abertas > 3) return { tone: "perigo" as StatusTone, label: `${bloco.os_abertas} OS abertas` };
+    if (bloco.os_abertas > 0) return { tone: "atencao" as StatusTone, label: `${bloco.os_abertas} OS aberta(s)` };
+    if (bloco.ativos_manutencao > 0) return { tone: "atencao" as StatusTone, label: `${bloco.ativos_manutencao} em manutenção` };
+    if (bloco.total_ativos === 0) return { tone: "neutro" as StatusTone, label: "Sem ativos" };
+    return { tone: "sucesso" as StatusTone, label: "Tudo OK" };
   };
 
  const maxOs = Math.max(...blocos.map(b => b.os_abertas), 1);
@@ -123,16 +125,12 @@ export default function MapaAtivos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Building2 className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Mapa dos Ativos</h1>
-            <p className="text-sm text-muted-foreground">Visualização por bloco e área</p>
-          </div>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Cadastros", "Mapa dos Ativos"]}
+        title="Mapa dos Ativos"
+        description="Visualização por bloco e área."
+        actions={<Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>}
+      />
 
       {/* Abas */}
       <div className="flex gap-1 rounded-lg border p-1 bg-muted w-fit">
@@ -140,7 +138,7 @@ export default function MapaAtivos() {
           <button key={v} onClick={() => setActiveTab(v)}
             className={cn("px-4 py-1.5 rounded text-sm font-medium transition-colors",
               activeTab === v ? "bg-card shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}>
-            {v === "mapa" ? "🗺️ Mapa" : "🔥 Heatmap"}
+            {v === "mapa" ? "Mapa" : "Heatmap"}
           </button>
         ))}
       </div>
@@ -180,12 +178,11 @@ export default function MapaAtivos() {
                     getBlocoColor(bloco), selectedBloco?.id === bloco.id && "ring-2 ring-primary ring-offset-2")}>
                   <div className="flex items-start justify-between mb-3">
                     <Building2 className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-lg">{status.icon}</span>
                   </div>
                   <h3 className="font-bold text-sm leading-tight mb-2">{bloco.nome}</h3>
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground">{bloco.total_ativos} ativo(s)</p>
-                    <p className={cn("text-xs font-medium", status.color)}>{status.label}</p>
+                    <StatusDot tone={status.tone} className="text-xs">{status.label}</StatusDot>
                   </div>
                 </div>
               );
@@ -196,16 +193,16 @@ export default function MapaAtivos() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground">Total de OS abertas</p>
-              <p className="text-2xl font-bold text-amber-600">{blocos.reduce((s, b) => s + b.os_abertas, 0)}</p>
+              <StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Total de OS abertas</StatusDot>
+              <p className="text-2xl font-bold">{blocos.reduce((s, b) => s + b.os_abertas, 0)}</p>
             </div>
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground">Bloco mais crítico</p>
-              <p className="text-lg font-bold text-red-600">{[...blocos].sort((a,b) => b.os_abertas - a.os_abertas)[0]?.nome || "—"}</p>
+              <StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">Bloco mais crítico</StatusDot>
+              <p className="text-lg font-bold">{[...blocos].sort((a,b) => b.os_abertas - a.os_abertas)[0]?.nome || "—"}</p>
             </div>
             <div className="rounded-xl border bg-card p-4">
               <p className="text-xs text-muted-foreground">Total de ativos</p>
-              <p className="text-2xl font-bold text-primary">{blocos.reduce((s, b) => s + b.total_ativos, 0)}</p>
+              <p className="text-2xl font-bold">{blocos.reduce((s, b) => s + b.total_ativos, 0)}</p>
             </div>
           </div>
 
@@ -285,23 +282,17 @@ export default function MapaAtivos() {
                     action={{ label: "Cadastrar Ativo", onClick: () => navigate("/ativos") }}
                   />
                 ) : ativosBloco.map(a => (
-                  <div key={a.id} className={cn(
-                    "rounded-lg border p-3 flex items-center justify-between gap-2",
-                    a.os_abertas > 0 && "border-amber-200 bg-amber-50/30",
-                    a.status === "manutenção" && "border-yellow-200 bg-yellow-50/30",
-                    a.status === "inativo" && "border-zinc-200 bg-zinc-50/30",
-                  )}>
+                  <div key={a.id} className="rounded-lg border bg-card p-3 flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-semibold truncate">{a.nome}</p>
                         {a.codigo_identificacao && <span className="text-xs font-mono text-muted-foreground shrink-0">{a.codigo_identificacao}</span>}
                       </div>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span className={cn("text-xs px-1.5 py-0.5 rounded-full border font-medium",
-                          a.status === "ativo" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                          a.status === "manutenção" && "bg-yellow-50 text-yellow-700 border-yellow-200",
-                          a.status === "inativo" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                        )}>{a.status}</span>
+                        <StatusDot
+                          tone={a.status === "ativo" ? "sucesso" : a.status === "manutenção" ? "atencao" : a.status === "inativo" ? "apagado" : "neutro"}
+                          className="text-xs capitalize"
+                        >{a.status}</StatusDot>
                         {a.sistema && <span className="text-xs text-muted-foreground">{a.sistema}</span>}
                         {a.os_abertas > 0 && (
                           <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200">

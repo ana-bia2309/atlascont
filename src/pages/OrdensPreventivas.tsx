@@ -83,6 +83,8 @@ import {
 } from "@/lib/icons";
 
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 
 import { format } from "date-fns";
 
@@ -191,6 +193,24 @@ const statusColor = (s: string) => {
     default:
       return "bg-muted text-muted-foreground border-border";
   }
+};
+
+// Cor da bolinha de status da ordem preventiva
+const statusTone = (s: string): StatusTone => {
+  switch (s) {
+    case "Concluída": return "sucesso";
+    case "Em Execução": return "info";
+    case "Pausada": return "atencao";
+    case "Cancelada": return "apagado";
+    default: return "neutro";
+  }
+};
+
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Urgente": "perigo",
 };
 
 export default function OrdensPreventivas() {
@@ -587,21 +607,23 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
   };
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+      <PageHeader
+        breadcrumb={planoSelecionado
+          ? ["Manutenção Preventiva", "Ordens Preventivas", planoSelecionado.nome]
+          : ["Manutenção Preventiva", "Ordens Preventivas"]}
+        title={
+          <span className="inline-flex items-center gap-2">
             {planoSelecionado && (
               <button onClick={() => setPlanoSelecionado(null)} className="text-muted-foreground hover:text-foreground mr-1">
                 ←
               </button>
             )}
             {planoSelecionado ? planoSelecionado.nome : "Manutenção Preventiva"}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {planoSelecionado ? "Ordens do plano" : "Selecione um plano de manutenção"}
-          </p>
-        </div>
-        <div className="flex gap-2">
+          </span>
+        }
+        description={planoSelecionado ? "Ordens do plano." : "Selecione um plano de manutenção."}
+        actions={
+          <>
           {planoSelecionado && (
             <Button variant="outline" size="sm" className="gap-2"
               onClick={() => setMostrarConcluidas(!mostrarConcluidas)}>
@@ -631,8 +653,9 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
           <Button variant="outline" size="icon" onClick={fetchData}>
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
        {/* CARDS DE PLANOS — tela inicial */}
       {!planoSelecionado && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -661,17 +684,17 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
                     <p className="text-lg font-bold">{plano.pendentes}</p>
                     <p className="text-[10px] text-muted-foreground">Pendentes</p>
                   </div>
-                  <div className="rounded-lg bg-amber-50 p-2">
-                    <p className="text-lg font-bold text-amber-600">{plano.emExecucao}</p>
-                    <p className="text-[10px] text-muted-foreground">Em exec.</p>
+                  <div className="rounded-lg bg-muted/50 p-2">
+                    <p className="text-lg font-bold">{plano.emExecucao}</p>
+                    <p className="text-[10px] text-muted-foreground"><StatusDot tone="info" className="text-[10px] font-normal text-muted-foreground">Em exec.</StatusDot></p>
                   </div>
-                  <div className="rounded-lg bg-red-50 p-2">
-                    <p className="text-lg font-bold text-red-600">{plano.atrasadas}</p>
-                    <p className="text-[10px] text-muted-foreground">Atrasadas</p>
+                  <div className="rounded-lg bg-muted/50 p-2">
+                    <p className="text-lg font-bold">{plano.atrasadas}</p>
+                    <p className="text-[10px] text-muted-foreground"><StatusDot tone="perigo" className="text-[10px] font-normal text-muted-foreground">Atrasadas</StatusDot></p>
                   </div>
-                  <div className="rounded-lg bg-emerald-50 p-2">
-                    <p className="text-lg font-bold text-emerald-600">{plano.concluidas}</p>
-                    <p className="text-[10px] text-muted-foreground">Concluídas</p>
+                  <div className="rounded-lg bg-muted/50 p-2">
+                    <p className="text-lg font-bold">{plano.concluidas}</p>
+                    <p className="text-[10px] text-muted-foreground"><StatusDot tone="sucesso" className="text-[10px] font-normal text-muted-foreground">Concluídas</StatusDot></p>
                   </div>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
@@ -687,7 +710,7 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
       {planoSelecionado && <>
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
 
-        <div className="rounded-lg border p-3">
+        <div className="rounded-lg border bg-card p-3">
           <p className="text-2xl font-bold">
             {total}
           </p>
@@ -696,39 +719,39 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
           </p>
         </div>
 
-        <div className="rounded-lg border p-3">
+        <div className="rounded-lg border bg-card p-3">
           <p className="text-2xl font-bold">
             {naoIniciadas}
           </p>
           <p className="text-xs text-muted-foreground">
-            Não iniciadas
+            <StatusDot tone="neutro" className="text-xs font-normal text-muted-foreground">Não iniciadas</StatusDot>
           </p>
         </div>
 
-        <div className="rounded-lg border p-3">
-          <p className="text-2xl font-bold text-amber-500">
+        <div className="rounded-lg border bg-card p-3">
+          <p className="text-2xl font-bold">
             {emExecucao}
           </p>
           <p className="text-xs text-muted-foreground">
-            Em execução
+            <StatusDot tone="info" className="text-xs font-normal text-muted-foreground">Em execução</StatusDot>
           </p>
         </div>
 
-        <div className="rounded-lg border p-3">
-          <p className="text-2xl font-bold text-destructive">
+        <div className="rounded-lg border bg-card p-3">
+          <p className="text-2xl font-bold">
             {atrasadas}
           </p>
           <p className="text-xs text-muted-foreground">
-            Atrasadas
+            <StatusDot tone="perigo" className="text-xs font-normal text-muted-foreground">Atrasadas</StatusDot>
           </p>
         </div>
 
-        <div className="rounded-lg border p-3">
-          <p className="text-2xl font-bold text-emerald-500">
+        <div className="rounded-lg border bg-card p-3">
+          <p className="text-2xl font-bold">
             {concluidas}
           </p>
           <p className="text-xs text-muted-foreground">
-            Concluídas
+            <StatusDot tone="sucesso" className="text-xs font-normal text-muted-foreground">Concluídas</StatusDot>
           </p>
         </div>
 
@@ -773,7 +796,7 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
 
       </div>
 
- <div className="rounded-lg border overflow-auto">
+ <div className="rounded-lg border bg-card overflow-auto">
   {selectedIds.size > 0 && (
     <div className="flex items-center justify-between p-3 bg-muted/50 border-b">
       <span className="text-sm">
@@ -833,11 +856,9 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
           </TableCell>
           <TableCell className="font-medium">{op.codigo_op}</TableCell>
           <TableCell>
-            <Badge className={cn("border", statusColor(op.status))}>
-              {op.status}
-            </Badge>
+            <StatusDot tone={statusTone(op.status)}>{op.status}</StatusDot>
           </TableCell>
-          <TableCell>{op.prioridade}</TableCell>
+          <TableCell><StatusDot tone={PRIORIDADE_TONES[op.prioridade] || "neutro"}>{op.prioridade}</StatusDot></TableCell>
           <TableCell>
             {op.bloco_id ? blocosMap[op.bloco_id] : "—"}
           </TableCell>
@@ -965,7 +986,7 @@ const ComentariosOP = ({ opId }: { opId: string }) => {
         <div className="grid grid-cols-2 gap-3">
 
           <div><span className="text-muted-foreground">Título:</span> <span className="font-medium">{viewing.titulo || "—"}</span></div>
-          <div><span className="text-muted-foreground">Status:</span> <Badge className={cn("border", statusColor(viewing.status))}>{viewing.status}</Badge></div>
+          <div><span className="text-muted-foreground">Status:</span> <StatusDot tone={statusTone(viewing.status)}>{viewing.status}</StatusDot></div>
           <div><span className="text-muted-foreground">Prioridade:</span> <span className="font-medium">{viewing.prioridade}</span></div>
           <div><span className="text-muted-foreground">Tipo:</span> <span className="font-medium">{viewing.tipo_servico || "—"}</span></div>
           <div><span className="text-muted-foreground">Bloco:</span> <span className="font-medium">{viewing.bloco_id ? blocosMap[viewing.bloco_id] : "—"}</span></div>

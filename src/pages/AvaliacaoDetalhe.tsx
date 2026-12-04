@@ -10,12 +10,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  Star, ArrowLeft, ClipboardCheck, Building2, MapPin, Layers, User,
-  Calendar, Save, Send, X, Lock, RotateCcw, ShieldAlert,
+  Star, ArrowLeft, Building2, MapPin, Layers, User,
+  Calendar, Save, Send, X, RotateCcw, ShieldAlert,
 } from "@/lib/icons";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 
 type OSInfo = {
   id: string;
@@ -261,18 +263,11 @@ export default function AvaliacaoDetalhe() {
       </button>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-indigo-600" /> {os.codigo_os} — {os.titulo}
-            </h1>
-          </div>
-          {readOnly && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Lock className="h-3.5 w-3.5" /> Avaliação finalizada
-            </span>
-          )}
-        </div>
+        <PageHeader
+          breadcrumb={["Ordens de Serviço", "Avaliações"]}
+          title={<>{os.codigo_os} — {os.titulo}</>}
+          actions={readOnly && <StatusDot tone="sucesso">Avaliação finalizada</StatusDot>}
+        />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
           <div className="flex items-center gap-2"><Layers className="h-4 w-4 text-slate-400" /><span>{os.bloco_nome || "—"}</span></div>
           <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-400" /><span>{[os.andar, os.sala].filter(Boolean).join(" / ") || "—"}</span></div>
@@ -362,7 +357,7 @@ export default function AvaliacaoDetalhe() {
             <Button variant="outline" className="rounded-xl" disabled={submitting || !podeEditar} onClick={() => handleSave(true)}>
               <Save className="h-4 w-4 mr-1" /> Salvar rascunho
             </Button>
-            <Button className="rounded-xl bg-indigo-600 hover:bg-indigo-700" disabled={submitting || !podeEditar} onClick={() => handleSave(false)}>
+            <Button className="rounded-xl" disabled={submitting || !podeEditar} onClick={() => handleSave(false)}>
               <Send className="h-4 w-4 mr-1" /> Finalizar avaliação
             </Button>
           </div>

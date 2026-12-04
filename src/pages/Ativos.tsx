@@ -10,13 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Pencil, Trash2, RefreshCw, Eye, Search, X, Box, CheckCircle2, AlertTriangle, Wrench, Tags, Upload } from "@/lib/icons";
+import { Plus, Pencil, Trash2, RefreshCw, Eye, Search, X, Box, Tags, Upload } from "@/lib/icons";
 import * as XLSX from "xlsx";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { logActivity } from "@/lib/activity-log";
 
 type Bloco = { id: string; nome: string | null };
@@ -61,6 +62,13 @@ const STATUS_OPTIONS = [
   { value: "inativo", label: "Inativo" },
   { value: "manutenção", label: "Manutenção" },
 ];
+
+// Cor da bolinha de status do ativo
+const ATIVO_STATUS_TONES: Record<string, StatusTone> = {
+  ativo: "sucesso",
+  "manutenção": "atencao",
+  inativo: "apagado",
+};
 
 const SISTEMA_OPTIONS = [
   "Ar-condicionado", "Bombeamento hidráulico", "Bebedouro", "Elétrico",
@@ -502,9 +510,11 @@ export default function Ativos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Ativos</h1>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Ativos"
+        description="Equipamentos cadastrados e sua situação."
+        actions={
+        <>
           <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
             <Upload className="h-4 w-4" /> Importar Excel
           </Button>
@@ -672,36 +682,33 @@ export default function Ativos() {
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total</CardTitle>
-            <Box className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent><span className="text-2xl font-bold">{list.filter(a => a.status !== "excluído").length}</span></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ativos</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-sm font-medium text-muted-foreground"><StatusDot tone="sucesso" className="text-sm font-medium text-muted-foreground">Ativos</StatusDot></CardTitle>
           </CardHeader>
           <CardContent><span className="text-2xl font-bold">{countByStatus("ativo")}</span></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Em Manutenção</CardTitle>
-            <Wrench className="h-4 w-4 text-yellow-600" />
+            <CardTitle className="text-sm font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-sm font-medium text-muted-foreground">Em Manutenção</StatusDot></CardTitle>
           </CardHeader>
           <CardContent><span className="text-2xl font-bold">{countByStatus("manutenção")}</span></CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Inativos</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-zinc-600" />
+            <CardTitle className="text-sm font-medium text-muted-foreground"><StatusDot tone="apagado" className="text-sm font-medium text-muted-foreground">Inativos</StatusDot></CardTitle>
           </CardHeader>
           <CardContent><span className="text-2xl font-bold">{countByStatus("inativo")}</span></CardContent>
         </Card>
@@ -745,7 +752,7 @@ export default function Ativos() {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -773,14 +780,9 @@ export default function Ativos() {
                 </TableCell>
                 <TableCell className="text-sm">{a.sistema || "—"}</TableCell>
                 <TableCell>
-                  <span className={cn(
-                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-                    a.status === "ativo" && "bg-emerald-50 text-emerald-700 border-emerald-200",
-                    a.status === "manutenção" && "bg-yellow-50 text-yellow-700 border-yellow-200",
-                    a.status === "inativo" && "bg-zinc-100 text-zinc-600 border-zinc-200",
-                  )}>
+                  <StatusDot tone={ATIVO_STATUS_TONES[a.status] || "neutro"}>
                     {STATUS_OPTIONS.find(s => s.value === a.status)?.label || a.status}
-                  </span>
+                  </StatusDot>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
@@ -880,7 +882,7 @@ export default function Ativos() {
               Tem certeza que deseja excluir o ativo <strong>{confirmDeleteNome}</strong>?
             </p>
             <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
-              ⚠️ O ativo possui registros históricos vinculados. Ele será <strong>inativado</strong> e não aparecerá mais nas listagens, mas todo histórico será preservado.
+              O ativo possui registros históricos vinculados. Ele será <strong>inativado</strong> e não aparecerá mais nas listagens, mas todo histórico será preservado.
             </div>
           </div>
           <DialogFooter>

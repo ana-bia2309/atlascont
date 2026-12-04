@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Users, RefreshCw, TrendingUp, Clock, CheckCircle2, AlertTriangle, Star } from "@/lib/icons";
 import { format, subMonths, differenceInDays } from "date-fns";
@@ -134,16 +135,12 @@ export default function RelatorioTecnicos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Users className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Desempenho por Técnico</h1>
-            <p className="text-sm text-muted-foreground">Análise de performance da equipe</p>
-          </div>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Desempenho por Técnico"]}
+        title="Desempenho por Técnico"
+        description="Análise de performance da equipe."
+        actions={<Button variant="outline" size="icon" onClick={fetchData}><RefreshCw className="h-4 w-4" /></Button>}
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap gap-3 rounded-lg border bg-card p-4">
@@ -180,23 +177,23 @@ export default function RelatorioTecnicos() {
           {/* Cards de destaque */}
           {melhorTecnico && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card className="border-amber-200 bg-amber-50/30">
+              <Card>
                 <CardContent className="pt-4 pb-4">
-                  <p className="text-xs text-amber-600 font-medium flex items-center gap-1"><Star className="h-3 w-3" /> Mais produtivo</p>
+                  <p className="text-xs text-muted-foreground font-medium flex items-center gap-1"><Star className="h-3 w-3" /> Mais produtivo</p>
                   <p className="text-lg font-bold mt-1">{[...tecnicos].sort((a,b) => b.concluidas - a.concluidas)[0]?.nome}</p>
                   <p className="text-xs text-muted-foreground">{[...tecnicos].sort((a,b) => b.concluidas - a.concluidas)[0]?.concluidas} OS concluídas</p>
                 </CardContent>
               </Card>
-              <Card className="border-emerald-200 bg-emerald-50/30">
+              <Card>
                 <CardContent className="pt-4 pb-4">
-                  <p className="text-xs text-emerald-600 font-medium flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Maior taxa de conclusão</p>
+                  <p className="text-xs text-muted-foreground font-medium flex items-center gap-1"><TrendingUp className="h-3 w-3" /> Maior taxa de conclusão</p>
                   <p className="text-lg font-bold mt-1">{[...tecnicos].sort((a,b) => b.taxa_conclusao - a.taxa_conclusao)[0]?.nome}</p>
                   <p className="text-xs text-muted-foreground">{[...tecnicos].sort((a,b) => b.taxa_conclusao - a.taxa_conclusao)[0]?.taxa_conclusao}% de conclusão</p>
                 </CardContent>
               </Card>
-              <Card className="border-blue-200 bg-blue-50/30">
+              <Card>
                 <CardContent className="pt-4 pb-4">
-                  <p className="text-xs text-blue-600 font-medium flex items-center gap-1"><Clock className="h-3 w-3" /> Mais rápido</p>
+                  <p className="text-xs text-muted-foreground font-medium flex items-center gap-1"><Clock className="h-3 w-3" /> Mais rápido</p>
                   <p className="text-lg font-bold mt-1">{[...tecnicos].filter(t => t.tempo_medio_dias !== null).sort((a,b) => (a.tempo_medio_dias||999) - (b.tempo_medio_dias||999))[0]?.nome || "—"}</p>
                   <p className="text-xs text-muted-foreground">{[...tecnicos].filter(t => t.tempo_medio_dias !== null).sort((a,b) => (a.tempo_medio_dias||999) - (b.tempo_medio_dias||999))[0]?.tempo_medio_dias ?? "—"} dias em média</p>
                 </CardContent>
@@ -211,16 +208,16 @@ export default function RelatorioTecnicos() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="font-bold">#</TableHead>
-                      <TableHead className="font-bold">Técnico</TableHead>
-                      <TableHead className="font-bold text-center">Total OS</TableHead>
-                      <TableHead className="font-bold text-center">Concluídas</TableHead>
-                      <TableHead className="font-bold text-center">Em Aberto</TableHead>
-                      <TableHead className="font-bold text-center">Atrasadas</TableHead>
-                      <TableHead className="font-bold text-center">Taxa Conclusão</TableHead>
-                      <TableHead className="font-bold text-center">Tempo Médio</TableHead>
-                      <TableHead className="font-bold text-center">Avaliação</TableHead>
-                      <TableHead className="font-bold text-right">Custo Total</TableHead>
+                      <TableHead className="">#</TableHead>
+                      <TableHead className="">Técnico</TableHead>
+                      <TableHead className="text-center">Total OS</TableHead>
+                      <TableHead className="text-center">Concluídas</TableHead>
+                      <TableHead className="text-center">Em Aberto</TableHead>
+                      <TableHead className="text-center">Atrasadas</TableHead>
+                      <TableHead className="text-center">Taxa Conclusão</TableHead>
+                      <TableHead className="text-center">Tempo Médio</TableHead>
+                      <TableHead className="text-center">Avaliação</TableHead>
+                      <TableHead className="text-right">Custo Total</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -233,7 +230,6 @@ export default function RelatorioTecnicos() {
                               {t.nome.charAt(0).toUpperCase()}
                             </div>
                             <span className="font-medium">{t.nome}</span>
-                            {idx === 0 && <span className="text-amber-500 text-sm">⭐</span>}
                           </div>
                         </TableCell>
                         <TableCell className="text-center font-semibold">{t.total_os}</TableCell>

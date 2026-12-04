@@ -7,8 +7,9 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Search, X, Activity, Wrench, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown } from "@/lib/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { RefreshCw, Search, Activity, Clock, TrendingUp } from "@/lib/icons";
 import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,13 @@ function getScoreColor(score: number) {
   if (score >= 75) return { text: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200", bar: "bg-emerald-500" };
   if (score >= 50) return { text: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200", bar: "bg-amber-500" };
   return { text: "text-red-600", bg: "bg-red-50", border: "border-red-200", bar: "bg-red-500" };
+}
+
+// Cor da bolinha de status conforme o score (mesmas faixas de getScoreColor)
+function scoreTone(score: number): StatusTone {
+  if (score >= 75) return "sucesso";
+  if (score >= 50) return "atencao";
+  return "perigo";
 }
 
 function getScoreLabel(score: number) {
@@ -239,41 +247,39 @@ export default function RelatorioSaudeAtivos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Activity className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Saúde dos Ativos</h1>
-            <p className="text-sm text-muted-foreground">Score de saúde por equipamento</p>
-          </div>
-        </div>
-        <Button variant="outline" size="icon" onClick={fetchData}>
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Relatórios", "Saúde dos Ativos"]}
+        title="Saúde dos Ativos"
+        description="Score de saúde por equipamento."
+        actions={
+          <Button variant="outline" size="icon" onClick={fetchData}>
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+        }
+      />
 
       {/* Score geral + resumo */}
       {scoreGeral !== null && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className={cn("rounded-xl border p-5 col-span-2 sm:col-span-1", getScoreColor(scoreGeral).bg, getScoreColor(scoreGeral).border)}>
+          <div className="rounded-xl border bg-card p-5 col-span-2 sm:col-span-1">
             <p className="text-xs text-muted-foreground mb-1">Score médio geral</p>
-            <p className={cn("text-4xl font-bold", getScoreColor(scoreGeral).text)}>{scoreGeral}</p>
-            <p className={cn("text-sm font-medium mt-1", getScoreColor(scoreGeral).text)}>{getScoreLabel(scoreGeral)}</p>
+            <p className="text-4xl font-bold">{scoreGeral}</p>
+            <StatusDot tone={scoreTone(scoreGeral)} className="mt-1">{getScoreLabel(scoreGeral)}</StatusDot>
           </div>
-          <div className="rounded-xl border bg-emerald-50 border-emerald-200 p-5">
-            <p className="text-xs text-muted-foreground mb-1">Saudáveis</p>
-            <p className="text-3xl font-bold text-emerald-600">{bons}</p>
-            <p className="text-xs text-emerald-600 mt-1">score ≥ 75</p>
+          <div className="rounded-xl border bg-card p-5">
+            <StatusDot tone="sucesso" className="text-xs font-normal text-muted-foreground mb-1">Saudáveis</StatusDot>
+            <p className="text-3xl font-bold">{bons}</p>
+            <p className="text-xs text-muted-foreground mt-1">score ≥ 75</p>
           </div>
-          <div className="rounded-xl border bg-amber-50 border-amber-200 p-5">
-            <p className="text-xs text-muted-foreground mb-1">Atenção</p>
-            <p className="text-3xl font-bold text-amber-600">{regulares}</p>
-            <p className="text-xs text-amber-600 mt-1">score 50–74</p>
+          <div className="rounded-xl border bg-card p-5">
+            <StatusDot tone="atencao" className="text-xs font-normal text-muted-foreground mb-1">Atenção</StatusDot>
+            <p className="text-3xl font-bold">{regulares}</p>
+            <p className="text-xs text-muted-foreground mt-1">score 50–74</p>
           </div>
-          <div className="rounded-xl border bg-red-50 border-red-200 p-5">
-            <p className="text-xs text-muted-foreground mb-1">Críticos</p>
-            <p className="text-3xl font-bold text-red-600">{criticos}</p>
-            <p className="text-xs text-red-600 mt-1">score &lt; 50</p>
+          <div className="rounded-xl border bg-card p-5">
+            <StatusDot tone="perigo" className="text-xs font-normal text-muted-foreground mb-1">Críticos</StatusDot>
+            <p className="text-3xl font-bold">{criticos}</p>
+            <p className="text-xs text-muted-foreground mt-1">score &lt; 50</p>
           </div>
         </div>
       )}
@@ -356,31 +362,30 @@ export default function RelatorioSaudeAtivos() {
                           {[ativo.codigo_identificacao, ativo.sistema, ativo.bloco_nome].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <Badge variant="outline" className={cn("text-xs shrink-0",
-                        ativo.status === "ativo" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                        ativo.status === "manutenção" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                        "bg-zinc-100 text-zinc-600 border-zinc-200"
-                      )}>
+                      <StatusDot
+                        className="text-xs shrink-0"
+                        tone={ativo.status === "ativo" ? "sucesso" : ativo.status === "manutenção" ? "atencao" : ativo.status === "inativo" ? "apagado" : "neutro"}
+                      >
                         {ativo.status}
-                      </Badge>
+                      </StatusDot>
                     </div>
 
                     {/* Indicadores */}
                     <div className="flex flex-wrap gap-3 mt-2">
                       {ativo.osAtrasadas > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs text-red-600">
-                          <AlertTriangle className="h-3 w-3" /> {ativo.osAtrasadas} OS atrasada{ativo.osAtrasadas > 1 ? "s" : ""}
-                        </span>
+                        <StatusDot tone="perigo" className="text-xs font-normal">
+                          {ativo.osAtrasadas} OS atrasada{ativo.osAtrasadas > 1 ? "s" : ""}
+                        </StatusDot>
                       )}
                       {ativo.osAbertas > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs text-amber-600">
-                          <Wrench className="h-3 w-3" /> {ativo.osAbertas} OS em aberto
-                        </span>
+                        <StatusDot tone="atencao" className="text-xs font-normal">
+                          {ativo.osAbertas} OS em aberto
+                        </StatusDot>
                       )}
                       {ativo.osConcluidas > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs text-emerald-600">
-                          <CheckCircle2 className="h-3 w-3" /> {ativo.osConcluidas} OS concluída{ativo.osConcluidas > 1 ? "s" : ""}
-                        </span>
+                        <StatusDot tone="sucesso" className="text-xs font-normal">
+                          {ativo.osConcluidas} OS concluída{ativo.osConcluidas > 1 ? "s" : ""}
+                        </StatusDot>
                       )}
                       {ativo.ultimaManutencao && (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
