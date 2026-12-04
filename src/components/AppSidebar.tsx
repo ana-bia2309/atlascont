@@ -164,14 +164,15 @@ const cadastrosGroup: MenuGroup = {
 
 /* ── Sidebar standalone item (Dashboard-level) ── */
 function SidebarTopItem({ item, collapsed }: { item: MenuItem; collapsed: boolean }) {
-  const iconStyle = item.iconColor ? { color: item.iconColor } : undefined;
+  // Ícones numa cor só: herdam a cor do texto (cinza; roxo quando o item está ativo)
+  const iconStyle = undefined;
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild className="h-9">
         <NavLink
           to={item.url}
-          className="relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          activeClassName="bg-sidebar-accent text-sidebar-primary font-semibold before:absolute before:left-0 before:top-1 before:bottom-1 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
+          className="relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground"
+          activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
         >
           <item.icon className="h-4 w-4 shrink-0" strokeWidth={2} style={iconStyle} />
           {!collapsed && <span className="truncate">{item.title}</span>}
@@ -188,8 +189,8 @@ function SidebarSubItem({ item, collapsed, badgeCount }: { item: MenuItem; colla
       <SidebarMenuButton asChild className="h-8">
         <NavLink
           to={item.url}
-          className="relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-normal text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          activeClassName="bg-sidebar-accent text-sidebar-primary font-medium before:absolute before:left-0 before:top-1 before:bottom-1 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
+          className="relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] font-normal text-sidebar-foreground transition-colors hover:bg-muted hover:text-foreground"
+          activeClassName="bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
         >
           <item.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
           {!collapsed && <span className="truncate">{item.title}</span>}
@@ -218,14 +219,14 @@ function CollapsibleGroup({
   const visible = filterItems(group.items);
   if (visible.length === 0) return null;
 
-  const groupIconStyle = group.iconColor ? { color: group.iconColor } : undefined;
+  const groupIconStyle = undefined;
   const totalBadge = badgeCounts ? visible.reduce((sum, item) => sum + (badgeCounts[item.url] || 0), 0) : 0;
 
   return (
     <Collapsible open={open} onOpenChange={() => onToggle(group.id)}>
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton className="h-9 w-full justify-between hover:bg-sidebar-accent">
+          <SidebarMenuButton className="h-9 w-full justify-between hover:bg-muted">
             <span className="flex items-center gap-2">
               <group.icon className="h-4 w-4 shrink-0" strokeWidth={2} style={groupIconStyle} />
               {!collapsed && <span className="text-sm font-semibold text-sidebar-foreground">{group.title}</span>}
@@ -358,8 +359,15 @@ export function AppSidebar() {
       <SidebarContent className="py-2">
         {/* Brand */}
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {!collapsed && (companyLogo ? <img src={companyLogo} alt="Logo" className="h-7 object-contain max-w-[140px]" /> : "Atlas Control")}
+          <SidebarGroupLabel className="h-auto py-1">
+            {!collapsed && (companyLogo
+              ? <img src={companyLogo} alt="Logo" className="h-8 object-contain max-w-[150px]" />
+              : (
+                <span className="flex items-center gap-2.5">
+                  <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
+                  <span className="text-[15px] font-bold tracking-tight text-primary normal-case">Atlas Control</span>
+                </span>
+              ))}
           </SidebarGroupLabel>
           {!collapsed && userName && (
             <div className="px-3 pb-1 text-xs text-muted-foreground leading-snug">
@@ -427,7 +435,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <a href="/ia" className="flex items-center gap-2">
-                    <Bot className="h-4 w-4 shrink-0" style={{ color: "#8B5CF6" }} />
+                    <Bot className="h-4 w-4 shrink-0" />
                     {!collapsed && <span className="font-medium">IA Atlas</span>}
                   </a>
                 </SidebarMenuButton>
@@ -435,7 +443,7 @@ export function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
                   <a href="/planejamento" className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 shrink-0" style={{ color: "#F59E0B" }} />
+                    <BookOpen className="h-4 w-4 shrink-0" />
                     {!collapsed && <span className="font-medium">Central de Planejamento</span>}
                   </a>
                 </SidebarMenuButton>

@@ -23,6 +23,23 @@ export const STATUS_COLORS: Record<string, string> = {
   "Cancelada": "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
 };
 
+/** Cor da bolinha de status (componente StatusDot) para cada status de O.S. */
+export const STATUS_TONES: Record<string, "neutro" | "info" | "sucesso" | "atencao" | "perigo" | "roxo" | "laranja" | "apagado"> = {
+  "Não Iniciada": "neutro",
+  "Em triagem": "roxo",
+  "Aguardando material": "laranja",
+  "Aguardando acesso": "laranja",
+  "Em execução": "info",
+  "Suspenso": "atencao",
+  "Interrompido": "perigo",
+  "Concluída": "sucesso",
+  "Cancelada": "apagado",
+};
+
+export function getStatusTone(status: string | null | undefined) {
+  return STATUS_TONES[status || ""] || "neutro";
+}
+
 export const FINISHED_STATUSES = ["concluída", "concluida", "cancelada"];
 export const PAUSED_STATUSES = ["suspenso", "interrompido"];
 

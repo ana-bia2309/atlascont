@@ -1,4 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot } from "@/components/ui/status-dot";
 import { isFinishedStatus } from "@/lib/os-status";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -211,12 +213,12 @@ export default function Estoque() {
 
   const getStatusBadge = (item: EstoqueItem) => {
     if (item.quantidade_disponivel < 0)
-      return <Badge className="bg-red-50 text-red-700 border-red-200 border text-xs">🔴 Negativo ({fmtQtd(item.quantidade_disponivel)})</Badge>;
+      return <StatusDot tone="perigo">Saldo negativo</StatusDot>;
     if (item.quantidade_disponivel === 0)
-      return <Badge className="bg-red-50 text-red-700 border-red-200 border text-xs">🔴 Zerado</Badge>;
+      return <StatusDot tone="perigo">Zerado</StatusDot>;
     if (item.quantidade_minima > 0 && item.quantidade_disponivel <= item.quantidade_minima)
-      return <Badge className="bg-amber-50 text-amber-700 border-amber-200 border text-xs">🟡 Baixo</Badge>;
-    return <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 border text-xs">🟢 OK</Badge>;
+      return <StatusDot tone="atencao">Abaixo do mínimo</StatusDot>;
+    return <StatusDot tone="sucesso">Normal</StatusDot>;
   };
 
   const handleEntrada = async () => {
@@ -389,15 +391,12 @@ export default function Estoque() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <Package className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold">Controle de Estoque</h1>
-            <p className="text-sm text-muted-foreground">Gestão de materiais e movimentações</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader
+        breadcrumb={["Almoxarifado", "Estoque"]}
+        title="Controle de Estoque"
+        description="Total físico, o que está reservado em O.S. abertas e o que ainda está livre."
+        actions={
+        <>
           <Button variant="outline" onClick={exportarExcel} disabled={items.length === 0}>
             <Download className="h-4 w-4 mr-2" /> Excel
           </Button>
@@ -405,14 +404,15 @@ export default function Estoque() {
           <Button variant="outline" onClick={abrirAjuste} disabled={items.length === 0}>
             <ClipboardCheck className="h-4 w-4 mr-2" /> Ajuste de inventário
           </Button>
-          <Button variant="destructive" onClick={() => { resetSaida(); setSaidaOpen(true); }}>
+          <Button variant="outline" onClick={() => { resetSaida(); setSaidaOpen(true); }}>
             <TrendingDown className="h-4 w-4 mr-2" /> Registrar Saída
           </Button>
-          <Button onClick={() => { resetEntrada(); setEntradaOpen(true); }} className="!bg-emerald-600 hover:!bg-emerald-700 !bg-none">
+          <Button onClick={() => { resetEntrada(); setEntradaOpen(true); }}>
             <TrendingUp className="h-4 w-4 mr-2" /> Registrar Entrada
           </Button>
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -420,17 +420,17 @@ export default function Estoque() {
           <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-muted-foreground">Total de Materiais</CardTitle></CardHeader>
           <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.total}</span></CardContent>
         </Card>
-        <Card className="cursor-pointer border-red-200 bg-red-50/30" onClick={() => setFilterStatus("zerado")}>
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-red-600">🔴 Zerados</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-red-700">{stats.criticos}</span></CardContent>
+        <Card className="cursor-pointer" onClick={() => setFilterStatus("zerado")}>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="perigo" className="text-xs font-medium text-muted-foreground">Zerados ou negativos</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.criticos}</span></CardContent>
         </Card>
-        <Card className="cursor-pointer border-amber-200 bg-amber-50/30" onClick={() => setFilterStatus("baixo")}>
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-amber-600">🟡 Estoque Baixo</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-amber-700">{stats.baixos}</span></CardContent>
+        <Card className="cursor-pointer" onClick={() => setFilterStatus("baixo")}>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="atencao" className="text-xs font-medium text-muted-foreground">Abaixo do mínimo</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.baixos}</span></CardContent>
         </Card>
-        <Card className="cursor-pointer border-emerald-200 bg-emerald-50/30" onClick={() => setFilterStatus("ok")}>
-          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs text-emerald-600">🟢 Em dia</CardTitle></CardHeader>
-          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold text-emerald-700">{stats.ok}</span></CardContent>
+        <Card className="cursor-pointer" onClick={() => setFilterStatus("ok")}>
+          <CardHeader className="pb-1 pt-4 px-4"><CardTitle className="text-xs font-medium text-muted-foreground"><StatusDot tone="sucesso" className="text-xs font-medium text-muted-foreground">Normais</StatusDot></CardTitle></CardHeader>
+          <CardContent className="px-4 pb-4"><span className="text-3xl font-bold">{stats.ok}</span></CardContent>
         </Card>
       </div>
 
@@ -460,9 +460,9 @@ export default function Estoque() {
               <SelectTrigger className="w-[160px] h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
-                <SelectItem value="zerado">🔴 Zerados</SelectItem>
-                <SelectItem value="baixo">🟡 Estoque Baixo</SelectItem>
-                <SelectItem value="ok">🟢 Em dia</SelectItem>
+                <SelectItem value="zerado">Zerados ou negativos</SelectItem>
+                <SelectItem value="baixo">Abaixo do mínimo</SelectItem>
+                <SelectItem value="ok">Normais</SelectItem>
               </SelectContent>
             </Select>
             <span className="text-xs text-muted-foreground self-center ml-auto">{filtered.length} materiais</span>

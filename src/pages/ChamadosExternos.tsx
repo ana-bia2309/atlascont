@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useCompany } from "@/hooks/use-company";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -83,6 +85,14 @@ const resultadoColor = (r: string) => {
     case "Recusado": return "bg-red-500/15 text-red-700 border-red-500/30";
     default: return "bg-muted text-muted-foreground border-border";
   }
+};
+
+// Cor da bolinha de situação (lista de chamados)
+const situacaoTone = (status: string, resultado: string | null): StatusTone => {
+  if (resultado === "Aprovado") return "sucesso";
+  if (resultado === "Recusado") return "perigo";
+  if (status === "Em análise") return "atencao";
+  return "neutro";
 };
 
 export default function ChamadosExternos() {
@@ -281,24 +291,19 @@ const fetchData = useCallback(async () => {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold flex items-center gap-2">
-            <MessagesSquare className="h-5 w-5 text-primary" />
-            Chamados Externos
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Chamados abertos por solicitantes — analise, aprove ou recuse antes de gerar uma O.S.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={fetchData} className="gap-1.5">
-          <RefreshCw className="h-3.5 w-3.5" /> Atualizar
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumb={["Ordens de Serviço", "Chamados Externos"]}
+        title="Chamados Externos"
+        description="Chamados abertos por solicitantes. Analise, aprove ou recuse antes de gerar uma O.S."
+        actions={
+          <Button variant="outline" size="sm" onClick={fetchData} className="gap-1.5">
+            <RefreshCw className="h-3.5 w-3.5" /> Atualizar
+          </Button>
+        }
+      />
 
       {/* Filters */}
-      <div className="rounded-lg border bg-card p-3 flex flex-wrap items-center gap-2">
-        <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
@@ -360,7 +365,7 @@ const fetchData = useCallback(async () => {
       </div>
 
       {/* Table */}
-      <div className="rounded-md border overflow-auto">
+      <div className="rounded-lg border bg-card overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -369,7 +374,7 @@ const fetchData = useCallback(async () => {
               <TableHead className="hidden md:table-cell">Local</TableHead>
               <TableHead>Solicitante</TableHead>
               <TableHead className="w-[140px]">Data</TableHead>
-              <TableHead className="w-[180px]">Status</TableHead>
+              <TableHead className="w-[150px]">Situação</TableHead>
               <TableHead className="w-[130px]">O.S.</TableHead>
               <TableHead className="w-[120px] text-right">Ações</TableHead>
             </TableRow>
@@ -386,7 +391,7 @@ const fetchData = useCallback(async () => {
               const osCode = c.os_id ? osCodes[c.os_id] : null;
               return (
               <TableRow key={c.id}>
-                <TableCell className="font-mono font-semibold">{c.codigo}</TableCell>
+                <TableCell className="font-mono font-medium text-primary">{c.codigo}</TableCell>
                 <TableCell>
                   <div>{c.ativo_nome || "—"}</div>
                   {c.ativo_codigo && <div className="text-[11px] text-muted-foreground font-mono">{c.ativo_codigo}</div>}
@@ -399,12 +404,10 @@ const fetchData = useCallback(async () => {
                   {format(new Date(c.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                 </TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <Badge variant="outline" className={statusColor(c.status)}>{STATUS_LABELS[c.status] || c.status}</Badge>
-                    {resultado && (
-                      <Badge variant="outline" className={resultadoColor(resultado)}>{resultado}</Badge>
-                    )}
-                  </div>
+                  {/* Uma situação só: "Em análise" ou, quando encerrado, o resultado */}
+                  <StatusDot tone={situacaoTone(c.status, resultado)}>
+                    {resultado || STATUS_LABELS[c.status] || c.status}
+                  </StatusDot>
                 </TableCell>
                 <TableCell className="font-mono text-xs">
                   {osCode ? osCode : <span className="text-muted-foreground">—</span>}

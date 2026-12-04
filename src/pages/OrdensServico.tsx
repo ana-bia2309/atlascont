@@ -58,7 +58,9 @@ import SignatureCanvas from "react-signature-canvas";
 import { cn } from "@/lib/utils";
 import { logActivity, computeDiff } from "@/lib/activity-log";
 import { computeSlaStatus, formatSlaDeadline, computePrazoStatus } from "@/lib/sla-utils";
-import { STATUS_OPTIONS, getStatusColor, isFinishedStatus, isConcludedStatus } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusColor, getStatusTone, isFinishedStatus, isConcludedStatus } from "@/lib/os-status";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useCompanyModules } from "@/hooks/use-company-modules";
 import { isModuleEnabled } from "@/lib/company-modules";
 import AtivoQuickModal from "@/components/os/AtivoQuickModal";
@@ -120,6 +122,13 @@ const PRIORIDADE_COLORS: Record<string, string> = {
   "Média": "bg-info/10 text-info border-info/20",
   "Alta": "bg-warning/10 text-warning border-warning/20",
   "Crítica": "bg-destructive/10 text-destructive border-destructive/20",
+};
+
+const PRIORIDADE_TONES: Record<string, StatusTone> = {
+  "Baixa": "neutro",
+  "Média": "info",
+  "Alta": "laranja",
+  "Crítica": "perigo",
 };
 
 const PRIORIDADE_ICONS: Record<string, string> = {
@@ -1646,9 +1655,13 @@ export default function OrdensServico() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold">Ordens de Serviço</h1>
+      <PageHeader
+        className="mb-6"
+        breadcrumb={["Ordens de Serviço", "Painel de O.S."]}
+        title="Painel de O.S."
+        description={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            Acompanhe as ordens de serviço de todas as unidades.
           {atrasadasCount > 0 && (
             <button
               type="button"
@@ -1661,11 +1674,13 @@ export default function OrdensServico() {
               )}
               title={filterAtrasada ? "Clique para remover o filtro de atrasadas" : "Clique para ver só as atrasadas"}
             >
-              ⚠️ {atrasadasCount} atrasada{atrasadasCount !== 1 ? "s" : ""}
+              {atrasadasCount} atrasada{atrasadasCount !== 1 ? "s" : ""}
             </button>
           )}
-        </div>
-        <div className="flex items-center gap-2">
+          </span>
+        }
+        actions={
+          <>
           <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -1689,8 +1704,9 @@ export default function OrdensServico() {
               <Plus className="mr-2 h-4 w-4" /> Nova O.S.
             </Button>
           )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as typeof viewMode)} className="mb-4">
         <TabsList>
@@ -2078,33 +2094,25 @@ export default function OrdensServico() {
 
                     {/* Prioridade */}
                     <TableCell>
-                      <span className={cn(
-                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border gap-1",
-                        PRIORIDADE_COLORS[os.prioridade || "Média"] || "",
-                      )}>
-                        {PRIORIDADE_ICONS[os.prioridade || "Média"]} {os.prioridade || "Média"}
-                      </span>
+                      <StatusDot tone={PRIORIDADE_TONES[os.prioridade || "Média"] || "neutro"}>
+                        {os.prioridade || "Média"}
+                      </StatusDot>
                     </TableCell>
 
                     {/* Status */}
                     <TableCell>
                       <div className="flex flex-col gap-1">
-                        <span className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold border",
-                          getStatusColor(os.status),
-                        )}>
-                          {os.status || "—"}
-                        </span>
+                        <StatusDot tone={getStatusTone(os.status)}>{os.status || "—"}</StatusDot>
                         {(os as any).orcamento_status && (
                           <span className={cn(
-                            "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border",
-                            (os as any).orcamento_status === "aprovado" && "bg-success/10 text-success border-success/20",
-                            (os as any).orcamento_status === "reprovado" && "bg-destructive/10 text-destructive border-destructive/20",
-                            (os as any).orcamento_status === "pendente" && "bg-warning/10 text-warning border-warning/20",
+                            "pl-3.5 text-[11px] font-medium",
+                            (os as any).orcamento_status === "aprovado" && "text-emerald-700 dark:text-emerald-400",
+                            (os as any).orcamento_status === "reprovado" && "text-red-700 dark:text-red-400",
+                            (os as any).orcamento_status === "pendente" && "text-amber-700 dark:text-amber-400",
                           )}>
-                            {(os as any).orcamento_status === "aprovado" && "✅ Orç. Aprovado"}
-                            {(os as any).orcamento_status === "reprovado" && "❌ Orç. Reprovado"}
-                            {(os as any).orcamento_status === "pendente" && "🟡 Orç. Pendente"}
+                            {(os as any).orcamento_status === "aprovado" && "Orçamento aprovado"}
+                            {(os as any).orcamento_status === "reprovado" && "Orçamento reprovado"}
+                            {(os as any).orcamento_status === "pendente" && "Orçamento pendente"}
                           </span>
                         )}
                       </div>
