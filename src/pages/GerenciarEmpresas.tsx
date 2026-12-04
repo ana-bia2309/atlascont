@@ -21,7 +21,11 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, RefreshCw, Building2, Users, Eye, Upload, X, Trash2 } from "@/lib/icons";
+import { Plus, Pencil, RefreshCw, Building2, Users, Eye, Upload, X, Trash2, Download, Loader2 } from "@/lib/icons";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { exportarDadosEmpresa, type FormatoExportacao } from "@/lib/exportarEmpresa";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -380,6 +384,26 @@ export default function GerenciarEmpresas() {
     setDeleting(null);
   };
 
+  const [exportandoId, setExportandoId] = useState<string | null>(null);
+
+  const handleExportar = async (company: Company, formato: FormatoExportacao) => {
+    setExportandoId(company.id);
+    toast({ title: "Preparando a exportação…", description: `Juntando todos os dados de ${company.name}. Pode levar alguns segundos.` });
+    try {
+      const { tabelas } = await exportarDadosEmpresa(company, formato);
+      toast({
+        title: "Exportação concluída",
+        description: formato === "xlsx"
+          ? `Planilha com ${tabelas} tabelas baixada.`
+          : "Arquivo completo (JSON) baixado.",
+      });
+    } catch (e: any) {
+      toast({ title: "Não foi possível exportar", description: e?.message || String(e), variant: "destructive" });
+    } finally {
+      setExportandoId(null);
+    }
+  };
+
   const handleToggleActive = async (company: Company) => {
     const { error } = await (supabase as any)
       .from("companies")
@@ -512,6 +536,23 @@ export default function GerenciarEmpresas() {
                       <Button variant="ghost" size="icon" onClick={() => openEdit(company)} title="Editar">
                         <Pencil className="h-4 w-4" />
                       </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" title="Exportar todos os dados" disabled={exportandoId === company.id}>
+                            {exportandoId === company.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-60">
+                          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Exportar todos os dados</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => handleExportar(company, "xlsx")}>
+                            Planilha (Excel)
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleExportar(company, "json")}>
+                            Arquivo completo (JSON)
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       {company.id !== "6a0001d2-7c27-4659-ad1f-e8d5aa7cad7f" ? (
                         <Button variant="ghost" size="icon" onClick={() => setDeleting(company)} title="Excluir empresa">
                           <Trash2 className="h-4 w-4 text-destructive" />
