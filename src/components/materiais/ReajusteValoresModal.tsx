@@ -492,16 +492,12 @@ export default function ReajusteValoresModal({
                 <p className="text-lg font-bold">{money(resumo.totalDepois)}</p>
               </div>
             </div>
-            <div
-              className={cn(
-                "rounded-lg border p-3 text-sm font-medium",
-                resumo.variacao >= 0
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-red-50 text-red-700 border-red-200"
-              )}
-            >
-              Variação total: {resumo.variacao >= 0 ? "+" : ""}
-              {money(resumo.variacao)}
+            <div className="rounded-lg border bg-muted/40 p-3 text-sm font-medium text-foreground">
+              Variação total:{" "}
+              <span className={resumo.variacao >= 0 ? "text-emerald-600" : "text-red-600"}>
+                {resumo.variacao >= 0 ? "+" : ""}
+                {money(resumo.variacao)}
+              </span>
             </div>
 
             <div className="rounded-md border overflow-auto max-h-64">

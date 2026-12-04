@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRole } from "@/hooks/use-user-role";
-import { Badge } from "@/components/ui/badge";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
@@ -96,10 +96,10 @@ export default function AtividadesUsuarioSection({ osId }: Props) {
     try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return d; }
   };
 
-  const statusColor = (s: string) => {
-    if (s === "Concluído") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    if (s === "Em andamento") return "bg-sky-50 text-sky-700 border-sky-200";
-    return "bg-zinc-100 text-zinc-600 border-zinc-200";
+  const statusTone = (s: string): StatusTone => {
+    if (s === "Concluído") return "sucesso";
+    if (s === "Em andamento") return "info";
+    return "neutro";
   };
 
   const sorted = useMemo(() => {
@@ -133,7 +133,6 @@ export default function AtividadesUsuarioSection({ osId }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-8"></TableHead>
               <TableHead>Atividade</TableHead>
               {isAdmin && <TableHead>Responsável</TableHead>}
               <TableHead>Início</TableHead>
@@ -145,7 +144,6 @@ export default function AtividadesUsuarioSection({ osId }: Props) {
             {sorted.map((a) => {
               const overdue = isOverdue(a);
               const todayItem = isTodayActivity(a) && !overdue;
-              const future = !overdue && !todayItem && a.status !== "Concluído";
               return (
                 <TableRow
                   key={a.id}
@@ -154,32 +152,20 @@ export default function AtividadesUsuarioSection({ osId }: Props) {
                     todayItem && "bg-yellow-500/5",
                   )}
                 >
-                  <TableCell className="w-8 text-center">
-                    {overdue && <span className="text-base" title="Atrasada">🔴</span>}
-                    {todayItem && <span className="text-base" title="Hoje">🟡</span>}
-                    {future && <span className="text-base" title="Futura">🔵</span>}
-                    {a.status === "Concluído" && <span className="text-base" title="Concluída">🟢</span>}
-                  </TableCell>
                   <TableCell className="font-medium">
                     {a.nome}
                     {todayItem && (
-                      <span className="ml-2 text-[10px] font-bold uppercase text-yellow-600 bg-yellow-50 rounded px-1.5 py-0.5">
-                        HOJE
-                      </span>
+                      <StatusDot tone="atencao" className="ml-2 text-xs">Hoje</StatusDot>
                     )}
                     {overdue && (
-                      <span className="ml-2 text-[10px] font-bold uppercase text-red-600 bg-red-50 rounded px-1.5 py-0.5">
-                        ATRASADA
-                      </span>
+                      <StatusDot tone="perigo" className="ml-2 text-xs">Atrasada</StatusDot>
                     )}
                   </TableCell>
                   {isAdmin && <TableCell className="text-xs">{a.responsavel || "—"}</TableCell>}
                   <TableCell className="text-xs">{fmtDate(a.data_inicio)}</TableCell>
                   <TableCell className="text-xs">{fmtDate(a.data_termino)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={statusColor(a.status)}>
-                      {a.status}
-                    </Badge>
+                    <StatusDot tone={statusTone(a.status)}>{a.status}</StatusDot>
                   </TableCell>
                 </TableRow>
               );

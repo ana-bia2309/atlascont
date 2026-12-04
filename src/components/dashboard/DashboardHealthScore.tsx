@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef } from "react";
 import { computeSlaStatus } from "@/lib/sla-utils";
 import { isFinishedStatus } from "@/lib/os-status";
 import { differenceInCalendarDays, startOfDay } from "date-fns";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 
 type OSRow = {
   id: string;
@@ -209,24 +210,18 @@ export default function DashboardHealthScore({ rows, ordensPreventivasCount }: P
   const color = getColor(score);
   const label = getLabel(score);
 
-  const pillStyles: Record<string, { bg: string; color: string }> = {
-    "Excelente": { bg: "#E1F5EE", color: "#0F6E56" },
-    "Bom":       { bg: "#EAF3DE", color: "#3B6D11" },
-    "Regular":   { bg: "#FAEEDA", color: "#854F0B" },
-    "Crítico":   { bg: "#FCEBEB", color: "#A32D2D" },
+  const labelTones: Record<string, StatusTone> = {
+    "Excelente": "sucesso",
+    "Bom":       "sucesso",
+    "Regular":   "atencao",
+    "Crítico":   "perigo",
   };
-  const pill = pillStyles[label];
 
   return (
     <div className="rounded-xl border bg-card p-5 mb-6">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-semibold">Saúde Operacional</h2>
-        <span
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full"
-          style={{ background: pill.bg, color: pill.color }}
-        >
-          {label}
-        </span>
+        <StatusDot tone={labelTones[label]}>{label}</StatusDot>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-6">

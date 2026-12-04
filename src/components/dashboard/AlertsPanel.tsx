@@ -180,7 +180,7 @@ export default function AlertsPanel({
       <div className="rounded-xl border bg-card p-5 mt-6">
         <div className="flex items-center gap-2 text-emerald-600">
           <Bell className="h-5 w-5" />
-          <span className="font-semibold">Nenhum alerta — tudo em dia! 🎉</span>
+          <span className="font-semibold">Nenhum alerta — tudo em dia!</span>
         </div>
       </div>
     );

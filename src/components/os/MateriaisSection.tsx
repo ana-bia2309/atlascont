@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Plus, Pencil, Trash2, Save, X, Send, ShoppingCart, Package, Wrench, Shield, Hammer, ClipboardCopy } from "@/lib/icons";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { StatusDot } from "@/components/ui/status-dot";
 
 export type LocalMaterial = {
   _localId: string;
@@ -132,10 +133,10 @@ function FiscaisSelector({
     const available = options.filter(p => !selected.includes(p.id));
 
     return (
-      <div className="px-4 py-3 border-t border-amber-100 bg-amber-50/60 space-y-2">
+      <div className="px-4 py-3 border-t bg-muted/40 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-amber-700">Fiscais para Aprovação</span>
-          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 text-amber-700 hover:bg-amber-100"
+          <span className="text-sm font-semibold text-foreground">Fiscais para Aprovação</span>
+          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"
             onClick={() => setShowSelect(s => !s)}>
             <Plus className="h-3 w-3" /> Adicionar fiscal
           </Button>
@@ -160,7 +161,7 @@ function FiscaisSelector({
               {selected.map(id => {
                 const profile = options.find(p => p.id === id);
                 return (
-                  <div key={id} className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 rounded-full px-2.5 py-1 text-xs font-medium">
+                  <div key={id} className="flex items-center gap-1 bg-background border text-foreground rounded-full px-2.5 py-1 text-xs font-medium">
                     {profile?.nome || id}
                     <button onClick={() => onFiscaisChange?.(selected.filter(s => s !== id))} className="ml-0.5 hover:text-destructive">
                       <X className="h-2.5 w-2.5" />
@@ -191,10 +192,10 @@ function FiscaisSelector({
   const available = profiles.filter(p => !fiscais.find(f => f.profile_id === p.id));
 
   return (
-    <div className="px-4 py-3 border-t border-amber-100 bg-amber-50/60 space-y-2">
+    <div className="px-4 py-3 border-t bg-muted/40 space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-amber-700">Fiscais para Aprovação</span>
-        <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 text-amber-700 hover:bg-amber-100"
+        <span className="text-sm font-semibold text-foreground">Fiscais para Aprovação</span>
+        <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"
           onClick={() => setShowSelect(s => !s)}>
           <Plus className="h-3 w-3" /> Adicionar fiscal
         </Button>
@@ -214,7 +215,7 @@ function FiscaisSelector({
         : (
           <div className="flex flex-wrap gap-1.5">
             {fiscais.map(f => (
-              <div key={f.id} className="flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 rounded-full px-2.5 py-1 text-xs font-medium">
+              <div key={f.id} className="flex items-center gap-1 bg-background border text-foreground rounded-full px-2.5 py-1 text-xs font-medium">
                 {f.nome}
                 <button onClick={() => remove(f.id)} className="ml-0.5 hover:text-destructive">
                   <X className="h-2.5 w-2.5" />
@@ -383,7 +384,10 @@ function MaterialForm({
                 ? "bg-amber-50 border-amber-200 text-amber-700"
                 : "bg-emerald-50 border-emerald-200 text-emerald-700"
         )}>
-          {estoqueInfo.disponivel === 0 ? "🔴" : qtdInsuficiente ? "⚠️" : estoqueInfo.disponivel <= 5 ? "🟡" : "🟢"}
+          <span aria-hidden="true" className={cn(
+            "h-2 w-2 shrink-0 rounded-full",
+            estoqueInfo.disponivel === 0 ? "bg-red-600" : qtdInsuficiente || estoqueInfo.disponivel <= 5 ? "bg-amber-500" : "bg-emerald-600"
+          )} />
           <span>
             Estoque disponível: <strong>{estoqueInfo.disponivel} {estoqueInfo.unidade}</strong>
             {estoqueInfo.disponivel === 0 && " — Atenção: estoque zerado!"}
@@ -397,7 +401,7 @@ function MaterialForm({
       )}
 
       {estoqueInfo === null && draft.nome_material && isServico && (
-        <div className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium border bg-violet-50 border-violet-200 text-violet-700">
+        <div className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium border bg-muted/40 text-muted-foreground">
           <Wrench className="h-3.5 w-3.5" />
           <span>Serviço — não controla estoque</span>
         </div>
@@ -644,14 +648,14 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
     };
 
     return (
-      <div className="rounded-xl border-2 border-primary/20 bg-card shadow-sm overflow-hidden">
+      <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
         {/* Header com botão "Adicionar item" sempre visível */}
-        <div className="flex items-center justify-between px-4 py-3 bg-primary/5 border-b border-primary/10 sticky top-0 z-10">
+        <div className="flex items-center justify-between px-4 py-3 bg-muted/40 border-b sticky top-0 z-10">
           <div className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">Materiais e Serviços Utilizados</h3>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold text-foreground">Materiais e Serviços Utilizados</h3>
             {items.length > 0 && (
-              <span className="text-xs bg-primary/10 text-primary font-medium px-2 py-0.5 rounded-full">
+              <span className="text-xs bg-muted text-muted-foreground font-medium px-2 py-0.5 rounded-full">
                 {items.length} {items.length === 1 ? "item" : "itens"}
               </span>
             )}
@@ -738,7 +742,7 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
               mais de uma vez. */}
           {!readOnly && !adding && !editingKey && osId && pendentesDoMemorial.length > 0 && (
             <Button variant="outline" size="sm" onClick={addFromMemorial} disabled={addingFromMemorial}
-              className="w-full h-9 text-sm gap-1.5 border-violet-300 text-violet-700 hover:bg-violet-50 mt-1.5">
+              className="w-full h-9 text-sm gap-1.5 mt-1.5">
               <ClipboardCopy className="h-4 w-4" />
               {addingFromMemorial
                 ? "Adicionando..."
@@ -768,19 +772,17 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
         )}
 
         {items.length > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 bg-primary/5 border-t border-primary/10">
+          <div className="flex items-center justify-between px-4 py-3 bg-muted/40 border-t">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Total geral</span>
               <span className="text-base font-bold text-primary">R$ {totalGeral.toFixed(2)}</span>
             </div>
             {!readOnly && osId && orcamentoStatus === "aprovado" && (
-              <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-                ✅ Orçamento Aprovado
-              </span>
+              <StatusDot tone="sucesso" className="text-xs">Orçamento Aprovado</StatusDot>
             )}
             {!readOnly && osId && orcamentoStatus !== "aprovado" && (
-              <Button size="sm" variant="outline"
-                className="gap-1.5 border-amber-400 text-amber-700 hover:bg-amber-50 h-8 text-xs"
+              <Button size="sm"
+                className="gap-1.5 h-8 text-xs"
                 onClick={async () => {
                   try {
                     const { data: resps } = await (supabase as any).from("os_fiscais").select("profile_id").eq("os_id", osId);

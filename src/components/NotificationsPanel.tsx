@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Bell, DollarSign } from "@/lib/icons";
+import { Bell, DollarSign, AlertTriangle } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { format, differenceInDays, parseISO } from "date-fns";
 
 interface Notification {
@@ -177,9 +178,14 @@ export function NotificationsPanel() {
 
   const getBoletoLabel = (b: BoletoAlerta) => {
     const dias = differenceInDays(parseISO(b.data_vencimento), new Date());
-    if (b.status === "vencido" || dias < 0) return `🔴 Vencido há ${Math.abs(dias)}d`;
-    if (dias === 0) return `⚠️ Vence hoje`;
-    return `⚠️ Vence em ${dias}d`;
+    if (b.status === "vencido" || dias < 0) return `Vencido há ${Math.abs(dias)}d`;
+    if (dias === 0) return `Vence hoje`;
+    return `Vence em ${dias}d`;
+  };
+
+  const getBoletoTone = (b: BoletoAlerta): StatusTone => {
+    const dias = differenceInDays(parseISO(b.data_vencimento), new Date());
+    return b.status === "vencido" || dias < 0 ? "perigo" : "atencao";
   };
 
   if (totalBadge === 0 && notifications.length === 0 && boletosAlerta.length === 0) return null;
@@ -210,22 +216,22 @@ export function NotificationsPanel() {
           {/* Alertas de Boletos */}
           {boletosAlerta.length > 0 && (
             <div>
-              <div className="px-4 py-2 bg-amber-50 border-b">
-                <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">
-                  💰 Boletos — Alertas
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                  Boletos — Alertas
                 </p>
               </div>
               {boletosAlerta.map((b) => (
                 <button
                   key={`boleto-${b.id}`}
                   onClick={() => { setOpen(false); navigate("/boletos"); }}
-                  className="w-full text-left px-4 py-3 border-b last:border-b-0 hover:bg-accent/50 transition-colors bg-amber-50/40"
+                  className="w-full text-left px-4 py-3 border-b last:border-b-0 hover:bg-accent/50 transition-colors"
                 >
                   <div className="flex items-start gap-2">
-                    <DollarSign className="h-4 w-4 mt-0.5 text-amber-600 shrink-0" />
+                    <DollarSign className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
                     <div>
                       <p className="text-sm font-medium truncate">{b.descricao}</p>
-                      <p className="text-xs text-amber-700 font-medium">{getBoletoLabel(b)}</p>
+                      <StatusDot tone={getBoletoTone(b)} className="text-xs">{getBoletoLabel(b)}</StatusDot>
                       <p className="text-xs text-muted-foreground">
                         R$ {Number(b.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {format(parseISO(b.data_vencimento), "dd/MM/yyyy")}
                       </p>
@@ -239,17 +245,17 @@ export function NotificationsPanel() {
           {/* OS Atrasadas */}
           {osAtrasadas.length > 0 && (
             <div>
-              <div className="px-4 py-2 bg-red-50 border-b">
-                <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">🔴 OS Atrasadas ({osAtrasadas.length})</p>
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">OS Atrasadas ({osAtrasadas.length})</p>
               </div>
               {osAtrasadas.map(os => (
                 <button key={`os-${os.id}`} onClick={() => { setOpen(false); navigate("/ordens-servico"); }}
-                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors bg-red-50/30">
+                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors">
                   <div className="flex items-start gap-2">
-                    <span className="text-sm shrink-0">⚠️</span>
+                    <AlertTriangle className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
                     <div>
                       <p className="text-sm font-medium">{os.codigo_os || "OS"} — {os.status}</p>
-                      <p className="text-xs text-red-600 font-medium">Prazo: {format(new Date(os.prazo + "T00:00:00"), "dd/MM/yyyy")}</p>
+                      <StatusDot tone="perigo" className="text-xs">Prazo: {format(new Date(os.prazo + "T00:00:00"), "dd/MM/yyyy")}</StatusDot>
                     </div>
                   </div>
                 </button>
@@ -260,12 +266,12 @@ export function NotificationsPanel() {
           {/* Orçamentos Pendentes */}
           {orcamentosPendentes.length > 0 && (
             <div>
-              <div className="px-4 py-2 bg-violet-50 border-b">
-                <p className="text-xs font-semibold text-violet-700 uppercase tracking-wide">📋 Orçamentos Pendentes ({orcamentosPendentes.length})</p>
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Orçamentos Pendentes ({orcamentosPendentes.length})</p>
               </div>
               {orcamentosPendentes.map(orc => (
                 <button key={`orc-${orc.id}`} onClick={() => { setOpen(false); navigate("/aprovacoes"); }}
-                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors bg-violet-50/30">
+                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors">
                   <p className="text-sm font-medium">{orc.codigo_os || "OS"} — Aguardando aprovação</p>
                   <p className="text-xs text-muted-foreground">Clique para aprovar ou reprovar</p>
                 </button>
@@ -276,14 +282,14 @@ export function NotificationsPanel() {
           {/* Preventivas Vencidas */}
           {preventivasVencidas.length > 0 && (
             <div>
-              <div className="px-4 py-2 bg-teal-50 border-b">
-                <p className="text-xs font-semibold text-teal-700 uppercase tracking-wide">🛡️ Preventivas Vencidas ({preventivasVencidas.length})</p>
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Preventivas Vencidas ({preventivasVencidas.length})</p>
               </div>
               {preventivasVencidas.map(pv => (
                 <button key={`pv-${pv.id}`} onClick={() => { setOpen(false); navigate("/ordens-preventivas"); }}
-                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors bg-teal-50/30">
+                  className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors">
                   <p className="text-sm font-medium">{pv.codigo_op} — Não executada</p>
-                  <p className="text-xs text-teal-600 font-medium">Data: {format(new Date(pv.data_inicio + "T00:00:00"), "dd/MM/yyyy")}</p>
+                  <StatusDot tone="perigo" className="text-xs">Data: {format(new Date(pv.data_inicio + "T00:00:00"), "dd/MM/yyyy")}</StatusDot>
                 </button>
               ))}
             </div>
@@ -291,8 +297,8 @@ export function NotificationsPanel() {
 
           {/* Separador se tiver os dois */}
           {boletosAlerta.length > 0 && notifications.length > 0 && (
-            <div className="px-4 py-2 bg-muted/30 border-b">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">🔔 Ordens de Serviço</p>
+            <div className="px-4 py-2 bg-muted/40 border-b">
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Ordens de Serviço</p>
             </div>
           )}
 

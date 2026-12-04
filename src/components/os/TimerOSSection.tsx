@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Timer } from "@/lib/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { isFinishedStatus, isPausedStatus } from "@/lib/os-status";
+import { StatusDot } from "@/components/ui/status-dot";
 
 interface TimerOSSectionProps {
   osId: string;
@@ -83,9 +84,7 @@ export default function TimerOSSection({ osId }: TimerOSSectionProps) {
           {formatTime(displaySeconds)}
         </span>
         {isPaused && (
-          <span className="text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
-            ⏸ Pausado
-          </span>
+          <StatusDot tone="atencao" className="text-xs">Pausado</StatusDot>
         )}
       </div>
       <p className="text-xs text-center text-muted-foreground">

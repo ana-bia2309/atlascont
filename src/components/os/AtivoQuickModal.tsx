@@ -219,9 +219,9 @@ export default function AtivoQuickModal({ open, onClose, onSelect, companyId }: 
             </button>
             <button
               onClick={() => setMode("create")}
-              className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-emerald-400/60 p-8 hover:bg-emerald-50 transition-colors"
+              className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary/40 p-8 hover:bg-primary/5 transition-colors"
             >
-              <Plus className="h-8 w-8 text-emerald-600" />
+              <Plus className="h-8 w-8 text-primary" />
               <div className="text-center">
                 <p className="font-semibold">Cadastrar novo ativo</p>
                 <p className="text-xs text-muted-foreground mt-1">Criar e vincular automaticamente</p>

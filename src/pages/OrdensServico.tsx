@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare } from "@/lib/icons";
+import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare, Flag, PenLine } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,7 +58,7 @@ import SignatureCanvas from "react-signature-canvas";
 import { cn } from "@/lib/utils";
 import { logActivity, computeDiff } from "@/lib/activity-log";
 import { computeSlaStatus, formatSlaDeadline, computePrazoStatus } from "@/lib/sla-utils";
-import { STATUS_OPTIONS, getStatusColor, getStatusTone, isFinishedStatus, isConcludedStatus } from "@/lib/os-status";
+import { STATUS_OPTIONS, getStatusTone, isFinishedStatus, isConcludedStatus } from "@/lib/os-status";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useCompanyModules } from "@/hooks/use-company-modules";
@@ -117,25 +117,11 @@ type AnexoOS = AttachmentRecord;
 const PRIORIDADE_OPTIONS = ["Baixa", "Média", "Alta", "Crítica"];
 const TIPO_SERVICO_OPTIONS = ["Elétrica", "Hidráulica", "Civil", "Climatização", "Outros"];
 const NATUREZA_SERVICO_OPTIONS = ["Instalação", "Manutenção"];
-const PRIORIDADE_COLORS: Record<string, string> = {
-  "Baixa": "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800/50 dark:text-zinc-300 dark:border-zinc-700",
-  "Média": "bg-info/10 text-info border-info/20",
-  "Alta": "bg-warning/10 text-warning border-warning/20",
-  "Crítica": "bg-destructive/10 text-destructive border-destructive/20",
-};
-
 const PRIORIDADE_TONES: Record<string, StatusTone> = {
   "Baixa": "neutro",
   "Média": "info",
   "Alta": "laranja",
   "Crítica": "perigo",
-};
-
-const PRIORIDADE_ICONS: Record<string, string> = {
-  "Baixa": "🔵",
-  "Média": "🟡",
-  "Alta": "🟠",
-  "Crítica": "🔴",
 };
 
 function DatePickerField({
@@ -170,12 +156,9 @@ function AtivoStatusBadge({ ativoId, nome }: { ativoId: string; nome: string }) 
     <div className="flex items-center gap-1.5">
       <span className="font-medium">{nome}</span>
       {status && (
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${status === "indisponivel"
-          ? "bg-destructive/10 text-destructive border-destructive/20"
-          : "bg-success/10 text-success border-success/20"
-          }`}>
-          {status === "indisponivel" ? "🔴 Indisponível" : "🟢 Disponível"}
-        </span>
+        <StatusDot tone={status === "indisponivel" ? "perigo" : "sucesso"} className="text-xs">
+          {status === "indisponivel" ? "Indisponível" : "Disponível"}
+        </StatusDot>
       )}
     </div>
   );
@@ -2139,12 +2122,13 @@ export default function OrdensServico() {
                         {(() => {
                           const prazoInfo = computePrazoStatus(os.prazo, os.status);
                           return prazoInfo.label ? (
-                            <span
-                              className={cn("inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold border whitespace-nowrap", prazoInfo.colorClass)}
+                            <StatusDot
+                              tone={prazoInfo.status === "atrasado" ? "perigo" : "atencao"}
+                              className="text-[11px]"
                               title={prazoInfo.label}
                             >
-                              {prazoInfo.status === "atrasado" ? "⚠️" : "⏰"} {prazoInfo.label}
-                            </span>
+                              {prazoInfo.label}
+                            </StatusDot>
                           ) : null;
                         })()}
                       </div>
@@ -2381,7 +2365,7 @@ export default function OrdensServico() {
                       {tipoServico && prioridade && (() => {
                         const slaDef = slaDefinicoes.find((s: any) => s.tipo_servico === tipoServico && s.prioridade === prioridade);
                         return slaDef ? (
-                          <p className="text-xs text-muted-foreground mt-1">⏱ SLA automático: {slaDef.prazo_horas}h</p>
+                          <p className="text-xs text-muted-foreground mt-1">SLA automático: {slaDef.prazo_horas}h</p>
                         ) : null;
                       })()}
                     </div>
@@ -2637,11 +2621,11 @@ export default function OrdensServico() {
                 </div>
                 <div className="flex items-start gap-2">
                   <RefreshCw className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                  <div><div className="text-xs text-muted-foreground">Status</div><div className="font-medium">{status || "Não iniciada"}</div></div>
+                  <div><div className="text-xs text-muted-foreground">Status</div><StatusDot tone={getStatusTone(status)}>{status || "Não iniciada"}</StatusDot></div>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="mt-0.5 text-sm">{PRIORIDADE_ICONS[prioridade] || "🟡"}</span>
-                  <div><div className="text-xs text-muted-foreground">Prioridade</div><div className="font-medium">{prioridade || "Média"}</div></div>
+                  <Flag className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div><div className="text-xs text-muted-foreground">Prioridade</div><StatusDot tone={PRIORIDADE_TONES[prioridade || "Média"] || "neutro"}>{prioridade || "Média"}</StatusDot></div>
                 </div>
                 <div className="flex items-start gap-2">
                   <Wrench className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
@@ -2687,8 +2671,8 @@ export default function OrdensServico() {
                   <CalendarIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div><div className="text-xs text-muted-foreground">Término</div><div className="font-medium text-xs">{dataTermino ? format(dataTermino, "dd/MM/yyyy") : "—"}</div></div>
                 </div>
-                <div className="rounded-lg bg-primary/5 border border-primary/10 p-3 mt-2">
-                  <p className="text-xs text-muted-foreground">ℹ️ As informações do resumo são atualizadas automaticamente conforme o preenchimento.</p>
+                <div className="rounded-lg bg-muted/40 border p-3 mt-2">
+                  <p className="text-xs text-muted-foreground">As informações do resumo são atualizadas automaticamente conforme o preenchimento.</p>
                 </div>
               </div>
             </div>
@@ -2741,12 +2725,12 @@ export default function OrdensServico() {
             <div className="space-y-3 py-2 text-sm">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
                 <div><span className="text-muted-foreground">Código:</span> <span className="font-medium">{viewing.codigo_os || "—"}</span></div>
-                <div><span className="text-muted-foreground">Status:</span> <span className="font-medium">{viewing.status || "—"}</span></div>
+                <div><span className="text-muted-foreground">Status:</span> <StatusDot tone={getStatusTone(viewing.status)}>{viewing.status || "—"}</StatusDot></div>
                 <div>
                   <span className="text-muted-foreground">Prioridade:</span>{" "}
-                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold border", PRIORIDADE_COLORS[viewing.prioridade || "Média"] || "")}>
-                    {PRIORIDADE_ICONS[viewing.prioridade || "Média"]} {viewing.prioridade || "Média"}
-                  </span>
+                  <StatusDot tone={PRIORIDADE_TONES[viewing.prioridade || "Média"] || "neutro"}>
+                    {viewing.prioridade || "Média"}
+                  </StatusDot>
                 </div>
                 <div><span className="text-muted-foreground">Bloco:</span> <span className="font-medium">{viewing.bloco_id ? blocosMap[viewing.bloco_id] || "—" : "—"}</span></div>
                 <div><span className="text-muted-foreground">Andar:</span> <span className="font-medium">{viewing.andar || "—"}</span></div>
@@ -2902,7 +2886,7 @@ export default function OrdensServico() {
               </Button>
             )}
             <Button variant="outline" onClick={() => setAssinaturaOpen(true)}>
-              ✍️ Assinar
+              <PenLine className="mr-2 h-4 w-4" /> Assinar
             </Button>
             <Button variant="outline" onClick={() => setViewing(null)}>Fechar</Button>
           </DialogFooter>
@@ -2937,9 +2921,9 @@ export default function OrdensServico() {
             <div className="space-y-4 py-2">
               <div className="text-sm text-muted-foreground">
                 OS <span className="font-medium text-foreground">{statusChangeOS.codigo_os}</span> — status atual:{" "}
-                <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium", getStatusColor(statusChangeOS.status))}>
+                <StatusDot tone={getStatusTone(statusChangeOS.status)}>
                   {statusChangeOS.status}
-                </span>
+                </StatusDot>
               </div>
               <div>
                 <label className="text-sm font-medium">Novo status</label>

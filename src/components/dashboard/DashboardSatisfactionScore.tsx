@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { TrendingUp, TrendingDown, Minus, Star } from "@/lib/icons";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 
 type AvalRow = { nota_geral: number | null; avaliado_em: string | null };
 
@@ -147,21 +148,18 @@ export default function DashboardSatisfactionScore() {
   const color = getColor(stats.media);
   const label = getLabel(stats.media);
 
-  const pillStyles: Record<string, { bg: string; color: string }> = {
-    "Excelente": { bg: "#E1F5EE", color: "#0F6E56" },
-    "Bom":       { bg: "#EAF3DE", color: "#3B6D11" },
-    "Regular":   { bg: "#FAEEDA", color: "#854F0B" },
-    "Crítico":   { bg: "#FCEBEB", color: "#A32D2D" },
+  const labelTones: Record<string, StatusTone> = {
+    "Excelente": "sucesso",
+    "Bom":       "sucesso",
+    "Regular":   "atencao",
+    "Crítico":   "perigo",
   };
-  const pill = pillStyles[label];
 
   return (
     <div className="rounded-xl border bg-card p-5 mb-6">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-semibold">Índice de Satisfação</h2>
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full" style={{ background: pill.bg, color: pill.color }}>
-          {label}
-        </span>
+        <StatusDot tone={labelTones[label]}>{label}</StatusDot>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-6">

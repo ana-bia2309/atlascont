@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 const Onboarding = () => {
   const navigate = useNavigate();
@@ -39,38 +41,40 @@ const Onboarding = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl"
+        className="w-full max-w-md rounded-lg border bg-card p-8"
       >
-        <h1 className="text-2xl font-bold text-slate-900">
+        <div className="mb-6 flex items-center justify-center gap-2">
+          <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain" />
+          <span className="font-bold text-primary">Atlas Control</span>
+        </div>
+
+        <h1 className="text-xl font-bold text-foreground">
           Criar empresa
         </h1>
 
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           Configure a empresa principal para começar a usar o Atlas.
         </p>
 
         <div className="mt-6">
-          <label className="text-sm font-medium text-slate-700">
+          <Label htmlFor="onboarding-company-name">
             Nome da empresa
-          </label>
-<input
-  value={companyName}
-  onChange={(e) => setCompanyName(e.target.value)}
-  placeholder="Ex: Atlas Engenharia"
-  className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-900"
-/>
+          </Label>
+          <Input
+            id="onboarding-company-name"
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            placeholder="Ex: Atlas Engenharia"
+            className="mt-2"
+          />
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-6 w-full rounded-lg bg-slate-950 px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
+        <Button type="submit" disabled={loading} className="mt-6 w-full">
           {loading ? "Criando..." : "Criar empresa"}
-        </button>
+        </Button>
       </form>
     </div>
   );

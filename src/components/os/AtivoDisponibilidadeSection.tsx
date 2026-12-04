@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } fro
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { StatusDot } from "@/components/ui/status-dot";
 import { CheckCircle2, XCircle, Clock } from "@/lib/icons";
 
 interface Props {
@@ -141,12 +142,11 @@ const AtivoDisponibilidadeSection = forwardRef<AtivoDisponibilidadeHandle, Props
   return (
     <div className="rounded-lg border bg-card p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${isIndisponivel ? "bg-red-500" : isDisponivel ? "bg-emerald-500" : "bg-zinc-300"}`} />
-        <span className="font-semibold text-sm">{ativoNome}</span>
+        <span className="font-semibold text-sm text-foreground">{ativoNome}</span>
         {temEscolha && (
-          <span className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full border ${isIndisponivel ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}`}>
+          <StatusDot tone={isIndisponivel ? "perigo" : "sucesso"} className="ml-auto text-xs">
             {isIndisponivel ? "Indisponível" : "Disponível"}
-          </span>
+          </StatusDot>
         )}
         {!osId && !temEscolha && (
           <span className="ml-auto text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
@@ -167,9 +167,9 @@ const AtivoDisponibilidadeSection = forwardRef<AtivoDisponibilidadeHandle, Props
       )}
 
       {registro?.disponibilidade === "disponivel" && registro.tempo_total_indisponivel > 0 && (
-        <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-md px-3 py-2">
-          <Clock className="h-4 w-4 text-zinc-500 shrink-0" />
-          <p className="text-xs text-zinc-600">
+        <div className="flex items-center gap-2 bg-muted/40 border rounded-md px-3 py-2">
+          <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+          <p className="text-xs text-muted-foreground">
             Tempo total indisponível: <span className="font-semibold">{formatDuration(registro.tempo_total_indisponivel)}</span>
           </p>
         </div>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { format, subMonths } from "date-fns";
 import { cn } from "@/lib/utils";
+import { StatusDot } from "@/components/ui/status-dot";
 
 type Padrao = {
   ativo_id: string;
@@ -124,7 +125,7 @@ export default function InvestigadorAutomatico() {
         <h3 className="text-sm font-semibold">Investigador Automático</h3>
       </div>
       <div className="flex items-center gap-2 text-emerald-600">
-        <span className="text-xs">✅ Nenhum padrão de falha recorrente detectado nos últimos 6 meses.</span>
+        <span className="text-xs">Nenhum padrão de falha recorrente detectado nos últimos 6 meses.</span>
       </div>
     </div>
   );
@@ -135,7 +136,7 @@ export default function InvestigadorAutomatico() {
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-amber-600" />
           <h3 className="text-sm font-semibold">Investigador Automático</h3>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border">
             {padroes.length} padrão(ões) detectado(s)
           </span>
         </div>
@@ -146,12 +147,7 @@ export default function InvestigadorAutomatico() {
 
       <div className="space-y-2">
         {padroes.map(p => (
-          <div key={p.ativo_id} className={cn(
-            "rounded-lg border p-3 space-y-1.5",
-            p.gravidade === "critica" && "border-red-200 bg-red-50/50",
-            p.gravidade === "alta" && "border-amber-200 bg-amber-50/50",
-            p.gravidade === "media" && "border-yellow-200 bg-yellow-50/30",
-          )}>
+          <div key={p.ativo_id} className="rounded-lg border bg-muted/40 p-3 space-y-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AlertTriangle className={cn("h-3.5 w-3.5 shrink-0",
@@ -163,13 +159,12 @@ export default function InvestigadorAutomatico() {
                   {p.ativo_codigo ? `${p.ativo_codigo} — ` : ""}{p.ativo_nome}
                 </span>
               </div>
-              <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-semibold shrink-0",
-                p.gravidade === "critica" && "bg-red-100 text-red-700",
-                p.gravidade === "alta" && "bg-amber-100 text-amber-700",
-                p.gravidade === "media" && "bg-yellow-100 text-yellow-700",
-              )}>
-                {p.gravidade === "critica" ? "🔴 Crítico" : p.gravidade === "alta" ? "🟠 Alto" : "🟡 Médio"}
-              </span>
+              <StatusDot
+                tone={p.gravidade === "critica" ? "perigo" : p.gravidade === "alta" ? "laranja" : "atencao"}
+                className="shrink-0 text-xs"
+              >
+                {p.gravidade === "critica" ? "Crítico" : p.gravidade === "alta" ? "Alto" : "Médio"}
+              </StatusDot>
             </div>
 
             <p className="text-xs text-muted-foreground pl-5">
@@ -179,7 +174,7 @@ export default function InvestigadorAutomatico() {
             </p>
 
             <p className="text-xs pl-5 font-medium text-muted-foreground">
-              ⚠️ Sugestão: {p.total_os >= 4
+              Sugestão: {p.total_os >= 4
                 ? "Avaliar substituição do equipamento ou revisão do dimensionamento."
                 : p.total_os >= 3
                 ? "Realizar inspeção detalhada e verificar causas raiz."

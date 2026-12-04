@@ -269,7 +269,7 @@ const MemorialMateriaisSection = forwardRef<MemorialHandle, Props>(
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold">Memorial de Cálculo</p>
+            <p className="text-sm font-semibold text-foreground">Memorial de Cálculo</p>
             <p className="text-xs text-muted-foreground">Grade de materiais × equipamentos</p>
           </div>
           {!readOnly && (
@@ -323,8 +323,8 @@ const MemorialMateriaisSection = forwardRef<MemorialHandle, Props>(
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-primary/5 border-b">
-                  <th className="text-left px-3 py-2.5 font-semibold text-foreground min-w-[200px] sticky left-0 bg-primary/5 z-10">
+                <tr className="bg-muted/40 border-b">
+                  <th className="text-left px-3 py-2.5 font-semibold text-foreground min-w-[200px] sticky left-0 bg-muted/40 z-10">
                     Material
                   </th>
                   <th className="text-center px-2 py-2.5 font-semibold text-muted-foreground w-16">
@@ -504,7 +504,7 @@ const MemorialMateriaisSection = forwardRef<MemorialHandle, Props>(
 
         {/* Summary card */}
         {grandTotalValor > 0 && (
-          <div className="rounded-lg border bg-primary/5 p-3 flex items-center justify-between">
+          <div className="rounded-lg border bg-muted/40 p-3 flex items-center justify-between">
             <p className="text-xs text-muted-foreground font-medium">Custo total do Memorial de Cálculo</p>
             <p className="text-lg font-bold text-primary">R$ {fmt(grandTotalValor)}</p>
           </div>

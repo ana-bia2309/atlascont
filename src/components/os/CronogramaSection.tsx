@@ -13,6 +13,7 @@ import {
 import { Plus, Pencil, Trash2, CalendarClock } from "@/lib/icons";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import HorasAtividadeSection from "./HorasAtividadeSection";
 import ActivityTimerControls from "./ActivityTimerControls";
@@ -277,10 +278,10 @@ export default function CronogramaSection({ osId, readOnly = false, currentProfi
     try { return format(new Date(d + "T00:00:00"), "dd/MM/yyyy"); } catch { return d; }
   };
 
-  const statusColor = (s: string) => {
-    if (s === "Concluído") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    if (s === "Em andamento") return "bg-sky-50 text-sky-700 border-sky-200";
-    return "bg-zinc-100 text-zinc-600 border-zinc-200";
+  const statusTone = (s: string): StatusTone => {
+    if (s === "Concluído") return "sucesso";
+    if (s === "Em andamento") return "info";
+    return "neutro";
   };
 
   // Calculate total time from activities
@@ -427,9 +428,7 @@ export default function CronogramaSection({ osId, readOnly = false, currentProfi
                   )}
                 </div>
                 <div className="flex items-center gap-2 ml-2 shrink-0">
-                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border ${statusColor(a.status)}`}>
-                    {a.status}
-                  </span>
+                  <StatusDot tone={statusTone(a.status)} className="text-xs">{a.status}</StatusDot>
                   {!readOnly && (
                     <>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(a)}>

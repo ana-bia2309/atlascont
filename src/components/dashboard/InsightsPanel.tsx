@@ -116,7 +116,7 @@ export default function InsightsPanel({ rows, blocoMap }: Props) {
 
   const totalAbertas = rows.filter((r) => !isFinishedStatus(r.status)).length;
   if (totalAbertas === 0 && rows.length > 0) {
-    insights.push({ icon: CheckCircle2, text: "Todas as O.S. estão concluídas! 🎉", type: "success" });
+    insights.push({ icon: CheckCircle2, text: "Todas as O.S. estão concluídas!", type: "success" });
   }
 
   const typeStyles = {

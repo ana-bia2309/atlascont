@@ -9,9 +9,9 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { Badge } from "@/components/ui/badge";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Search, ClipboardList, Box } from "@/lib/icons";
-import { getStatusColor } from "@/lib/os-status";
+import { getStatusTone } from "@/lib/os-status";
 
 type SearchResult = {
   id: string;
@@ -195,9 +195,9 @@ const companyId = profile.company_id;
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{item.title}</span>
                             {item.status && (
-                              <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getStatusColor(item.status)}`}>
+                              <StatusDot tone={getStatusTone(item.status)} className="text-xs">
                                 {item.status}
-                              </Badge>
+                              </StatusDot>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">{item.subtitle}</p>
