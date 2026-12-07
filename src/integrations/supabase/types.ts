@@ -1890,6 +1890,7 @@ export type Database = {
       }
       estoque: {
         Row: {
+          aviso_baixo_enviado: boolean
           company_id: string | null
           created_at: string | null
           id: string
@@ -1900,6 +1901,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          aviso_baixo_enviado?: boolean
           company_id?: string | null
           created_at?: string | null
           id?: string
@@ -1910,6 +1912,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          aviso_baixo_enviado?: boolean
           company_id?: string | null
           created_at?: string | null
           id?: string

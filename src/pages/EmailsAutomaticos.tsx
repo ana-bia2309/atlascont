@@ -25,6 +25,7 @@ const AVISOS: { chave: string; titulo: string; quando: string }[] = [
   { chave: "chamado_qr", titulo: "Chamado aberto pelo QR Code", quando: "Na hora em que alguém abre um chamado pelo QR do equipamento" },
   { chave: "documentos", titulo: "Documentos vencendo ou vencidos", quando: "Todo dia às 8h, só quando um documento entra no prazo de aviso ou vence" },
   { chave: "os_atrasadas", titulo: "O.S. que passaram do prazo", quando: "Todo dia às 8h, só as que ficaram atrasadas desde o último aviso" },
+  { chave: "estoque_baixo", titulo: "Estoque abaixo do mínimo", quando: "Todo dia às 8h, quando um material fica abaixo da quantidade mínima" },
   { chave: "relatorio_mensal", titulo: "Resumo do mês", quando: "Dia 1 de cada mês às 8h, com os números do mês anterior" },
 ];
 

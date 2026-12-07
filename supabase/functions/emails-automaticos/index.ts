@@ -23,7 +23,7 @@ type Fila = { id: string; company_id: string; tipo: string; referencia: string; 
 type Email = { tipo: string; referencia: string; assunto: string; html: string; itens: string[] };
 
 const ALERTA_DO_TIPO: Record<string, string> = {
-  orcamento: "orcamento", chamado_qr: "chamado_qr", documento: "documentos", os_atrasada: "os_atrasadas", relatorio_mensal: "relatorio_mensal",
+  orcamento: "orcamento", chamado_qr: "chamado_qr", documento: "documentos", os_atrasada: "os_atrasadas", estoque: "estoque_baixo", relatorio_mensal: "relatorio_mensal",
 };
 const PADRAO = { ativo: true, enviar_para_admins: true, destinatarios_extras: [] as string[], alertas: {} as Record<string, boolean> };
 
@@ -85,10 +85,12 @@ function emailChamado(empresa: string, f: Fila): Email {
 function emailAvisosDoDia(empresa: string, itens: Fila[]): Email {
   const docs = itens.filter((i) => i.tipo === "documento").sort((a, b) => (a.dados.dias ?? 0) - (b.dados.dias ?? 0));
   const oss = itens.filter((i) => i.tipo === "os_atrasada").sort((a, b) => (b.dados.dias_atraso ?? 0) - (a.dados.dias_atraso ?? 0));
+  const est = itens.filter((i) => i.tipo === "estoque").sort((a, b) => String(a.dados.material).localeCompare(String(b.dados.material)));
   const partes: string[] = [];
   if (docs.length) partes.push(`${docs.length} documento${docs.length > 1 ? "s" : ""}`);
   if (oss.length) partes.push(`${oss.length} O.S. atrasada${oss.length > 1 ? "s" : ""}`);
-  const assunto = `Avisos do dia — ${partes.join(" e ")}`;
+  if (est.length) partes.push(`${est.length} ite${est.length > 1 ? "ns" : "m"} de estoque`);
+  const assunto = `Avisos do dia — ${partes.length > 1 ? partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1] : partes[0]}`;
   let corpo = "";
   if (docs.length) {
     corpo += `<div style="font-weight:bold;color:#39345B;margin:0 0 8px">Documentos e vencimentos</div><ul style="margin:0 0 18px;padding-left:18px">` +
@@ -105,7 +107,19 @@ function emailAvisosDoDia(empresa: string, itens: Fila[]): Email {
         return `<li style="margin-bottom:6px"><b>${esc(d.codigo_os || "")}</b> — ${esc(d.titulo || "")}${d.unidade ? ` · ${esc(d.unidade)}` : ""}<br><span style="color:#5F6675">prazo ${data(d.prazo)} · ${d.dias_atraso} dia${d.dias_atraso === 1 ? "" : "s"} de atraso · ${esc(d.status || "")}</span></li>`;
       }).join("") + (oss.length > 40 ? `<li>e mais ${oss.length - 40}…</li>` : "") + `</ul>`;
   }
-  const botao = docs.length && !oss.length ? { texto: "Abrir documentos", url: `${SITE}/documentos` } : { texto: "Abrir o Atlas Control", url: `${SITE}/dashboard` };
+  if (est.length) {
+    corpo += `<div style="font-weight:bold;color:#39345B;margin:18px 0 8px">Estoque abaixo do mínimo</div><ul style="margin:0;padding-left:18px">` +
+      est.slice(0, 60).map((i) => {
+        const d = i.dados;
+        const qtd = (v: unknown) => Number(v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+        const situacao = Number(d.disponivel) <= 0 ? `<span style="color:#DC2626;font-weight:bold">zerado</span>` : `restam ${qtd(d.disponivel)} ${esc(d.unidade || "")}`;
+        return `<li style="margin-bottom:6px">${d.codigo ? `<b>${esc(d.codigo)}</b> — ` : ""}${esc(d.material)}<br><span style="color:#5F6675">${situacao} · mínimo ${qtd(d.minimo)} ${esc(d.unidade || "")}</span></li>`;
+      }).join("") + (est.length > 60 ? `<li>e mais ${est.length - 60}…</li>` : "") + `</ul>`;
+  }
+  const soUmTipo = [docs.length, oss.length, est.length].filter(Boolean).length === 1;
+  const botao = soUmTipo && docs.length ? { texto: "Abrir documentos", url: `${SITE}/documentos` }
+    : soUmTipo && est.length ? { texto: "Abrir o estoque", url: `${SITE}/estoque` }
+    : { texto: "Abrir o Atlas Control", url: `${SITE}/dashboard` };
   return { tipo: "avisos_do_dia", referencia: `${hojeLocal()}:${crypto.randomUUID().slice(0, 8)}`, assunto, html: modelo(empresa, assunto, corpo, botao), itens: itens.map((i) => i.id) };
 }
 
@@ -194,7 +208,7 @@ async function processar(admin: SupabaseClient) {
       else if (f.tipo === "chamado_qr") lote.push(emailChamado(empresa, f));
       else if (f.tipo === "relatorio_mensal") lote.push(emailRelatorioMensal(empresa, f));
     }
-    const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada");
+    const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada" || f.tipo === "estoque");
     if (diarios.length) lote.push(emailAvisosDoDia(empresa, diarios));
 
     const para = await destinatarios(admin, companyId, cfg);
