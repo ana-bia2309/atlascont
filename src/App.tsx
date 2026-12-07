@@ -1,88 +1,91 @@
-import Materiais from "@/pages/Materiais";
-import HistoricoReajustes from "@/pages/HistoricoReajustes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { SpeedInsights } from "@vercel/speed-insights/react"
 import { AuthProvider } from "@/hooks/useAuth";
 import Layout from "@/components/Layout";
-import TiposSistema from "@/pages/TiposSistema";
 import ScrollToTop from "@/components/ScrollToTop";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import AtivoPublico from "@/pages/AtivoPublico";
-import AtivoDetalhes from "@/pages/AtivoDetalhes";
-import AtivoEtiquetas from "@/pages/AtivoEtiquetas";
-import Ativos from "@/pages/Ativos";
-import Blocos from "@/pages/Blocos";
-import Cronogramas from "@/pages/Cronogramas";
-import Dashboard from "@/pages/Dashboard";
-import Gastos from "@/pages/Gastos";
-import NotFound from "@/pages/NotFound";
-import OSPublica from "@/pages/OSPublica";
-import OrdensServico from "@/pages/OrdensServico";
-import MinhasOrdensServico from "@/pages/MinhasOrdensServico";
-import RelatorioMensal from "@/pages/RelatorioMensal";
-import Relatorios from "@/pages/Relatorios";
-import ControleAcesso from "@/pages/ControleAcesso";
-import Login from "@/pages/Login";
-import Apresentacao from "@/pages/Apresentacao";
-import TermosUso from "@/pages/TermosUso";
-import PoliticaPrivacidade from "@/pages/PoliticaPrivacidade";
-import ResetPassword from "@/pages/ResetPassword";
+import { Suspense } from "react";
+import { lazyPage } from "@/lib/lazyPage";
+import { CarregandoTela } from "@/components/CarregandoTela";
 
-import HistoricoAtividades from "@/pages/HistoricoAtividades";
-import PerfisAcesso from "@/pages/PerfisAcesso";
-import SolicitarAcesso from "@/pages/SolicitarAcesso";
-import SlaDefinicoes from "@/pages/SlaDefinicoes";
-import PlanosManutencao from "@/pages/PlanosManutencao";
-import ChecklistTemplates from "@/pages/ChecklistTemplates";
-import TiposGasto from "@/pages/TiposGasto";
-import TiposAtividade from "@/pages/TiposAtividade";
-import RelatorioHomemHora from "@/pages/RelatorioHomemHora";
-import OrdensPreventivas from "@/pages/OrdensPreventivas";
-import Chamados from "@/pages/Chamados";
-import ChamadosOS from "@/pages/ChamadosOS";
-import ChamadosExternos from "@/pages/ChamadosExternos";
-import AuthCallback from "@/pages/AuthCallback";
-import Onboarding from "@/pages/Onboarding";
-import Aprovacoes from "@/pages/Aprovacoes";
-import Avaliacoes from "@/pages/Avaliacoes";
-import AvaliacaoDetalhe from "@/pages/AvaliacaoDetalhe";
-import RelatoriosAvaliacoes from "@/pages/RelatoriosAvaliacoes";
-import RelatorioAtivos from "@/pages/RelatorioAtivos";
-import IAAtlas from "@/pages/IAAtlas";
-import OsCamposConfig from "@/pages/OsCamposConfig";
-import RegrasPrioridade from "@/pages/RegrasPrioridade";
-import Estoque from "@/pages/Estoque";
-import CentralPlanejamento from "@/pages/CentralPlanejamento";
-import Agenda from "@/pages/Agenda";
-import Kanban from "@/pages/Kanban";
-import Canvas from "@/pages/Canvas";
-import PedidosCompra from "@/pages/PedidosCompra";
-import PedidosRecebidos from "@/pages/PedidosRecebidos";
-import DiagnosticoFalhas from "@/pages/DiagnosticoFalhas";
-import MapaAtivos from "@/pages/MapaAtivos";
-import RelatorioTecnicos from "@/pages/RelatorioTecnicos";
-import Boletos from "@/pages/Boletos";
-import GerenciarEmpresas from "@/pages/GerenciarEmpresas";
-import ErrosSistema from "@/pages/ErrosSistema";
-import PortalCliente from "@/pages/PortalCliente";
-import RelatorioSaudeAtivos from "@/pages/RelatorioSaudeAtivos";
-import RelatorioConfiabilidade from "@/pages/RelatorioConfiabilidade";
-import Documentos from "@/pages/Documentos";
-import Pmoc from "@/pages/Pmoc";
-import Medicao from "@/pages/Medicao";
-import OrcamentoPublico from "@/pages/OrcamentoPublico";
-import RelatorioGeralOS from "@/pages/RelatorioGeralOS";
-import RelatorioMateriais from "@/pages/RelatorioMateriais";
-import RelatorioConsolidadoMateriais from "@/pages/RelatorioConsolidadoMateriais";
-import RelatorioFluxoMateriais from "@/pages/RelatorioFluxoMateriais";
-import RelatorioIMR from "@/pages/RelatorioIMR";
-import RelatorioSimplificadoOS from "@/pages/RelatorioSimplificadoOS";
-import RelatorioGastoEquipamento from "@/pages/RelatorioGastoEquipamento";
-import GestaoEmprestimos from "@/pages/GestaoEmprestimos";
-import MeusEmprestimos from "@/pages/MeusEmprestimos";
+const Materiais = lazyPage(() => import("@/pages/Materiais"));
+const HistoricoReajustes = lazyPage(() => import("@/pages/HistoricoReajustes"));
+const TiposSistema = lazyPage(() => import("@/pages/TiposSistema"));
+const AtivoPublico = lazyPage(() => import("@/pages/AtivoPublico"));
+const AtivoDetalhes = lazyPage(() => import("@/pages/AtivoDetalhes"));
+const AtivoEtiquetas = lazyPage(() => import("@/pages/AtivoEtiquetas"));
+const Ativos = lazyPage(() => import("@/pages/Ativos"));
+const Blocos = lazyPage(() => import("@/pages/Blocos"));
+const Cronogramas = lazyPage(() => import("@/pages/Cronogramas"));
+const Dashboard = lazyPage(() => import("@/pages/Dashboard"));
+const Gastos = lazyPage(() => import("@/pages/Gastos"));
+const NotFound = lazyPage(() => import("@/pages/NotFound"));
+const OSPublica = lazyPage(() => import("@/pages/OSPublica"));
+const OrdensServico = lazyPage(() => import("@/pages/OrdensServico"));
+const MinhasOrdensServico = lazyPage(() => import("@/pages/MinhasOrdensServico"));
+const RelatorioMensal = lazyPage(() => import("@/pages/RelatorioMensal"));
+const Relatorios = lazyPage(() => import("@/pages/Relatorios"));
+const ControleAcesso = lazyPage(() => import("@/pages/ControleAcesso"));
+const Login = lazyPage(() => import("@/pages/Login"));
+const Apresentacao = lazyPage(() => import("@/pages/Apresentacao"));
+const TermosUso = lazyPage(() => import("@/pages/TermosUso"));
+const PoliticaPrivacidade = lazyPage(() => import("@/pages/PoliticaPrivacidade"));
+const ResetPassword = lazyPage(() => import("@/pages/ResetPassword"));
+const HistoricoAtividades = lazyPage(() => import("@/pages/HistoricoAtividades"));
+const PerfisAcesso = lazyPage(() => import("@/pages/PerfisAcesso"));
+const SolicitarAcesso = lazyPage(() => import("@/pages/SolicitarAcesso"));
+const SlaDefinicoes = lazyPage(() => import("@/pages/SlaDefinicoes"));
+const PlanosManutencao = lazyPage(() => import("@/pages/PlanosManutencao"));
+const ChecklistTemplates = lazyPage(() => import("@/pages/ChecklistTemplates"));
+const TiposGasto = lazyPage(() => import("@/pages/TiposGasto"));
+const TiposAtividade = lazyPage(() => import("@/pages/TiposAtividade"));
+const RelatorioHomemHora = lazyPage(() => import("@/pages/RelatorioHomemHora"));
+const OrdensPreventivas = lazyPage(() => import("@/pages/OrdensPreventivas"));
+const Chamados = lazyPage(() => import("@/pages/Chamados"));
+const ChamadosOS = lazyPage(() => import("@/pages/ChamadosOS"));
+const ChamadosExternos = lazyPage(() => import("@/pages/ChamadosExternos"));
+const AuthCallback = lazyPage(() => import("@/pages/AuthCallback"));
+const Onboarding = lazyPage(() => import("@/pages/Onboarding"));
+const Aprovacoes = lazyPage(() => import("@/pages/Aprovacoes"));
+const Avaliacoes = lazyPage(() => import("@/pages/Avaliacoes"));
+const AvaliacaoDetalhe = lazyPage(() => import("@/pages/AvaliacaoDetalhe"));
+const RelatoriosAvaliacoes = lazyPage(() => import("@/pages/RelatoriosAvaliacoes"));
+const RelatorioAtivos = lazyPage(() => import("@/pages/RelatorioAtivos"));
+const IAAtlas = lazyPage(() => import("@/pages/IAAtlas"));
+const OsCamposConfig = lazyPage(() => import("@/pages/OsCamposConfig"));
+const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
+const Estoque = lazyPage(() => import("@/pages/Estoque"));
+const CentralPlanejamento = lazyPage(() => import("@/pages/CentralPlanejamento"));
+const Agenda = lazyPage(() => import("@/pages/Agenda"));
+const Kanban = lazyPage(() => import("@/pages/Kanban"));
+const Canvas = lazyPage(() => import("@/pages/Canvas"));
+const PedidosCompra = lazyPage(() => import("@/pages/PedidosCompra"));
+const PedidosRecebidos = lazyPage(() => import("@/pages/PedidosRecebidos"));
+const DiagnosticoFalhas = lazyPage(() => import("@/pages/DiagnosticoFalhas"));
+const MapaAtivos = lazyPage(() => import("@/pages/MapaAtivos"));
+const RelatorioTecnicos = lazyPage(() => import("@/pages/RelatorioTecnicos"));
+const Boletos = lazyPage(() => import("@/pages/Boletos"));
+const GerenciarEmpresas = lazyPage(() => import("@/pages/GerenciarEmpresas"));
+const ErrosSistema = lazyPage(() => import("@/pages/ErrosSistema"));
+const PortalCliente = lazyPage(() => import("@/pages/PortalCliente"));
+const RelatorioSaudeAtivos = lazyPage(() => import("@/pages/RelatorioSaudeAtivos"));
+const RelatorioConfiabilidade = lazyPage(() => import("@/pages/RelatorioConfiabilidade"));
+const Documentos = lazyPage(() => import("@/pages/Documentos"));
+const Pmoc = lazyPage(() => import("@/pages/Pmoc"));
+const Medicao = lazyPage(() => import("@/pages/Medicao"));
+const OrcamentoPublico = lazyPage(() => import("@/pages/OrcamentoPublico"));
+const RelatorioGeralOS = lazyPage(() => import("@/pages/RelatorioGeralOS"));
+const RelatorioMateriais = lazyPage(() => import("@/pages/RelatorioMateriais"));
+const RelatorioConsolidadoMateriais = lazyPage(() => import("@/pages/RelatorioConsolidadoMateriais"));
+const RelatorioFluxoMateriais = lazyPage(() => import("@/pages/RelatorioFluxoMateriais"));
+const RelatorioIMR = lazyPage(() => import("@/pages/RelatorioIMR"));
+const RelatorioSimplificadoOS = lazyPage(() => import("@/pages/RelatorioSimplificadoOS"));
+const RelatorioGastoEquipamento = lazyPage(() => import("@/pages/RelatorioGastoEquipamento"));
+const GestaoEmprestimos = lazyPage(() => import("@/pages/GestaoEmprestimos"));
+const MeusEmprestimos = lazyPage(() => import("@/pages/MeusEmprestimos"));
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -92,6 +95,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <ScrollToTop />
+          <Suspense fallback={<CarregandoTela />}>
           <Routes>
             <Route path="/" element={<Apresentacao />} />
             <Route element={<Layout />}>
@@ -171,6 +175,7 @@ const App = () => (
             <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

@@ -1,0 +1,27 @@
+# Verificação automática: roda a cada "git push" no GitHub.
+# Confere se o código compila, se os testes passam e se o site gera sem erro.
+# Se algo quebrar, o GitHub mostra um X vermelho no commit e avisa por e-mail.
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - name: Tipos (TypeScript)
+        run: npx tsc -p tsconfig.app.json --noEmit
+      - name: Testes automáticos
+        run: npm test
+      - name: Gerar o site
+        run: npm run build

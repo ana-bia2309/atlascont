@@ -19,6 +19,8 @@ import { Plus, Trash2, RefreshCw, Search, CheckCircle2, X, Pencil, Download, Cop
 import { format, differenceInDays, parseISO, addMonths } from "date-fns";
 import { cn } from "@/lib/utils";
 
+const BUCKET_BOLETOS = "boletos";
+
 type Boleto = {
   id: string;
   descricao: string;
@@ -109,6 +111,15 @@ export default function Boletos() {
   // --- Dialog Foto ---
   const [fotoDialog, setFotoDialog] = useState(false);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const [fotoEhPdf, setFotoEhPdf] = useState(false);
+
+  /** Os arquivos ficam num local privado: gera um link temporário (10 min). Links antigos (https) são usados como estão. */
+  const linkArquivo = async (valor: string | null) => {
+    if (!valor) return null;
+    if (/^https?:\/\//.test(valor)) return valor;
+    const { data } = await supabase.storage.from(BUCKET_BOLETOS).createSignedUrl(valor, 600);
+    return data?.signedUrl || null;
+  };
 
   // --- Alertas ---
   const [diasAlerta, setDiasAlerta] = useState<number>(() => {
@@ -220,12 +231,10 @@ export default function Boletos() {
       let foto_boleto_url = editing?.foto_boleto_url || null;
       if (fotoBoletoFile) {
         const ext = fotoBoletoFile.name.split(".").pop();
-        const path = `boletos/fotos/${companyId}/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from("attachments").upload(path, fotoBoletoFile, { upsert: true });
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from("attachments").getPublicUrl(path);
-          foto_boleto_url = urlData.publicUrl;
-        }
+        const path = `${companyId}/fotos/${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from(BUCKET_BOLETOS).upload(path, fotoBoletoFile, { upsert: true });
+        if (uploadError) throw new Error(`Não foi possível enviar a foto do boleto: ${uploadError.message}`);
+        foto_boleto_url = path;
       }
       const payload = {
         company_id: companyId,
@@ -287,12 +296,10 @@ export default function Boletos() {
       let comprovante_url = null;
       if (comprovanteFile) {
         const ext = comprovanteFile.name.split(".").pop();
-        const path = `boletos/${companyId}/${pagamentoBoleto.id}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from("attachments").upload(path, comprovanteFile, { upsert: true });
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from("attachments").getPublicUrl(path);
-          comprovante_url = urlData.publicUrl;
-        }
+        const path = `${companyId}/comprovantes/${pagamentoBoleto.id}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from(BUCKET_BOLETOS).upload(path, comprovanteFile, { upsert: true });
+        if (uploadError) throw new Error(`Não foi possível enviar o comprovante: ${uploadError.message}`);
+        comprovante_url = path;
       }
       await (supabase as any).from("boletos").update({
         status: "pago",
@@ -364,7 +371,8 @@ export default function Boletos() {
       codigo_barras: b.codigo_barras || "", banco_emissor: b.banco_emissor || "",
       categoria: b.categoria || "", recorrencia: b.recorrencia || "nenhuma",
     });
-    setFotoPreview(b.foto_boleto_url || null);
+    setFotoPreview(null);
+    linkArquivo(b.foto_boleto_url).then(setFotoPreview);
     setDialogOpen(true);
   };
 
@@ -545,7 +553,7 @@ export default function Boletos() {
                 <TableCell>
                   <div className="flex items-center gap-2">
                     {b.foto_boleto_url && (
-                      <button onClick={() => { setFotoUrl(b.foto_boleto_url); setFotoDialog(true); }}
+                      <button onClick={async () => { setFotoEhPdf((b.foto_boleto_url || "").toLowerCase().split("?")[0].endsWith(".pdf")); setFotoUrl(await linkArquivo(b.foto_boleto_url)); setFotoDialog(true); }}
                         className="text-blue-500 hover:text-blue-700" title="Ver foto do boleto">
                         <Image className="h-4 w-4" />
                       </button>
@@ -586,9 +594,14 @@ export default function Boletos() {
                       <p>{format(parseISO(b.data_pagamento), "dd/MM/yyyy")}</p>
                       {b.valor_pago != null && <p className="text-emerald-700 font-medium">R$ {Number(b.valor_pago).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>}
                       {b.comprovante_url && (
-                        <a href={b.comprovante_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                        <button type="button" className="text-primary hover:underline flex items-center gap-1"
+                          onClick={async () => {
+                            const janela = window.open("", "_blank");
+                            const link = await linkArquivo(b.comprovante_url);
+                            if (janela && link) janela.location.href = link; else janela?.close();
+                          }}>
                           <Download className="h-3 w-3" /> Comprovante
-                        </a>
+                        </button>
                       )}
                     </div>
                   ) : "—"}
@@ -754,7 +767,7 @@ export default function Boletos() {
         <DialogContent className="sm:max-w-[700px]">
           <DialogHeader><DialogTitle>Foto do Boleto</DialogTitle></DialogHeader>
           {fotoUrl && (
-            fotoUrl.endsWith(".pdf") ? (
+            fotoEhPdf ? (
               <iframe src={fotoUrl} className="w-full h-[500px] rounded-md border" />
             ) : (
               <img src={fotoUrl} alt="Boleto" className="w-full rounded-md border object-contain max-h-[500px]" />

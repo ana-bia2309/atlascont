@@ -1,4 +1,5 @@
-import { useEffect, useState, useRef } from "react";
+import { Suspense, useEffect, useState, useRef } from "react";
+import { CarregandoTela } from "@/components/CarregandoTela";
 import { Moon, Sun } from "@/lib/icons";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -298,7 +299,9 @@ return (
           <main className="flex-1 p-6">
             {/* Cada tela fica isolada: se uma quebrar, o menu continua funcionando e o erro é registrado */}
             <ErrorBoundary key={location.pathname}>
-              <Outlet />
+              <Suspense fallback={<CarregandoTela dentroDoLayout />}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </main>
           {/* Painel de boas-vindas: só no primeiro acesso de cada usuário */}

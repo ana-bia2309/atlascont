@@ -98,25 +98,25 @@ export async function createAttachmentAccessUrl(record: AttachmentStorageRecord)
   }
 
   const { bucket, path } = resolved;
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  const access_url = data.publicUrl || null;
+  // Os anexos são privados: o link é temporário (10 minutos) e só funciona para quem tem acesso à O.S.
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 600);
+  const access_url = data?.signedUrl || null;
 
   log("info", "Attachment access URL generated", {
     bucket,
     path,
-    access_strategy: "public-url",
-    access_url,
+    access_strategy: "signed-url",
   });
 
-  if (!access_url) {
-    throw new Error("Não foi possível gerar a URL do anexo.");
+  if (error || !access_url) {
+    throw new Error(error?.message || "Não foi possível gerar a URL do anexo.");
   }
 
   return {
     bucket,
     path,
     access_url,
-    access_strategy: "public-url" as const,
+    access_strategy: "signed-url" as const,
   };
 }
 
@@ -135,13 +135,13 @@ export async function fetchAttachmentBlob(record: AttachmentStorageRecord) {
   }
 
   const { bucket, path } = resolved;
-  const access = await createAttachmentAccessUrl(record);
+  // Baixa direto pelo SDK, com a sessão do usuário (o bucket é privado)
+  const access = { access_url: null as string | null, access_strategy: "sdk-download" as const };
 
   log("info", "Fetching attachment blob", {
     record: serializeAttachmentDebugRecord(record),
     bucket,
     path,
-    access_url: access.access_url,
     access_strategy: access.access_strategy,
   });
 

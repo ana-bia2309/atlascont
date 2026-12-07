@@ -39,7 +39,7 @@ export default function OrcamentoPublico() {
 
   const carregar = async () => {
     const { data: d } = await supabase.rpc("orcamento_publico", { p_token: token });
-    setOrc((d as unknown as Orcamento) || null);
+    setOrc(d && typeof d === "object" && !Array.isArray(d) ? { ...(d as unknown as Orcamento), itens: (d as unknown as Orcamento).itens || [] } : null);
     setCarregando(false);
   };
 
