@@ -4,6 +4,7 @@ import { AlertTriangle, Clock, CalendarClock, Bell } from "@/lib/icons";
 import { isToday, isBefore, startOfDay, format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { isFinishedStatus } from "@/lib/os-status";
+import { situacaoDocumento } from "@/lib/documentos";
 
 interface OsRow {
   status?: string | null;
@@ -48,11 +49,13 @@ export default function AlertsPanel({
   atividades,
   cronogramas,
   blocoMap,
+  documentos = [],
 }: {
   osRows: OsRow[];
   atividades: AtividadeRow[];
   cronogramas: CronoRow[];
   blocoMap: Map<string, string>;
+  documentos?: { tipo: string; data_validade: string | null; alertar_dias: number | null; bloco_id: string | null }[];
 }) {
   const navigate = useNavigate();
 
@@ -172,8 +175,32 @@ export default function AlertsPanel({
       });
     }
 
+    // Documentos obrigatórios vencidos ou vencendo
+    const docVencidos = documentos.filter((d) => situacaoDocumento(d) === "vencido");
+    const docVencendo = documentos.filter((d) => situacaoDocumento(d) === "vencendo");
+    const descreverDoc = (d: (typeof documentos)[number]) =>
+      `${d.tipo}${d.bloco_id && blocoMap.get(d.bloco_id) ? ` (${blocoMap.get(d.bloco_id)})` : ""} — ${d.data_validade ? format(new Date(d.data_validade + "T00:00:00"), "dd/MM/yyyy") : ""}`;
+    if (docVencidos.length > 0) {
+      result.unshift({
+        type: "danger",
+        icon: AlertTriangle,
+        title: `${docVencidos.length} documento${docVencidos.length === 1 ? "" : "s"} vencido${docVencidos.length === 1 ? "" : "s"}`,
+        detail: docVencidos.slice(0, 4).map(descreverDoc).join(" • ") + (docVencidos.length > 4 ? ` e mais ${docVencidos.length - 4}` : ""),
+        to: "/documentos",
+      });
+    }
+    if (docVencendo.length > 0) {
+      result.push({
+        type: "warning",
+        icon: CalendarClock,
+        title: `${docVencendo.length} documento${docVencendo.length === 1 ? "" : "s"} vence${docVencendo.length === 1 ? "" : "m"} em breve`,
+        detail: docVencendo.slice(0, 4).map(descreverDoc).join(" • ") + (docVencendo.length > 4 ? ` e mais ${docVencendo.length - 4}` : ""),
+        to: "/documentos",
+      });
+    }
+
     return result;
-  }, [osRows, atividades, cronogramas, blocoMap]);
+  }, [osRows, atividades, cronogramas, blocoMap, documentos]);
 
   if (alerts.length === 0) {
     return (

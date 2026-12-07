@@ -125,6 +125,16 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "criar", "editar", "excluir"],
   },
   {
+    screen: "documentos",
+    label: "Documentos e Vencimentos",
+    actions: ["visualizar", "criar", "editar", "excluir"],
+  },
+  {
+    screen: "pmoc",
+    label: "PMOC",
+    actions: ["visualizar", "editar", "exportar"],
+  },
+  {
     screen: "avaliacoes",
     label: "Avaliações de O.S.",
     actions: ["visualizar", "avaliar", "avaliar_qualquer", "reabrir", "exportar"],
@@ -185,6 +195,8 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/estoque": "estoque",
   "/pedidos-compra": "pedidos_compra",
   "/pedidos-recebidos": "pedidos_compra",
+  "/documentos": "documentos",
+  "/pmoc": "pmoc",
 };
 
 export const ROUTE_PRIORITY: string[] = [

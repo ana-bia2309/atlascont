@@ -23,6 +23,8 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
       { key: "menu.os.chamados-externos", label: "Chamados Externos" },
       { key: "menu.os.preventivas", label: "Planos de Manutenção" },
       { key: "menu.os.ordens-preventivas", label: "Ordens Preventivas" },
+      { key: "menu.os.documentos", label: "Documentos e Vencimentos" },
+      { key: "menu.os.pmoc", label: "PMOC" },
       { key: "menu.os.chamados", label: "Chamados" },
       { key: "menu.os.relatorios", label: "Relatórios" },
       { key: "menu.os.relatorio-homem-hora", label: "Relatório Homem-Hora" },
@@ -100,6 +102,8 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/mapa-ativos": "menu.cadastros.mapa-ativos",
   "/boletos": "menu.custos.boletos",
   "/sla": "menu.os.sla",
+  "/documentos": "menu.os.documentos",
+  "/pmoc": "menu.os.pmoc",
 };
 
 /** Map sidebar item URLs → menu keys (same as ROUTE_TO_MENU_KEY but keyed for sidebar use) */

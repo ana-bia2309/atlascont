@@ -1,6 +1,6 @@
 import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
-  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
+  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart,
   Users, TrendingUp, Star, ArrowLeftRight,
 } from "@/lib/icons";
@@ -92,6 +92,12 @@ const preventivaGroup: MenuGroup = {
       url: "/chamados",
       icon: MessagesSquare,
       iconColor: "#F97316"
+    },
+    {
+      title: "Documentos e Vencimentos",
+      url: "/documentos",
+      icon: FileText,
+      requiredPermission: "documentos.visualizar"
     },
   ],
 };

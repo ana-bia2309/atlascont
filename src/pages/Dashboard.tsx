@@ -152,11 +152,18 @@ export default function Dashboard() {
   const [prioStats, setPrioStats] = useState<Record<string, number>>({ Baixa: 0, Média: 0, Alta: 0, Crítica: 0 });
   const [atividades, setAtividades] = useState<AtividadeGlobal[]>([]);
   const [cronogramasList, setCronogramasList] = useState<any[]>([]);
+  const [documentosAlerta, setDocumentosAlerta] = useState<any[]>([]);
   const [gastosPorOs, setGastosPorOs] = useState<{ osId: string; codigoOs: string; equipamentos: string; total: number }[]>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, string>>(new Map());
   const [ordensPreventivasCount, setOrdensPreventivasCount] = useState(0);
 
   const { companyId } = useCompany();
+  useEffect(() => {
+    if (!companyId) return;
+    (supabase as any).from("documentos_prediais").select("tipo, data_validade, alertar_dias, bloco_id")
+      .eq("company_id", companyId).not("data_validade", "is", null)
+      .then(({ data }: any) => setDocumentosAlerta(data || []));
+  }, [companyId]);
 
   const fetchStats = useCallback(async () => {
     if (!companyId) return;
@@ -618,7 +625,7 @@ useRealtime(
             </div>
           )}
 
-          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} />
+          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} />
           <InsightsPanel rows={rawRows} blocoMap={blocoMap} />
           <InvestigadorAutomatico />
 

@@ -22,7 +22,7 @@ export const COMPANY_MODULES: CompanyModule[] = [
     screens: [
       "painel_os", "minhas_os", "cronogramas", "preventivas", "checklist_templates",
       "ordens_preventivas", "relatorios", "relatorio_hh", "sla", "chamados_os",
-      "chamados_externos", "avaliacoes",
+      "chamados_externos", "avaliacoes", "documentos", "pmoc",
     ],
   },
   {
