@@ -63,13 +63,19 @@ Deno.serve(async (req) => {
     // Gestor do contrato (portal do cliente) pode cadastrar quem abre chamados:
     // sempre com o papel "Visualização", sem perfil de acesso e na própria empresa.
     let contratoConvite: string | null = null;
-    if (!isAdmin) {
-      const contratoId = typeof corpo.contrato_id === "string" ? corpo.contrato_id : "";
-      const { data: gestor } = contratoId
-        ? await adminClient.from("contrato_gestores").select("contrato_id, contratos!inner(ativo)")
-            .eq("contrato_id", contratoId).eq("profile_id", callerProfile.id).eq("company_id", callerProfile.company_id)
-            .eq("contratos.ativo", true).maybeSingle()
-        : { data: null };
+    // Convite feito pelo painel do contrato (portal): vale para o gestor do contrato
+    // e também para o administrador da empresa dona do contrato.
+    const contratoDoCorpo = typeof corpo.contrato_id === "string" ? corpo.contrato_id : "";
+    if (!isAdmin || contratoDoCorpo) {
+      const contratoId = contratoDoCorpo;
+      const { data: gestor } = !contratoId
+        ? { data: null }
+        : isAdmin
+          ? await adminClient.from("contratos").select("id").eq("id", contratoId)
+              .eq("company_id", callerProfile.company_id).eq("ativo", true).maybeSingle()
+          : await adminClient.from("contrato_gestores").select("contrato_id, contratos!inner(ativo)")
+              .eq("contrato_id", contratoId).eq("profile_id", callerProfile.id).eq("company_id", callerProfile.company_id)
+              .eq("contratos.ativo", true).maybeSingle();
       if (!gestor) {
         return new Response(JSON.stringify({ error: "Apenas administradores podem convidar usuários" }), {
           status: 403,

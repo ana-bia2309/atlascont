@@ -327,6 +327,19 @@ export default function PortalCliente() {
     );
   } else if (aba === "contrato" && inicio.contratos_gestor?.length) {
     conteudo = <PainelGestor contratos={inicio.contratos_gestor} />;
+  } else if (aba === "contrato" && inicio.eh_admin) {
+    // Administrador sem nenhum contrato ativo cadastrado
+    conteudo = (
+      <div className="max-w-md mx-auto rounded-2xl border bg-card p-6 text-center space-y-3">
+        <Building2 className="h-10 w-10 mx-auto text-muted-foreground/60" />
+        <h1 className="text-lg font-bold">Nenhum contrato ativo</h1>
+        <p className="text-sm text-muted-foreground">
+          O painel do contrato mostra orçamentos, documentos, medições e as pessoas que abrem chamados de cada cliente.
+          Cadastre um contrato em <b>Medição Mensal</b> para ele aparecer aqui.
+        </p>
+        <Button className="h-11 w-full" onClick={() => { window.location.href = "/medicao"; }}>Ir para Medição Mensal</Button>
+      </div>
+    );
   } else if (aba === "perfil") {
     conteudo = (
       <div className="max-w-md mx-auto space-y-4">
@@ -446,7 +459,7 @@ export default function PortalCliente() {
     );
   }
 
-  const ehGestor = (inicio?.contratos_gestor?.length ?? 0) > 0;
+  const ehGestor = (inicio?.contratos_gestor?.length ?? 0) > 0 || !!inicio?.eh_admin;
   const abas: { k: Aba; rotulo: string; icone: typeof Home; selo?: number }[] = [
     { k: "inicio", rotulo: "Início", icone: Home },
     { k: "chamados", rotulo: "Chamados", icone: ListChecks, selo: emAndamento.length || undefined },

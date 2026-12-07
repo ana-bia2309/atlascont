@@ -25,11 +25,18 @@ Deno.serve(async (req) => {
       const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const { data: { user } } = await db.auth.getUser(jwt);
       if (!user) return json({ error: "Faça login novamente." }, 401);
-      const { data: perfis } = await db.from("profiles").select("id").eq("user_id", user.id);
+      const { data: perfis } = await db.from("profiles").select("id, company_id").eq("user_id", user.id);
       const ids = (perfis || []).map((p: { id: string }) => p.id);
-      const { data: g } = ids.length
+      let { data: g } = ids.length
         ? await db.from("contrato_gestores").select("company_id, contrato_id").eq("contrato_id", contratoParam).in("profile_id", ids).limit(1).maybeSingle()
         : { data: null };
+      if (!g) {
+        // Administrador da empresa dona do contrato também vê o painel
+        const { data: ct } = await db.from("contratos").select("id, company_id").eq("id", contratoParam).maybeSingle();
+        const mesmaEmpresa = !!ct && (perfis || []).some((p: { company_id: string | null }) => p.company_id === ct.company_id);
+        const { data: ehAdmin } = mesmaEmpresa ? await db.rpc("has_role", { _user_id: user.id, _role: "administrador" }) : { data: false };
+        if (mesmaEmpresa && ehAdmin) g = { company_id: ct!.company_id, contrato_id: ct!.id };
+      }
       if (!g) return json({ error: "Você não tem acesso a este contrato." }, 403);
       link = { id: null, company_id: g.company_id, contrato_id: g.contrato_id };
       gestor = true;

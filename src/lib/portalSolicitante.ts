@@ -25,6 +25,8 @@ export type InicioPortal = {
   dicas?: DicaEmpresa[];
   /** Se as dicas padrão do sistema também aparecem */
   dicas_padrao?: boolean;
+  /** Administrador da empresa: vê a aba Contrato de todos os contratos ativos */
+  eh_admin?: boolean;
 };
 
 export type AvisoPredio = {
