@@ -35,6 +35,8 @@ import { ptBR } from "date-fns/locale";
 import { MessagesSquare, Search, RefreshCw, Eye, X, Check, Loader2, Filter, Trash2, Sparkles } from "@/lib/icons";
 import { PRIORIDADES, PRIORIDADE_TOM, situacaoResposta } from "@/lib/slaPainel";
 import { useSearchParams } from "react-router-dom";
+import { ConversaChamado } from "@/components/ConversaChamado";
+import { MessageCircle } from "@/lib/icons";
 
 type ChamadoExterno = {
   id: string;
@@ -70,6 +72,7 @@ type ChamadoExterno = {
   prioridade_origem?: string | null;
   sla_resposta_limite?: string | null;
   tipo_servico_sugerido?: string | null;
+  equipe_visto_em?: string | null;
   ia_motivo?: string | null;
   ia_fonte?: string | null;
 };
@@ -149,6 +152,8 @@ export default function ChamadosExternos() {
   const [chamados, setChamados] = useState<ChamadoExterno[]>([]);
   const [osCodes, setOsCodes] = useState<Record<string, string>>({});
   const [apoios, setApoios] = useState<Record<string, Apoio[]>>({});
+  // Última mensagem do solicitante em cada chamado (para marcar "mensagem nova")
+  const [ultimaMsg, setUltimaMsg] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [profileNome, setProfileNome] = useState<string | null>(null);
@@ -220,6 +225,13 @@ const fetchData = useCallback(async () => {
       (porChamado[a.chamado_id] ||= []).push({ chamado_id: a.chamado_id, comentario: a.comentario, created_at: a.created_at, nome: a.profiles?.nome ?? null });
     }
     setApoios(porChamado);
+    const { data: msgs } = await (supabase as any).from("chamados_complementos")
+      .select("chamado_id, created_at").eq("company_id", companyId).eq("autor_tipo", "solicitante");
+    const ult: Record<string, string> = {};
+    for (const m of (msgs || []) as { chamado_id: string; created_at: string }[]) {
+      if (!ult[m.chamado_id] || m.created_at > ult[m.chamado_id]) ult[m.chamado_id] = m.created_at;
+    }
+    setUltimaMsg(ult);
       // Load codigo_os for chamados that have os_id
       const osIds = Array.from(new Set(list.map((c) => c.os_id).filter(Boolean) as string[]));
       if (osIds.length > 0) {
@@ -511,7 +523,12 @@ const fetchData = useCallback(async () => {
               const osCode = c.os_id ? osCodes[c.os_id] : null;
               return (
               <TableRow key={c.id}>
-                <TableCell className="font-mono font-medium text-primary">{c.codigo}</TableCell>
+                <TableCell className="font-mono font-medium text-primary">
+                  {c.codigo}
+                  {ultimaMsg[c.id] && (!c.equipe_visto_em || ultimaMsg[c.id] > c.equipe_visto_em) && (
+                    <div className="flex items-center gap-1 font-sans text-[11px] font-medium text-orange-600"><MessageCircle className="h-3 w-3" /> mensagem nova</div>
+                  )}
+                </TableCell>
                 <TableCell>
                   <div>{c.ativo_nome || "—"}</div>
                   {c.ativo_codigo && <div className="text-[11px] text-muted-foreground font-mono">{c.ativo_codigo}</div>}
@@ -670,20 +687,31 @@ const fetchData = useCallback(async () => {
                     <div className="rounded-md border bg-muted/40 p-2 whitespace-pre-wrap">{analyzing.descricao_problema}</div>
                   </div>
                   {analyzing.foto_path && <FotoChamado path={analyzing.foto_path} />}
-                  {complementos.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="font-semibold">Informações acrescentadas pelo solicitante:</div>
-                      {complementos.map((k) => (
-                        <div key={k.id} className="rounded-md border p-2 space-y-1">
-                          <div className="text-xs text-muted-foreground">
-                            {format(new Date(k.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}{k.autor_nome ? ` · ${k.autor_nome}` : ""}
+                  <div className="space-y-1">
+                    <div className="font-semibold">Conversa com o solicitante:</div>
+                    {analyzing.solicitante_id ? (
+                      <ConversaChamado
+                        chamadoId={analyzing.id}
+                        solicitanteNome={analyzing.solicitante_nome}
+                        podeResponder={podeAnalisar || can("chamados_os.visualizar")}
+                        encerrado={!!analyzing.cancelado_em || (analyzing.status === "Encerrado" && !analyzing.os_id)}
+                        onMudou={() => setChamados((prev) => prev.map((x) => x.id === analyzing.id ? { ...x, equipe_visto_em: new Date().toISOString() } : x))}
+                      />
+                    ) : (
+                      <>
+                        {complementos.map((k) => (
+                          <div key={k.id} className="rounded-md border p-2 space-y-1">
+                            <div className="text-xs text-muted-foreground">
+                              {format(new Date(k.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}{k.autor_nome ? ` · ${k.autor_nome}` : ""}
+                            </div>
+                            {k.texto && <div className="whitespace-pre-wrap">{k.texto}</div>}
+                            {k.foto_path && <FotoChamado path={k.foto_path} titulo="" />}
                           </div>
-                          {k.texto && <div className="whitespace-pre-wrap">{k.texto}</div>}
-                          {k.foto_path && <FotoChamado path={k.foto_path} titulo="" />}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                        <p className="text-xs text-muted-foreground">Aberto sem login (pelo QR Code): a pessoa não acompanha pelo portal. Para falar com ela, use o contato acima.</p>
+                      </>
+                    )}
+                  </div>
                   {analyzing.avaliacao ? (
                     <div><span className="font-semibold">Avaliação do solicitante:</span> {"★".repeat(analyzing.avaliacao)}{"☆".repeat(5 - analyzing.avaliacao)}
                       {analyzing.avaliacao_comentario && <span className="text-muted-foreground"> — {analyzing.avaliacao_comentario}</span>}

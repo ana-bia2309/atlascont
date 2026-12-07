@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusDot } from "@/components/ui/status-dot";
@@ -11,7 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, MapPin, Wrench, Check, X, Loader2, MessageSquarePlus, Star, Ban, Users } from "@/lib/icons";
 import {
-  avaliarChamado, cancelarChamado, complementarChamado, deixarDeAcompanhar, enviarFoto, etapasDoChamado, quandoCurto, situacaoDoChamado,
+  avaliarChamado, cancelarChamado, complementarChamado, deixarDeAcompanhar, enviarFoto, etapasDoChamado, marcarVisto, quandoCurto, situacaoDoChamado,
   type MeuChamado,
 } from "@/lib/portalSolicitante";
 
@@ -28,6 +28,12 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
   const [comentario, setComentario] = useState("");
 
   const local = [c.bloco_nome, c.andar, c.sala].filter(Boolean).join(" · ");
+
+  // Ao abrir o chamado, as mensagens da equipe contam como vistas
+  useEffect(() => {
+    if ((c.nao_lidas ?? 0) > 0) marcarVisto(c.id).then(() => onAtualizar());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.id]);
 
   const enviarComplemento = async () => {
     if (!texto.trim() && !foto) { toast({ title: "Escreva algo ou escolha uma foto", variant: "destructive" }); return; }
@@ -186,19 +192,25 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
         </div>
       )}
 
-      {/* Informações acrescentadas */}
+      {/* Conversa com a manutenção */}
       {c.complementos.length > 0 && (
         <div className="rounded-2xl border bg-card p-4 space-y-3">
-          <p className="text-sm font-semibold">Informações que você acrescentou</p>
-          {c.complementos.map((k, i) => (
-            <div key={i} className="flex gap-3">
-              {k.foto_path && <FotoAssinada bucket="chamados-fotos" path={k.foto_path} alt="Foto acrescentada" className="h-14 w-14 shrink-0" />}
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">{quandoCurto(k.created_at)}</p>
-                {k.texto && <p className="text-sm whitespace-pre-line">{k.texto}</p>}
+          <p className="text-sm font-semibold">Conversa com a manutenção</p>
+          {c.complementos.map((k, i) => {
+            const daEquipe = k.autor_tipo === "equipe";
+            return (
+              <div key={i} className={cn("flex", daEquipe ? "justify-start" : "justify-end")}>
+                <div className={cn("max-w-[85%] rounded-2xl px-3 py-2 space-y-1.5",
+                  daEquipe ? "bg-muted rounded-bl-sm" : "bg-primary/10 rounded-br-sm")}>
+                  <p className="text-[11px] text-muted-foreground">
+                    {daEquipe ? `${k.autor_nome || "Manutenção"} · equipe` : c.acompanhando ? (k.autor_nome || "Quem abriu") : "Você"} · {quandoCurto(k.created_at)}
+                  </p>
+                  {k.foto_path && <FotoAssinada bucket="chamados-fotos" path={k.foto_path} alt="Foto enviada" className="h-28 w-28" />}
+                  {k.texto && <p className="text-sm whitespace-pre-line">{k.texto}</p>}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -206,7 +218,7 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
       {sit.podeComplementar && (
         complementando ? (
           <div className="rounded-2xl border bg-card p-4 space-y-3">
-            <p className="font-semibold text-sm">Acrescentar informação</p>
+            <p className="font-semibold text-sm">Mensagem para a manutenção</p>
             <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={1800}
               placeholder="Ex.: agora está pingando mais; o melhor horário é depois das 14h" />
             <CampoFoto arquivo={foto} onChange={setFoto} rotulo="Nova foto" />
@@ -219,7 +231,7 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
           </div>
         ) : (
           <Button variant="outline" className="w-full h-11 gap-2 bg-card" onClick={() => setComplementando(true)}>
-            <MessageSquarePlus className="h-4 w-4" /> Acrescentar informação ou foto
+            <MessageSquarePlus className="h-4 w-4" /> {c.complementos.some((k) => k.autor_tipo === "equipe") ? "Responder à manutenção" : "Mandar mensagem ou foto"}
           </Button>
         )
       )}

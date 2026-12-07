@@ -59,7 +59,11 @@ export type OsResumo = {
   finalizado_em: string | null; tecnicos: string[]; fotos: string[];
 };
 
-export type Complemento = { texto: string | null; foto_path: string | null; created_at: string; autor_nome: string | null };
+export type Complemento = {
+  texto: string | null; foto_path: string | null; created_at: string; autor_nome: string | null;
+  /** Quem escreveu: a pessoa que abriu o chamado ou a equipe de manutenção */
+  autor_tipo?: "solicitante" | "equipe";
+};
 
 export type MeuChamado = {
   id: string; codigo: string; status: string; canal: string | null; created_at: string;
@@ -74,6 +78,8 @@ export type MeuChamado = {
   /** Chamado aberto por outra pessoa, que esta pessoa acompanha ("eu também") */
   acompanhando?: boolean;
   afetados?: number;
+  /** Mensagens da equipe que a pessoa ainda não viu */
+  nao_lidas?: number;
 };
 
 const rpc = (nome: string, args?: Record<string, unknown>) => (supabase as any).rpc(nome, args);
@@ -104,6 +110,8 @@ export const avaliarChamado = (id: string, nota: number, comentario: string) =>
   chamar<null>("portal_avaliar_chamado", { p_chamado_id: id, p_nota: nota, p_comentario: comentario });
 export const tambemAfetado = (id: string, comentario: string) =>
   chamar<null>("portal_tambem_afetado", { p_chamado_id: id, p_comentario: comentario });
+/** Marca as mensagens do chamado como vistas. Nunca dá erro na tela. */
+export const marcarVisto = (id: string) => rpc("portal_marcar_visto", { p_chamado_id: id }).then(() => undefined, () => undefined);
 export const deixarDeAcompanhar = (id: string) => chamar<null>("portal_deixar_de_acompanhar", { p_chamado_id: id });
 /** Registra se a dica resolveu (conta como chamado evitado). Nunca dá erro na tela. */
 export const registrarDica = (categoria: Categoria, problema: string | null, resolveu: boolean) =>

@@ -15,7 +15,7 @@ import { PainelGestor } from "@/components/portal/PainelGestor";
 import { cn } from "@/lib/utils";
 import {
   Home, ListChecks, UserRound, QrCode, Keyboard, PenLine, ChevronRight, LogOut, MapPin, Wrench, Search,
-  CheckCircle2, Star, RefreshCw, Smartphone, Inbox, Building2, Users, Megaphone,
+  CheckCircle2, Star, RefreshCw, Smartphone, Inbox, Building2, Users, Megaphone, MessageCircle,
 } from "@/lib/icons";
 import {
   TIPO_AVISO, avisoEmAndamento, carregarInicio, carregarMeusChamados, etapasDoChamado, iniciais, periodoDoAviso,
@@ -121,7 +121,11 @@ function CartaoChamado({ c, onClick }: { c: MeuChamado; onClick: () => void }) {
           <span className="truncate">{[c.ativo_nome, local].filter(Boolean).join(" · ")}</span>
         </p>
       )}
-      {sit.podeAvaliar ? (
+      {(c.nao_lidas ?? 0) > 0 ? (
+        <p className="mt-3 pt-3 border-t text-sm font-medium text-primary flex items-center gap-1.5">
+          <MessageCircle className="h-4 w-4" /> {c.nao_lidas === 1 ? "Nova mensagem da manutenção" : `${c.nao_lidas} mensagens novas da manutenção`}
+        </p>
+      ) : sit.podeAvaliar ? (
         <p className="mt-3 pt-3 border-t text-sm font-medium text-primary flex items-center gap-1.5">
           <Star className="h-4 w-4" /> Avaliar o atendimento
         </p>

@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSearchParams } from "react-router-dom";
 import { useRealtime } from "@/hooks/use-realtime";
 import { supabase } from "@/integrations/supabase/client";
+import { ConversaDaOS } from "@/components/ConversaChamado";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
@@ -2808,6 +2809,8 @@ export default function OrdensServico() {
                   <p className="whitespace-pre-line rounded-md bg-muted/50 p-3">{viewing.observacoes}</p>
                 </div>
               )}
+              {/* Conversa com quem abriu o chamado */}
+              <ConversaDaOS osId={viewing.id} />
               {/* Audit info */}
               <div className="border-t pt-3">
                 <span className="text-muted-foreground block mb-2 text-xs font-semibold uppercase tracking-wider">Rastreabilidade</span>

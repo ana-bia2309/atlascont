@@ -92,6 +92,7 @@ const ETAPA: Record<string, { assunto: string; frase: string }> = {
   recusado: { assunto: "não foi aprovado", frase: "A equipe de manutenção analisou o seu chamado e ele não foi aprovado." },
   em_execucao: { assunto: "está em atendimento", frase: "O técnico começou a trabalhar no seu chamado." },
   concluido: { assunto: "foi concluído", frase: "O serviço do seu chamado foi concluído. Conte como foi: leva 10 segundos." },
+  mensagem: { assunto: "tem uma mensagem da manutenção", frase: "A equipe de manutenção escreveu no seu chamado." },
 };
 function emailSolicitante(empresa: string, f: Fila): Email {
   const d = f.dados;
@@ -103,14 +104,17 @@ function emailSolicitante(empresa: string, f: Fila): Email {
   const frase = acomp
     ? String(e.frase).replace(/seu chamado/g, "chamado que você acompanha").replace(/ Conte como foi.*$/, "")
     : e.frase;
-  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}${esc(frase)}</p>` +
+  const recado = d.etapa === "mensagem" && d.mensagem
+    ? `<div style="margin:0 0 16px;padding:12px 14px;background:#F4F5F8;border-left:3px solid #39345B;border-radius:6px;white-space:pre-line">${esc(d.mensagem)}${d.autor ? `<div style="margin-top:6px;font-size:12px;color:#5F6675">— ${esc(d.autor)}</div>` : ""}</div>`
+    : "";
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}${esc(frase)}</p>` + recado +
     tabela(linha("Chamado", esc(d.codigo || "—")) + linha("Problema", esc(d.descricao || "—")) +
       (d.ativo ? linha("Equipamento", esc(d.ativo)) : "") + (d.local ? linha("Local", esc(d.local)) : "") +
       (d.os && d.etapa !== "recusado" ? linha("Ordem de serviço", esc(d.os)) : "") +
       (d.tecnicos && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Técnico", esc(d.tecnicos)) : "") +
       (prazo && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Previsão", esc(prazo)) : "") +
       (d.etapa === "recusado" && d.motivo ? linha("Motivo", esc(d.motivo)) : ""));
-  const botao = { texto: d.etapa === "concluido" && !acomp ? "Avaliar o atendimento" : "Acompanhar o chamado", url: `${SITE}/portal-cliente?chamado=${encodeURIComponent(d.codigo || "")}` };
+  const botao = { texto: d.etapa === "concluido" && !acomp ? "Avaliar o atendimento" : d.etapa === "mensagem" && !acomp ? "Responder" : "Acompanhar o chamado", url: `${SITE}/portal-cliente?chamado=${encodeURIComponent(d.codigo || "")}` };
   return {
     tipo: "solicitante", referencia: f.referencia, assunto, itens: [f.id], para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
     html: modelo(empresa, assunto, corpo, botao, acomp
