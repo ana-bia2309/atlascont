@@ -1552,6 +1552,123 @@ export type Database = {
           },
         ]
       }
+      email_config: {
+        Row: {
+          alertas: Json
+          ativo: boolean
+          company_id: string
+          destinatarios_extras: string[]
+          enviar_para_admins: boolean
+          updated_at: string
+        }
+        Insert: {
+          alertas?: Json
+          ativo?: boolean
+          company_id: string
+          destinatarios_extras?: string[]
+          enviar_para_admins?: boolean
+          updated_at?: string
+        }
+        Update: {
+          alertas?: Json
+          ativo?: boolean
+          company_id?: string
+          destinatarios_extras?: string[]
+          enviar_para_admins?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_config_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_fila: {
+        Row: {
+          company_id: string
+          created_at: string
+          dados: Json
+          id: string
+          processado_em: string | null
+          referencia: string
+          tipo: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          dados?: Json
+          id?: string
+          processado_em?: string | null
+          referencia: string
+          tipo: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          dados?: Json
+          id?: string
+          processado_em?: string | null
+          referencia?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_fila_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emails_enviados: {
+        Row: {
+          assunto: string
+          company_id: string
+          created_at: string
+          erro: string | null
+          id: string
+          para: string[]
+          referencia: string
+          status: string
+          tipo: string
+        }
+        Insert: {
+          assunto: string
+          company_id: string
+          created_at?: string
+          erro?: string | null
+          id?: string
+          para?: string[]
+          referencia: string
+          status: string
+          tipo: string
+        }
+        Update: {
+          assunto?: string
+          company_id?: string
+          created_at?: string
+          erro?: string | null
+          id?: string
+          para?: string[]
+          referencia?: string
+          status?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emails_enviados_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emprestimo_historico: {
         Row: {
           created_at: string

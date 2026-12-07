@@ -30,6 +30,7 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
       { key: "menu.os.relatorio-homem-hora", label: "Relatório Homem-Hora" },
       { key: "menu.os.historico", label: "Histórico Atividades" },
       { key: "menu.os.sla", label: "Definições de SLA" },
+      { key: "menu.os.emails", label: "E-mails Automáticos" },
     ],
   },
   {
@@ -91,6 +92,7 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/gastos": "menu.custos.gastos",
   "/relatorio-mensal": "menu.custos.relatorio-mensal",
   "/medicao": "menu.custos.medicao",
+  "/emails-automaticos": "menu.os.emails",
   "/tipos-gasto": "menu.custos.tipos-gasto",
   "/blocos": "menu.cadastros.blocos",
   "/ativos": "menu.cadastros.ativos",

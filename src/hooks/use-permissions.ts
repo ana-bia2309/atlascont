@@ -69,6 +69,11 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "exportar", "baixar"],
   },
   {
+    screen: "emails_automaticos",
+    label: "E-mails Automáticos",
+    actions: ["visualizar", "editar"],
+  },
+  {
     screen: "medicao",
     label: "Medição Mensal (contratos)",
     actions: ["visualizar", "editar", "fechar", "exportar"],
@@ -203,6 +208,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/documentos": "documentos",
   "/pmoc": "pmoc",
   "/medicao": "medicao",
+  "/emails-automaticos": "emails_automaticos",
 };
 
 export const ROUTE_PRIORITY: string[] = [

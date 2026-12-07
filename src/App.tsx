@@ -76,6 +76,7 @@ const RelatorioConfiabilidade = lazyPage(() => import("@/pages/RelatorioConfiabi
 const Documentos = lazyPage(() => import("@/pages/Documentos"));
 const Pmoc = lazyPage(() => import("@/pages/Pmoc"));
 const Medicao = lazyPage(() => import("@/pages/Medicao"));
+const EmailsAutomaticos = lazyPage(() => import("@/pages/EmailsAutomaticos"));
 const OrcamentoPublico = lazyPage(() => import("@/pages/OrcamentoPublico"));
 const RelatorioGeralOS = lazyPage(() => import("@/pages/RelatorioGeralOS"));
 const RelatorioMateriais = lazyPage(() => import("@/pages/RelatorioMateriais"));
@@ -152,6 +153,7 @@ const App = () => (
               <Route path="/documentos" element={<Documentos />} />
               <Route path="/pmoc" element={<Pmoc />} />
               <Route path="/medicao" element={<Medicao />} />
+              <Route path="/emails-automaticos" element={<EmailsAutomaticos />} />
               <Route path="/relatorio-geral-os" element={<RelatorioGeralOS />} />
               <Route path="/relatorio-materiais-os" element={<RelatorioMateriais />} />
               <Route path="/relatorio-consolidado-materiais" element={<RelatorioConsolidadoMateriais />} />

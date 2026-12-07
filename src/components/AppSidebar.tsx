@@ -1,7 +1,7 @@
 import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
-  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature,
+  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
   Users, TrendingUp, Star, ArrowLeftRight,
 } from "@/lib/icons";
 
@@ -163,6 +163,7 @@ const configGroup: MenuGroup = {
     { title: "Campos Obrigatórios O.S.", url: "/os-campos-config", icon: Settings2 },
     { title: "Regras de Prioridade", url: "/regras-prioridade", icon: Timer },
     { title: "Modelos de Checklist", url: "/checklist-templates", icon: ListChecks, requiredPermission: "checklist_templates.visualizar" },
+    { title: "E-mails Automáticos", url: "/emails-automaticos", icon: Mail, requiredPermission: "emails_automaticos.visualizar", menuKey: "menu.os.emails" },
   ],
 };
 
