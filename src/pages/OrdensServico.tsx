@@ -391,6 +391,7 @@ export default function OrdensServico() {
         if (prefill.sala) setSala(prefill.sala);
         if (prefill.descricao) setObservacoes(prefill.descricao);
         if (prefill.prioridade) setPrioridade(prefill.prioridade);
+        if (prefill.tipo_servico) setTipoServico(prefill.tipo_servico);
         if (prefill.chamado_externo_id) setChamadoExternoId(prefill.chamado_externo_id);
         if (prefill.numero_os_externo) setNumeroOsExterno(prefill.numero_os_externo);
       }

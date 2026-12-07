@@ -54,7 +54,7 @@ export const CAMPOS_ATIVO: CampoAtivo[] = [
 export function normalizar(texto: unknown): string {
   return String(texto ?? "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[º°ª]/g, "")
     .replace(/[^a-z0-9]+/g, " ")

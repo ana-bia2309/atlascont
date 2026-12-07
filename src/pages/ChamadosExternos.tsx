@@ -69,6 +69,9 @@ type ChamadoExterno = {
   prioridade?: string | null;
   prioridade_origem?: string | null;
   sla_resposta_limite?: string | null;
+  tipo_servico_sugerido?: string | null;
+  ia_motivo?: string | null;
+  ia_fonte?: string | null;
 };
 
 type Complemento = { id: string; texto: string | null; foto_path: string | null; autor_nome: string | null; created_at: string };
@@ -305,6 +308,28 @@ const fetchData = useCallback(async () => {
     toast({ title: `Prioridade: ${prioridade}` });
   };
 
+  const [sugerindo, setSugerindo] = useState(false);
+  const pedirSugestao = async (c: ChamadoExterno) => {
+    setSugerindo(true);
+    const { data, error } = await supabase.functions.invoke("classificar-chamado", { body: { chamado_id: c.id } });
+    setSugerindo(false);
+    if (error || data?.error) {
+      toast({ title: "Não consegui gerar a sugestão", description: data?.error || error?.message, variant: "destructive" });
+      return;
+    }
+    const atualizado = {
+      ...c,
+      prioridade: data.prioridade_aplicada ? data.prioridade : c.prioridade,
+      prioridade_origem: data.prioridade_aplicada ? "ia" : c.prioridade_origem,
+      tipo_servico_sugerido: data.tipo_servico,
+      ia_motivo: data.motivo,
+      ia_fonte: data.fonte,
+    };
+    setChamados((prev) => prev.map((x) => (x.id === c.id ? atualizado : x)));
+    setAnalyzing((prev) => (prev && prev.id === c.id ? atualizado : prev));
+    fetchData();
+  };
+
   const handleAprovar = (c: ChamadoExterno) => {
     if (!podeAnalisar) {
       toast({ title: "Sem permissão", description: "Você não pode analisar chamados.", variant: "destructive" });
@@ -321,6 +346,7 @@ const fetchData = useCallback(async () => {
   descricao: c.descricao_problema || "",
   titulo: `Chamado ${c.codigo} — ${c.ativo_nome || ""}`.trim(),
   prioridade: c.prioridade || "Média",
+  tipo_servico: c.tipo_servico_sugerido || "",
   numero_os_externo: c.codigo,
   origem: "Portal do Cliente",
   };
@@ -586,13 +612,31 @@ const fetchData = useCallback(async () => {
                       <StatusDot tone={PRIORIDADE_TOM[analyzing.prioridade || ""] || "neutro"}>{analyzing.prioridade || "—"}</StatusDot>
                     )}
                     {analyzing.prioridade_origem === "ia" && (
-                      <Badge variant="outline" className="gap-1 text-[11px]"><Sparkles className="h-3 w-3" /> sugerida pela IA</Badge>
+                      <Badge variant="outline" className="gap-1 text-[11px]">
+                        <Sparkles className="h-3 w-3" /> {analyzing.ia_fonte === "palavras" ? "sugerida automaticamente" : "sugerida pela IA"}
+                      </Badge>
                     )}
                     {(() => {
                       const sr = situacaoResposta(analyzing);
                       return sr ? <StatusDot tone={sr.tom} className="text-xs">{sr.texto}</StatusDot> : null;
                     })()}
                   </div>
+                  {(analyzing.ia_motivo || analyzing.tipo_servico_sugerido || (analyzing.status === "Em análise" && podeAnalisar)) && (
+                    <div className="rounded-md border border-primary/20 bg-primary/5 p-2 text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold flex items-center gap-1"><Sparkles className="h-3.5 w-3.5 text-primary" /> Triagem automática</span>
+                        {analyzing.status === "Em análise" && podeAnalisar && (
+                          <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={sugerindo} onClick={() => pedirSugestao(analyzing)}>
+                            {sugerindo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : analyzing.ia_motivo ? "Pedir nova sugestão" : "Pedir sugestão"}
+                          </Button>
+                        )}
+                      </div>
+                      {analyzing.tipo_servico_sugerido && <div>Tipo de serviço sugerido: <strong>{analyzing.tipo_servico_sugerido}</strong></div>}
+                      {analyzing.ia_motivo && <div className="text-muted-foreground">{analyzing.ia_motivo}</div>}
+                      {!analyzing.ia_motivo && <div className="text-muted-foreground">Ainda sem sugestão para este chamado.</div>}
+                      <div className="text-[11px] text-muted-foreground">É só uma sugestão: confira antes de aceitar. A prioridade pode ser trocada acima.</div>
+                    </div>
+                  )}
                   <div>
                     <div className="font-semibold mb-1">Descrição do problema:</div>
                     <div className="rounded-md border bg-muted/40 p-2 whitespace-pre-wrap">{analyzing.descricao_problema}</div>
