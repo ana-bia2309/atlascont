@@ -59,6 +59,8 @@ const OsCamposConfig = lazyPage(() => import("@/pages/OsCamposConfig"));
 const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
 const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
 const MuralAvisos = lazyPage(() => import("@/pages/MuralAvisos"));
+const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
+const PedirOrcamento = lazyPage(() => import("@/pages/PedirOrcamento"));
 const Estoque = lazyPage(() => import("@/pages/Estoque"));
 const CentralPlanejamento = lazyPage(() => import("@/pages/CentralPlanejamento"));
 const Agenda = lazyPage(() => import("@/pages/Agenda"));
@@ -151,6 +153,7 @@ const App = () => (
               <Route path="/relatorio-tecnicos" element={<RelatorioTecnicos />} />
               <Route path="/relatorio-sla" element={<RelatorioSla />} />
               <Route path="/mural-avisos" element={<MuralAvisos />} />
+              <Route path="/pedidos-orcamento" element={<PedidosOrcamento />} />
               <Route path="/gerenciar-empresas" element={<GerenciarEmpresas />} />
               <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
@@ -180,6 +183,7 @@ const App = () => (
             <Route path="/ativo/:id" element={<AtivoPublico />} />
             <Route path="/os/:id" element={<OSPublica />} />
             <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
+            <Route path="/pedir-orcamento/:token" element={<PedirOrcamento />} />
             <Route path="/cliente/:token" element={<PortalDoCliente />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

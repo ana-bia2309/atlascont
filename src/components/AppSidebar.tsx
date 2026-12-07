@@ -60,6 +60,7 @@ const osGroup: MenuGroup = {
     { title: "Cronogramas", url: "/cronogramas", icon: CalendarRange, iconColor: "#64748B", requiredPermission: "cronogramas.visualizar" },
     { title: "Chamados Externos", url: "/chamados-externos", icon: MessagesSquare, iconColor: "#F97316", requiredPermission: "chamados_externos.visualizar" },
     { title: "Mural e dicas do portal", url: "/mural-avisos", icon: Megaphone, iconColor: "#F59E0B", requiredPermission: "chamados_externos.visualizar" },
+    { title: "Pedidos de orçamento", url: "/pedidos-orcamento", icon: FileText, iconColor: "#0EA5E9", requiredPermission: "chamados_externos.visualizar" },
     { title: "Aprovações", url: "/aprovacoes", icon: CheckCircle2, iconColor: "#22C55E" },
     { title: "Avaliações", url: "/avaliacoes", icon: Star, iconColor: "#F59E0B", requiredPermission: "avaliacoes.visualizar" },
     { title: "Diagnóstico de Falhas", url: "/diagnostico", icon: Wrench, iconColor: "#F59E0B" },

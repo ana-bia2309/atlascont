@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { StatusDot } from "@/components/ui/status-dot";
 import { Copy, Loader2, Mail, MessageCircle } from "@/lib/icons";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
+import { telefoneWhatsApp } from "@/lib/pedidoOrcamento";
 
 type UltimoLink = { created_at: string; expira_em: string; revogado: boolean; respondido_em: string | null; decisao: string | null; cliente_nome: string | null };
 
@@ -23,6 +24,8 @@ export function LinkOrcamentoCliente({ osId, codigoOs, aberto, onAbertoChange }:
   const [link, setLink] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<UltimoLink | null>(null);
   const [codigo, setCodigo] = useState<string | null>(codigoOs ?? null);
+  // Se a O.S. veio de um pedido de orçamento, já sabemos o contato do cliente
+  const [cliente, setCliente] = useState<{ nome: string; email: string; telefone: string } | null>(null);
 
   useEffect(() => {
     if (!aberto) return;
@@ -30,6 +33,8 @@ export function LinkOrcamentoCliente({ osId, codigoOs, aberto, onAbertoChange }:
     supabase.from("orcamento_links").select("created_at, expira_em, revogado, respondido_em, decisao, cliente_nome")
       .eq("os_id", osId).order("created_at", { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => setUltimo(data || null));
+    (supabase as any).from("pedidos_orcamento").select("nome, email, telefone").eq("os_id", osId).limit(1).maybeSingle()
+      .then(({ data }: any) => setCliente(data || null));
     if (!codigo) {
       supabase.from("ordens_servico").select("codigo_os").eq("id", osId).maybeSingle()
         .then(({ data }) => setCodigo(data?.codigo_os ?? null));
@@ -52,7 +57,8 @@ export function LinkOrcamentoCliente({ osId, codigoOs, aberto, onAbertoChange }:
     catch { toast({ title: "Não foi possível copiar", description: "Selecione o link e copie manualmente.", variant: "destructive" }); }
   };
 
-  const mensagem = link ? `Olá! Segue o orçamento da O.S. ${codigo || ""} para sua aprovação: ${link}` : "";
+  const primeiro = cliente?.nome?.trim().split(/\s+/)[0];
+  const mensagem = link ? `Olá${primeiro ? `, ${primeiro}` : ""}! Segue o orçamento da O.S. ${codigo || ""} para sua aprovação: ${link}` : "";
 
   return (
     <Dialog open={aberto} onOpenChange={onAbertoChange}>
@@ -89,12 +95,13 @@ export function LinkOrcamentoCliente({ osId, codigoOs, aberto, onAbertoChange }:
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button asChild variant="outline" size="sm" className="gap-1.5">
-                  <a href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noopener"><MessageCircle className="h-4 w-4" /> Enviar por WhatsApp</a>
+                  <a href={`https://wa.me/${cliente ? telefoneWhatsApp(cliente.telefone) : ""}?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noopener"><MessageCircle className="h-4 w-4" /> Enviar por WhatsApp</a>
                 </Button>
                 <Button asChild variant="outline" size="sm" className="gap-1.5">
-                  <a href={`mailto:?subject=${encodeURIComponent(`Orçamento da O.S. ${codigo || ""}`)}&body=${encodeURIComponent(mensagem)}`}><Mail className="h-4 w-4" /> Enviar por e-mail</a>
+                  <a href={`mailto:${cliente?.email || ""}?subject=${encodeURIComponent(`Orçamento da O.S. ${codigo || ""}`)}&body=${encodeURIComponent(mensagem)}`}><Mail className="h-4 w-4" /> Enviar por e-mail</a>
                 </Button>
               </div>
+              {cliente && <p className="text-xs text-muted-foreground">Os botões já abrem para {cliente.nome} ({cliente.telefone} · {cliente.email}), de quem veio o pedido de orçamento.</p>}
               <p className="text-xs text-muted-foreground">Gerar outro link invalida este.</p>
             </div>
           ) : (

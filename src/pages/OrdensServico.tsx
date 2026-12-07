@@ -396,6 +396,18 @@ export default function OrdensServico() {
         if (prefill.chamado_externo_id) setChamadoExternoId(prefill.chamado_externo_id);
         if (prefill.numero_os_externo) setNumeroOsExterno(prefill.numero_os_externo);
       }
+      // Pedido de orçamento recebido pelo link público
+      const rawPed = sessionStorage.getItem("pedido_orcamento_prefill");
+      if (rawPed) {
+        const prefill = JSON.parse(rawPed);
+        sessionStorage.removeItem("pedido_orcamento_prefill");
+        if (prefill.descricao) setObservacoes(prefill.descricao);
+        if (prefill.prioridade) setPrioridade(prefill.prioridade);
+        if (prefill.tipo_servico) setTipoServico(prefill.tipo_servico);
+        if (prefill.natureza_servico) setNaturezaServico(prefill.natureza_servico);
+        if (prefill.numero_os_externo) setNumeroOsExterno(prefill.numero_os_externo);
+        if (prefill.pedido_id) setPedidoOrcamentoId(prefill.pedido_id);
+      }
     } catch { /* ignore */ }
     setDialogOpen(true);
   }, [searchParams, loading]);
@@ -765,6 +777,8 @@ export default function OrdensServico() {
   const atividadesNovaRef = useRef<AtividadesNovaOSSectionHandle>(null);
   const [chamadoOrigemId, setChamadoOrigemId] = useState<string | null>(null);
   const [chamadoExternoId, setChamadoExternoId] = useState<string | null>(null);
+  // Pedido de orçamento (link público) que deu origem a esta O.S.
+  const [pedidoOrcamentoId, setPedidoOrcamentoId] = useState<string | null>(null);
   const [numeroOsExterno, setNumeroOsExterno] = useState("");
   const [osTab, setOsTab] = useState("materiais");
   const [memorialTotal, setMemorialTotal] = useState(0);
@@ -781,6 +795,7 @@ export default function OrdensServico() {
     setObservacoes(""); setEquipamentos(""); setFormResponsaveis([]); setFormColaboradores([]); setFormFiscais([]); setEditing(null);
     setChamadoOrigemId(null);
     setChamadoExternoId(null);
+    setPedidoOrcamentoId(null);
     setNumeroOsExterno("");
   };
 
@@ -1238,6 +1253,14 @@ export default function OrdensServico() {
         await (supabase as any).from("ordens_servico").update({
           origem: "Portal do Cliente",
         }).eq("id", inserted.id).eq("company_id", companyId);
+      }
+
+      // Liga o pedido de orçamento à O.S. criada (ele passa para "em orçamento")
+      if (pedidoOrcamentoId) {
+        await (supabase as any).from("pedidos_orcamento").update({ os_id: inserted.id })
+          .eq("id", pedidoOrcamentoId).eq("company_id", companyId);
+        await (supabase as any).from("ordens_servico").update({ origem: "Pedido de orçamento" })
+          .eq("id", inserted.id).eq("company_id", companyId);
       }
 
       // Save responsáveis for new OS

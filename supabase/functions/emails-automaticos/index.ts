@@ -24,7 +24,7 @@ type Email = { tipo: string; referencia: string; assunto: string; html: string; 
 
 const ALERTA_DO_TIPO: Record<string, string> = {
   orcamento: "orcamento", chamado_qr: "chamado_qr", documento: "documentos", os_atrasada: "os_atrasadas", estoque: "estoque_baixo", relatorio_mensal: "relatorio_mensal",
-  solicitante: "solicitante",
+  solicitante: "solicitante", pedido_orcamento: "pedido_orcamento", pedido_orcamento_cliente: "pedido_orcamento",
 };
 const PADRAO = { ativo: true, enviar_para_admins: true, destinatarios_extras: [] as string[], alertas: {} as Record<string, boolean> };
 
@@ -120,6 +120,34 @@ function emailSolicitante(empresa: string, f: Fila): Email {
     html: modelo(empresa, assunto, corpo, botao, acomp
       ? "Você recebe este aviso porque informou no portal que também foi afetado por este problema."
       : "Você recebe este aviso porque abriu um chamado no portal de manutenção."),
+  };
+}
+
+const URGENCIA: Record<string, string> = { sem_pressa: "Sem pressa", normal: "Normal", urgente: "Urgente" };
+
+// Pedido de orçamento pelo link público: aviso para a equipe
+function emailPedidoOrcamento(empresa: string, f: Fila): Email {
+  const d = f.dados;
+  const assunto = `Novo pedido de orçamento ${d.codigo || ""} — ${d.nome || ""}${d.urgencia === "urgente" ? " (urgente)" : ""}`;
+  const corpo = `<p style="margin:0 0 14px">Chegou um pedido de orçamento pelo link público.</p>` +
+    tabela(linha("Pedido", esc(d.codigo)) + linha("Cliente", esc(`${d.nome || ""}${d.empresa ? ` — ${d.empresa}` : ""}`)) +
+      linha("Contato", esc(`${d.telefone || ""} · ${d.email || ""}`)) + linha("Endereço", esc(d.endereco || "—")) +
+      (d.tipo ? linha("Tipo de serviço", esc(d.tipo)) : "") + linha("Urgência", esc(URGENCIA[d.urgencia] || "Normal")) +
+      linha("O que precisa", esc(d.descricao)));
+  return { tipo: "pedido_orcamento", referencia: f.referencia, assunto, html: modelo(empresa, assunto, corpo, { texto: "Abrir os pedidos de orçamento", url: `${SITE}/pedidos-orcamento` }), itens: [f.id] };
+}
+
+// Pedido de orçamento: confirmação para quem pediu
+function emailPedidoOrcamentoCliente(empresa: string, f: Fila): Email {
+  const d = f.dados;
+  const primeiro = String(d.nome || "").trim().split(/\s+/)[0];
+  const assunto = `Recebemos o seu pedido de orçamento ${d.codigo || ""}`;
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}A ${esc(empresa)} recebeu o seu pedido e vai preparar o orçamento. Você vai receber um link para ver os valores e aprovar ou recusar, sem precisar de cadastro.</p>` +
+    tabela(linha("Pedido", esc(d.codigo)) + linha("O que você pediu", esc(d.descricao)));
+  return {
+    tipo: "pedido_orcamento_cliente", referencia: f.referencia, assunto, itens: [f.id],
+    para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
+    html: modelo(empresa, assunto, corpo, undefined, "Você recebe este e-mail porque pediu um orçamento pelo site da empresa."),
   };
 }
 
@@ -249,6 +277,8 @@ async function processar(admin: SupabaseClient) {
       else if (f.tipo === "chamado_qr") lote.push(emailChamado(empresa, f));
       else if (f.tipo === "relatorio_mensal") lote.push(emailRelatorioMensal(empresa, f));
       else if (f.tipo === "solicitante") lote.push(emailSolicitante(empresa, f));
+      else if (f.tipo === "pedido_orcamento") lote.push(emailPedidoOrcamento(empresa, f));
+      else if (f.tipo === "pedido_orcamento_cliente") lote.push(emailPedidoOrcamentoCliente(empresa, f));
     }
     const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada" || f.tipo === "estoque");
     if (diarios.length) lote.push(emailAvisosDoDia(empresa, diarios));
