@@ -22,7 +22,8 @@ const PADRAO: Config = { ativo: true, enviar_para_admins: true, destinatarios_ex
 
 const AVISOS: { chave: string; titulo: string; quando: string }[] = [
   { chave: "orcamento", titulo: "Orçamento respondido pelo cliente", quando: "Na hora em que o cliente aprova ou reprova pelo link" },
-  { chave: "chamado_qr", titulo: "Chamado aberto pelo QR Code", quando: "Na hora em que alguém abre um chamado pelo QR do equipamento" },
+  { chave: "chamado_qr", titulo: "Chamado aberto pelo QR Code ou pelo portal", quando: "Na hora em que alguém abre um chamado pelo QR do equipamento ou pelo portal" },
+  { chave: "solicitante", titulo: "Andamento para quem abriu o chamado", quando: "Vai para a pessoa que abriu pelo portal: quando é aceito ou recusado, quando o técnico começa e quando termina" },
   { chave: "documentos", titulo: "Documentos vencendo ou vencidos", quando: "Todo dia às 8h, só quando um documento entra no prazo de aviso ou vence" },
   { chave: "os_atrasadas", titulo: "O.S. que passaram do prazo", quando: "Todo dia às 8h, só as que ficaram atrasadas desde o último aviso" },
   { chave: "estoque_baixo", titulo: "Estoque abaixo do mínimo", quando: "Todo dia às 8h, quando um material fica abaixo da quantidade mínima" },

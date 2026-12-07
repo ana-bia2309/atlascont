@@ -14,9 +14,11 @@ export type InicioPortal = {
   email: string | null;
   cargo: string | null;
   tem_perfil: boolean;
-  empresa: { nome: string | null; logo_url: string | null } | null;
+  empresa: { nome: string | null; logo_url: string | null; telefone?: string | null } | null;
   ultimo_local: LocalSalvo | null;
   blocos: Bloco[];
+  /** Contratos em que a pessoa é gestora (vê o painel do contrato) */
+  contratos_gestor?: { id: string; numero: string; cliente_nome: string }[];
 };
 
 export type ChamadoAberto = { codigo: string; created_at: string; meu: boolean; situacao: string };

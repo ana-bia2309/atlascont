@@ -1,6 +1,7 @@
 // Portal do cliente: dados de um contrato para o cliente acompanhar sem login.
 // O link leva um código secreto (?t=...) criado na tela Medição Mensal › Portal do cliente.
-// Só devolve o que é das unidades do contrato. Dados pessoais de quem abriu chamado não saem daqui.
+// Só devolve o que é das unidades do contrato. Dados pessoais de quem abriu chamado não saem pelo link;
+// o gestor do contrato (logado, ?contrato=<id>) vê também nomes, orçamentos pendentes e quem abre chamados.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const FINALIZADAS = ["concluída", "concluida", "cancelada"];
@@ -11,16 +12,37 @@ const json = (body: unknown, status = 200) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
-    const token = new URL(req.url).searchParams.get("t") || "";
-    if (!/^[0-9a-f]{48}$/.test(token)) return json({ error: "Link inválido." }, 404);
-
+    const url = new URL(req.url);
+    const token = url.searchParams.get("t") || "";
+    const contratoParam = url.searchParams.get("contrato") || "";
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    const { data: link } = await db.from("portal_links").select("id, company_id, contrato_id, revogado").eq("token", token).maybeSingle();
-    if (!link || link.revogado) return json({ error: "Este link não está mais ativo. Peça um novo à empresa." }, 404);
+
+    // Dois jeitos de entrar: link secreto (?t=...) ou gestor do contrato logado (?contrato=<id> + login)
+    let link: { id: string | null; company_id: string; contrato_id: string };
+    let gestor = false;
+    if (contratoParam) {
+      if (!/^[0-9a-f-]{36}$/.test(contratoParam)) return json({ error: "Contrato inválido." }, 404);
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: { user } } = await db.auth.getUser(jwt);
+      if (!user) return json({ error: "Faça login novamente." }, 401);
+      const { data: perfis } = await db.from("profiles").select("id").eq("user_id", user.id);
+      const ids = (perfis || []).map((p: { id: string }) => p.id);
+      const { data: g } = ids.length
+        ? await db.from("contrato_gestores").select("company_id, contrato_id").eq("contrato_id", contratoParam).in("profile_id", ids).limit(1).maybeSingle()
+        : { data: null };
+      if (!g) return json({ error: "Você não tem acesso a este contrato." }, 403);
+      link = { id: null, company_id: g.company_id, contrato_id: g.contrato_id };
+      gestor = true;
+    } else {
+      if (!/^[0-9a-f]{48}$/.test(token)) return json({ error: "Link inválido." }, 404);
+      const { data: l } = await db.from("portal_links").select("id, company_id, contrato_id, revogado").eq("token", token).maybeSingle();
+      if (!l || l.revogado) return json({ error: "Este link não está mais ativo. Peça um novo à empresa." }, 404);
+      link = l;
+    }
 
     const { data: contrato } = await db.from("contratos").select("*").eq("id", link.contrato_id).eq("company_id", link.company_id).maybeSingle();
     if (!contrato || !contrato.ativo) return json({ error: "Este contrato não está mais ativo." }, 404);
-    await db.from("portal_links").update({ ultimo_acesso: new Date().toISOString() }).eq("id", link.id);
+    if (link.id) await db.from("portal_links").update({ ultimo_acesso: new Date().toISOString() }).eq("id", link.id);
 
     const [{ data: empresa }, { data: blocosTodos }] = await Promise.all([
       db.from("companies").select("name, logo_url, telefone").eq("id", link.company_id).maybeSingle(),
@@ -36,7 +58,7 @@ Deno.serve(async (req) => {
     const desdeIso = desde.toISOString();
 
     const [chamadosRes, osAbertasRes, osFeitasRes, medRes, docsRes] = await Promise.all([
-      db.from("chamados").select("codigo, created_at, bloco_id, bloco_nome, andar, sala, ativo_nome, descricao_problema, status, os_id")
+      db.from("chamados").select("codigo, created_at, bloco_id, bloco_nome, andar, sala, ativo_nome, descricao_problema, status, os_id, solicitante_nome, cancelado_em")
         .eq("company_id", link.company_id).in("bloco_id", ids).gte("created_at", desdeIso).order("created_at", { ascending: false }).limit(200),
       db.from("ordens_servico").select("codigo_os, titulo, bloco_id, andar, sala, status, prazo, data_inicio, finalizado_em, created_at")
         .eq("company_id", link.company_id).eq("arquivada", false).in("bloco_id", ids)
@@ -79,8 +101,53 @@ Deno.serve(async (req) => {
     const chamados = (chamadosRes.data || []).map((c: Record<string, any>) => ({
       codigo: c.codigo, aberto_em: c.created_at, unidade: nomeUnidade(c.bloco_id) || c.bloco_nome,
       local: [c.andar, c.sala].filter(Boolean).join(" · "), equipamento: c.ativo_nome,
-      descricao: String(c.descricao_problema || "").slice(0, 200), status: c.status, virou_os: !!c.os_id,
+      descricao: String(c.descricao_problema || "").slice(0, 200), status: c.cancelado_em ? "Cancelado" : c.status, virou_os: !!c.os_id,
+      ...(gestor ? { solicitante: c.solicitante_nome || null } : {}),
     }));
+
+    // Só para o gestor logado: orçamentos esperando resposta e quem abre chamados
+    let orcamentosPendentes: unknown[] = [];
+    let solicitantes: unknown[] = [];
+    if (gestor) {
+      const agora = new Date().toISOString();
+      const umAno = new Date(); umAno.setFullYear(umAno.getFullYear() - 1);
+      const [orcRes, chSolRes, convRes] = await Promise.all([
+        db.from("orcamento_links").select("token, total_enviado, created_at, expira_em, os_id, ordens_servico(codigo_os, titulo, bloco_id, orcamento_status)")
+          .eq("company_id", link.company_id).eq("revogado", false).is("respondido_em", null).gt("expira_em", agora)
+          .order("created_at", { ascending: false }).limit(200),
+        db.from("chamados").select("solicitante_id, created_at").eq("company_id", link.company_id).in("bloco_id", ids)
+          .not("solicitante_id", "is", null).gte("created_at", umAno.toISOString()).limit(5000),
+        db.from("contrato_convites").select("profile_id, nome, email, created_at").eq("contrato_id", contrato.id),
+      ]);
+      const vistos = new Set<string>();
+      for (const o of (orcRes.data || []) as Record<string, any>[]) {
+        const os = o.ordens_servico;
+        if (!os || vistos.has(o.os_id) || !ids.includes(os.bloco_id) || (os.orcamento_status && os.orcamento_status !== "pendente")) continue;
+        vistos.add(o.os_id);
+        orcamentosPendentes.push({ codigo_os: os.codigo_os, titulo: os.titulo, unidade: nomeUnidade(os.bloco_id), total: Number(o.total_enviado || 0),
+          enviado_em: o.created_at, expira_em: o.expira_em, caminho: `/orcamento/${o.token}` });
+      }
+      const porPessoa = new Map<string, { chamados: number; ultimo: string }>();
+      for (const c of (chSolRes.data || []) as { solicitante_id: string; created_at: string }[]) {
+        const atual = porPessoa.get(c.solicitante_id) || { chamados: 0, ultimo: c.created_at };
+        atual.chamados++;
+        if (c.created_at > atual.ultimo) atual.ultimo = c.created_at;
+        porPessoa.set(c.solicitante_id, atual);
+      }
+      const convites = (convRes.data || []) as { profile_id: string | null; nome: string | null; email: string | null; created_at: string }[];
+      const pessoasIds = [...new Set([...porPessoa.keys(), ...convites.map((c) => c.profile_id).filter(Boolean) as string[]])];
+      const { data: pessoas } = pessoasIds.length
+        ? await db.from("profiles").select("id, nome, email").in("id", pessoasIds)
+        : { data: [] };
+      solicitantes = pessoasIds.map((id) => {
+        const p = (pessoas || []).find((x: { id: string }) => x.id === id) as { nome?: string; email?: string } | undefined;
+        const conv = convites.find((c) => c.profile_id === id);
+        const uso = porPessoa.get(id);
+        return { nome: p?.nome || conv?.nome || "", email: p?.email || conv?.email || "", chamados: uso?.chamados || 0, ultimo: uso?.ultimo || null, convidado_em: conv?.created_at || null };
+      }).sort((a, b) => b.chamados - a.chamados || a.nome.localeCompare(b.nome));
+      // convites ainda sem perfil vinculado
+      for (const c of convites.filter((c) => !c.profile_id)) solicitantes.push({ nome: c.nome || "", email: c.email || "", chamados: 0, ultimo: null, convidado_em: c.created_at });
+    }
 
     const { bloco_ids: _b, company_id: _c, ...contratoPublico } = contrato;
     return json({
@@ -88,7 +155,7 @@ Deno.serve(async (req) => {
       contrato: { ...contratoPublico, bloco_ids: contrato.bloco_ids },
       unidades: blocos.map((b: { nome: string }) => b.nome),
       resumo: {
-        chamados_abertos: chamados.filter((c: { status: string }) => String(c.status || "").toLowerCase() !== "encerrado").length,
+        chamados_abertos: chamados.filter((c: { status: string }) => !["encerrado", "cancelado"].includes(String(c.status || "").toLowerCase())).length,
         os_em_andamento: osAbertas.length,
         os_concluidas_90: osFeitas.length,
         pct_prazo_90: comPrazo.length ? Math.round((noPrazo.length / comPrazo.length) * 1000) / 10 : null,
@@ -96,6 +163,7 @@ Deno.serve(async (req) => {
       chamados, os_abertas: osAbertas, os_concluidas: osFeitas,
       medicoes: medRes.data || [],
       documentos,
+      ...(gestor ? { gestor: true, orcamentos_pendentes: orcamentosPendentes, solicitantes } : {}),
       gerado_em: new Date().toISOString(),
     });
   } catch (e) {

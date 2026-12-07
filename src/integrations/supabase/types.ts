@@ -1433,6 +1433,114 @@ export type Database = {
           },
         ]
       }
+      contrato_convites: {
+        Row: {
+          company_id: string
+          contrato_id: string
+          convidado_por: string | null
+          created_at: string
+          email: string | null
+          id: string
+          nome: string | null
+          profile_id: string | null
+        }
+        Insert: {
+          company_id: string
+          contrato_id: string
+          convidado_por?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome?: string | null
+          profile_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          contrato_id?: string
+          convidado_por?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome?: string | null
+          profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_convites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_convites_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_convites_convidado_por_fkey"
+            columns: ["convidado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_convites_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contrato_gestores: {
+        Row: {
+          company_id: string
+          contrato_id: string
+          created_at: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          company_id: string
+          contrato_id: string
+          created_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          company_id?: string
+          contrato_id?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_gestores_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_gestores_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_gestores_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contratos: {
         Row: {
           ativo: boolean
@@ -4833,6 +4941,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      usuarios_para_gestor: { Args: never; Returns: Record<string, unknown>[] }
       portal_inicio: { Args: never; Returns: Json }
       portal_buscar_equipamento: {
         Args: {

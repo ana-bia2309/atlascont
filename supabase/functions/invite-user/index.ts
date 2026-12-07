@@ -57,14 +57,39 @@ Deno.serve(async (req) => {
       _role: "administrador",
     });
 
-    if (!isAdmin) {
-      return new Response(JSON.stringify({ error: "Apenas administradores podem convidar usuários" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const corpo = await req.json();
+    let { nome, cpf, email, role, perfil_acesso_id, redirectTo, company_id: targetCompanyId } = corpo;
 
-    const { nome, cpf, email, role, perfil_acesso_id, redirectTo, company_id: targetCompanyId } = await req.json();
+    // Gestor do contrato (portal do cliente) pode cadastrar quem abre chamados:
+    // sempre com o papel "Visualização", sem perfil de acesso e na própria empresa.
+    let contratoConvite: string | null = null;
+    if (!isAdmin) {
+      const contratoId = typeof corpo.contrato_id === "string" ? corpo.contrato_id : "";
+      const { data: gestor } = contratoId
+        ? await adminClient.from("contrato_gestores").select("contrato_id, contratos!inner(ativo)")
+            .eq("contrato_id", contratoId).eq("profile_id", callerProfile.id).eq("company_id", callerProfile.company_id)
+            .eq("contratos.ativo", true).maybeSingle()
+        : { data: null };
+      if (!gestor) {
+        return new Response(JSON.stringify({ error: "Apenas administradores podem convidar usuários" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!nome || String(nome).trim().length < 2 || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) {
+        return new Response(JSON.stringify({ error: "Informe nome e e-mail válidos" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      nome = String(nome).trim();
+      email = String(email).trim().toLowerCase();
+      role = "visualizacao";
+      perfil_acesso_id = null;
+      targetCompanyId = undefined;
+      cpf = undefined;
+      contratoConvite = contratoId;
+    }
 
     // Só o Super Admin pode definir uma empresa diferente da própria
     // (usado no fluxo de "Nova Empresa", que cria o admin inicial de outra empresa)
@@ -196,6 +221,13 @@ Deno.serve(async (req) => {
       }), {
         status: 207,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (contratoConvite) {
+      await adminClient.from("contrato_convites").insert({
+        company_id: finalCompanyId, contrato_id: contratoConvite, profile_id: profile.id,
+        nome, email, convidado_por: callerProfile.id,
       });
     }
 

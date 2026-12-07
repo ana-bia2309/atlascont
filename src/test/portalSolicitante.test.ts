@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { itensDeAtencao } from "@/components/portal/PainelGestor";
 import { etapasDoChamado, iniciais, primeiroNome, problemasSugeridos, situacaoDoChamado, type MeuChamado } from "@/lib/portalSolicitante";
 
 const base: MeuChamado = {
@@ -57,5 +58,19 @@ describe("portal do solicitante", () => {
     expect(problemasSugeridos({ nome: "Split 12.000 BTU", categoria: "Climatização", tipo: null })).toContain("Não gela");
     expect(problemasSugeridos({ nome: "Elevador Torre A", categoria: "Elevadores", tipo: null })).toContain("Porta não fecha");
     expect(problemasSugeridos(null)).toContain("Vazamento");
+  });
+});
+
+describe("painel do gestor", () => {
+  it("lista orçamentos pendentes, documentos vencidos e a última medição", () => {
+    const dados: any = {
+      orcamentos_pendentes: [{ codigo_os: "OS-1", titulo: "Troca de compressor", unidade: "Aurora", total: 1500, enviado_em: "2026-12-01", expira_em: "2026-12-31", caminho: "/orcamento/x" }],
+      documentos: [{ situacao: "vencido" }, { situacao: "vencendo" }, { situacao: "em_dia" }],
+      medicoes: [{ competencia: "2026-11-01", valor_total: 18500 }],
+    };
+    const itens = itensDeAtencao(dados, () => {});
+    expect(itens.map((i) => i.chave)).toEqual(["orc-OS-1", "docs", "med"]);
+    expect(itens[1].tom).toBe("perigo");
+    expect(itens[0].acao.href).toBe("/orcamento/x");
   });
 });

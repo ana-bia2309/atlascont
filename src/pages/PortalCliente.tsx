@@ -11,17 +11,18 @@ import {
 import { AbrirChamado, type ModoAbertura } from "@/components/portal/AbrirChamado";
 import { DetalheChamado } from "@/components/portal/DetalheChamado";
 import { BotaoInstalar, useInstalarApp } from "@/components/portal/pecas";
+import { PainelGestor } from "@/components/portal/PainelGestor";
 import { cn } from "@/lib/utils";
 import {
   Home, ListChecks, UserRound, QrCode, Keyboard, PenLine, ChevronRight, LogOut, MapPin, Wrench, Search,
-  CheckCircle2, Star, RefreshCw, Smartphone, Inbox,
+  CheckCircle2, Star, RefreshCw, Smartphone, Inbox, Building2,
 } from "@/lib/icons";
 import {
   carregarInicio, carregarMeusChamados, etapasDoChamado, iniciais, primeiroNome, quandoCurto, situacaoDoChamado,
   type InicioPortal, type MeuChamado,
 } from "@/lib/portalSolicitante";
 
-type Aba = "inicio" | "chamados" | "perfil";
+type Aba = "inicio" | "chamados" | "contrato" | "perfil";
 type Tela = null | { tipo: "abrir"; modo: ModoAbertura; codigo?: string } | { tipo: "chamado"; id: string } | { tipo: "criado"; id: string };
 
 // ─── Peças da tela ──────────────────────────────────────────────────────────
@@ -278,6 +279,8 @@ export default function PortalCliente() {
         )}
       </div>
     );
+  } else if (aba === "contrato" && inicio.contratos_gestor?.length) {
+    conteudo = <PainelGestor contratos={inicio.contratos_gestor} />;
   } else if (aba === "perfil") {
     conteudo = (
       <div className="max-w-md mx-auto space-y-4">
@@ -319,6 +322,20 @@ export default function PortalCliente() {
               : "Precisa de manutenção? Abra um chamado em menos de um minuto."}
           </p>
         </div>
+
+        {(inicio.contratos_gestor?.length ?? 0) > 0 && (
+          <button type="button" onClick={() => irPara("contrato")}
+            className="w-full rounded-xl border bg-card p-3.5 flex items-center gap-3 text-left hover:border-primary/40">
+            <span className="h-10 w-10 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center"><Building2 className="h-5 w-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold">Painel do contrato</span>
+              <span className="block text-xs text-muted-foreground truncate">
+                {inicio.contratos_gestor!.map((c) => `${c.cliente_nome} · ${c.numero}`).join(" | ")} — orçamentos, documentos, medições e pessoas
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>
+        )}
 
         {paraAvaliar.length > 0 && (
           <button type="button" onClick={() => verChamado(paraAvaliar[0].id)}
@@ -381,9 +398,11 @@ export default function PortalCliente() {
     );
   }
 
+  const ehGestor = (inicio?.contratos_gestor?.length ?? 0) > 0;
   const abas: { k: Aba; rotulo: string; icone: typeof Home; selo?: number }[] = [
     { k: "inicio", rotulo: "Início", icone: Home },
     { k: "chamados", rotulo: "Chamados", icone: ListChecks, selo: emAndamento.length || undefined },
+    ...(ehGestor ? [{ k: "contrato" as Aba, rotulo: "Contrato", icone: Building2 }] : []),
     { k: "perfil", rotulo: "Perfil", icone: UserRound },
   ];
   const abaAtiva = tela ? (tela.tipo === "chamado" ? "chamados" : "inicio") : aba;
@@ -403,7 +422,7 @@ export default function PortalCliente() {
           </button>
 
           <nav className="hidden sm:flex items-center gap-1">
-            {abas.slice(0, 2).map((a) => (
+            {abas.filter((a) => a.k !== "perfil").map((a) => (
               <button key={a.k} onClick={() => irPara(a.k)}
                 className={cn("px-3 h-9 rounded-md text-sm font-medium flex items-center gap-1.5",
                   abaAtiva === a.k ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
@@ -436,7 +455,7 @@ export default function PortalCliente() {
 
       {/* Barra de baixo no celular */}
       <nav className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-card border-t pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-3">
+        <div className={cn("grid", abas.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
           {abas.map((a) => (
             <button key={a.k} onClick={() => irPara(a.k)}
               className={cn("h-16 flex flex-col items-center justify-center gap-1 text-xs font-medium relative",

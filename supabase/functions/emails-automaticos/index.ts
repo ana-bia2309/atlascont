@@ -20,10 +20,11 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 type Fila = { id: string; company_id: string; tipo: string; referencia: string; dados: Record<string, any>; created_at: string };
-type Email = { tipo: string; referencia: string; assunto: string; html: string; itens: string[] };
+type Email = { tipo: string; referencia: string; assunto: string; html: string; itens: string[]; para?: string[] };
 
 const ALERTA_DO_TIPO: Record<string, string> = {
   orcamento: "orcamento", chamado_qr: "chamado_qr", documento: "documentos", os_atrasada: "os_atrasadas", estoque: "estoque_baixo", relatorio_mensal: "relatorio_mensal",
+  solicitante: "solicitante",
 };
 const PADRAO = { ativo: true, enviar_para_admins: true, destinatarios_extras: [] as string[], alertas: {} as Record<string, boolean> };
 
@@ -40,7 +41,9 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const emailValido = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function modelo(empresa: string, titulo: string, corpo: string, botao?: { texto: string; url: string }) {
+const RODAPE_EQUIPE = "Aviso automático do Atlas Control. Para escolher quais avisos receber, acesse Configurações › E-mails automáticos.";
+
+function modelo(empresa: string, titulo: string, corpo: string, botao?: { texto: string; url: string }, rodape = RODAPE_EQUIPE) {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#F4F5F8;font-family:Arial,Helvetica,sans-serif;color:#1A1D2B">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F8;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border:1px solid #DDE1E8;border-radius:12px">
@@ -52,7 +55,7 @@ function modelo(empresa: string, titulo: string, corpo: string, botao?: { texto:
 ${botao ? `<div style="margin-top:22px"><a href="${esc(botao.url)}" style="display:inline-block;background:#39345B;color:#FFFFFF;text-decoration:none;padding:11px 18px;border-radius:8px;font-weight:bold;font-size:14px">${esc(botao.texto)}</a></div>` : ""}
 </td></tr>
 <tr><td style="padding:14px 24px;border-top:1px solid #DDE1E8;font-size:11.5px;color:#5F6675">
-  Aviso automático do Atlas Control. Para escolher quais avisos receber, acesse Configurações › E-mails automáticos.
+  ${esc(rodape)}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -73,13 +76,41 @@ function emailOrcamento(empresa: string, f: Fila): Email {
 
 function emailChamado(empresa: string, f: Fila): Email {
   const d = f.dados;
-  const assunto = `Novo chamado pelo QR Code — ${d.ativo || "equipamento"}`;
+  const portal = d.canal === "portal";
+  const assunto = `Novo chamado ${portal ? "pelo portal" : "pelo QR Code"} — ${d.ativo || (portal ? "local" : "equipamento")}`;
   const local = [d.unidade, d.andar, d.sala].filter(Boolean).join(" · ");
-  const corpo = `<p style="margin:0 0 14px">Alguém abriu um chamado escaneando o QR Code do equipamento.</p>` +
+  const corpo = `<p style="margin:0 0 14px">${portal ? "Um solicitante abriu um chamado pelo portal." : "Alguém abriu um chamado escaneando o QR Code do equipamento."}</p>` +
     tabela(linha("Equipamento", esc(`${d.ativo || "—"}${d.ativo_codigo ? ` (${d.ativo_codigo})` : ""}`)) + linha("Local", esc(local || "—")) +
       linha("Problema", esc(d.descricao)) + linha("Quem abriu", esc(`${d.solicitante || "—"}${d.telefone ? ` · ${d.telefone}` : ""}`)) +
       (d.codigo ? linha("Chamado", esc(d.codigo)) : ""));
   return { tipo: "chamado_qr", referencia: f.referencia, assunto, html: modelo(empresa, assunto, corpo, { texto: "Analisar o chamado", url: `${SITE}/chamados-externos` }), itens: [f.id] };
+}
+
+// E-mail para quem abriu o chamado (vai só para essa pessoa)
+const ETAPA: Record<string, { assunto: string; frase: string }> = {
+  aceito: { assunto: "foi aceito pela manutenção", frase: "A equipe de manutenção aceitou o seu chamado e já criou a ordem de serviço." },
+  recusado: { assunto: "não foi aprovado", frase: "A equipe de manutenção analisou o seu chamado e ele não foi aprovado." },
+  em_execucao: { assunto: "está em atendimento", frase: "O técnico começou a trabalhar no seu chamado." },
+  concluido: { assunto: "foi concluído", frase: "O serviço do seu chamado foi concluído. Conte como foi: leva 10 segundos." },
+};
+function emailSolicitante(empresa: string, f: Fila): Email {
+  const d = f.dados;
+  const e = ETAPA[d.etapa] || { assunto: "foi atualizado", frase: "O seu chamado teve uma atualização." };
+  const assunto = `Seu chamado ${d.codigo || ""} ${e.assunto}`.replace(/\s+/g, " ");
+  const primeiro = String(d.nome || "").trim().split(/\s+/)[0];
+  const prazo = d.prazo ? String(d.prazo).slice(0, 10).split("-").reverse().join("/") : "";
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}${esc(e.frase)}</p>` +
+    tabela(linha("Chamado", esc(d.codigo || "—")) + linha("Problema", esc(d.descricao || "—")) +
+      (d.ativo ? linha("Equipamento", esc(d.ativo)) : "") + (d.local ? linha("Local", esc(d.local)) : "") +
+      (d.os && d.etapa !== "recusado" ? linha("Ordem de serviço", esc(d.os)) : "") +
+      (d.tecnicos && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Técnico", esc(d.tecnicos)) : "") +
+      (prazo && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Previsão", esc(prazo)) : "") +
+      (d.etapa === "recusado" && d.motivo ? linha("Motivo", esc(d.motivo)) : ""));
+  const botao = { texto: d.etapa === "concluido" ? "Avaliar o atendimento" : "Acompanhar o chamado", url: `${SITE}/portal-cliente?chamado=${encodeURIComponent(d.codigo || "")}` };
+  return {
+    tipo: "solicitante", referencia: f.referencia, assunto, itens: [f.id], para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
+    html: modelo(empresa, assunto, corpo, botao, "Você recebe este aviso porque abriu um chamado no portal de manutenção."),
+  };
 }
 
 function emailAvisosDoDia(empresa: string, itens: Fila[]): Email {
@@ -207,12 +238,14 @@ async function processar(admin: SupabaseClient) {
       if (f.tipo === "orcamento") lote.push(emailOrcamento(empresa, f));
       else if (f.tipo === "chamado_qr") lote.push(emailChamado(empresa, f));
       else if (f.tipo === "relatorio_mensal") lote.push(emailRelatorioMensal(empresa, f));
+      else if (f.tipo === "solicitante") lote.push(emailSolicitante(empresa, f));
     }
     const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada" || f.tipo === "estoque");
     if (diarios.length) lote.push(emailAvisosDoDia(empresa, diarios));
 
-    const para = await destinatarios(admin, companyId, cfg);
+    const equipe = lote.some((e) => !e.para) ? await destinatarios(admin, companyId, cfg) : [];
     for (const e of lote) {
+      const para = e.para || equipe;
       const res = await enviar(para, e.assunto, e.html);
       await admin.from("emails_enviados").upsert({
         company_id: companyId, tipo: e.tipo, referencia: e.referencia, para, assunto: e.assunto, status: res.status, erro: res.erro || null,
