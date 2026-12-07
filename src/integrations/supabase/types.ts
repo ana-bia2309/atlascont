@@ -510,6 +510,7 @@ export type Database = {
           tensao: number | null
           tipo: string | null
           tipo_atividade: string | null
+          valor_reposicao: number | null
         }
         Insert: {
           andar?: string | null
@@ -548,6 +549,7 @@ export type Database = {
           tensao?: number | null
           tipo?: string | null
           tipo_atividade?: string | null
+          valor_reposicao?: number | null
         }
         Update: {
           andar?: string | null
@@ -586,6 +588,7 @@ export type Database = {
           tensao?: number | null
           tipo?: string | null
           tipo_atividade?: string | null
+          valor_reposicao?: number | null
         }
         Relationships: [
           {
@@ -969,10 +972,12 @@ export type Database = {
           avaliacao: number | null
           bloco_id: string | null
           bloco_nome: string | null
+          canal: string
           codigo: string
           company_id: string | null
           created_at: string
           descricao_problema: string
+          foto_path: string | null
           id: string
           justificativa_recusa: string | null
           os_id: string | null
@@ -998,10 +1003,12 @@ export type Database = {
           avaliacao?: number | null
           bloco_id?: string | null
           bloco_nome?: string | null
+          canal?: string
           codigo?: string
           company_id?: string | null
           created_at?: string
           descricao_problema: string
+          foto_path?: string | null
           id?: string
           justificativa_recusa?: string | null
           os_id?: string | null
@@ -1027,10 +1034,12 @@ export type Database = {
           avaliacao?: number | null
           bloco_id?: string | null
           bloco_nome?: string | null
+          canal?: string
           codigo?: string
           company_id?: string | null
           created_at?: string
           descricao_problema?: string
+          foto_path?: string | null
           id?: string
           justificativa_recusa?: string | null
           os_id?: string | null
@@ -1561,6 +1570,56 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      erros_sistema: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          detalhes: string | null
+          id: string
+          mensagem: string
+          navegador: string | null
+          origem: string | null
+          resolvido_em: string | null
+          rota: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          detalhes?: string | null
+          id?: string
+          mensagem: string
+          navegador?: string | null
+          origem?: string | null
+          resolvido_em?: string | null
+          rota?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          detalhes?: string | null
+          id?: string
+          mensagem?: string
+          navegador?: string | null
+          origem?: string | null
+          resolvido_em?: string | null
+          rota?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erros_sistema_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       estoque: {
         Row: {
@@ -3080,6 +3139,7 @@ export type Database = {
           company_id: string | null
           created_at: string
           id: string
+          momento: string | null
           os_id: string
           photo_url: string
           user_id: string
@@ -3088,6 +3148,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           id?: string
+          momento?: string | null
           os_id: string
           photo_url: string
           user_id: string
@@ -3096,6 +3157,7 @@ export type Database = {
           company_id?: string | null
           created_at?: string
           id?: string
+          momento?: string | null
           os_id?: string
           photo_url?: string
           user_id?: string
@@ -4106,6 +4168,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      abrir_chamado_publico: {
+        Args: {
+            p_andar: string
+            p_ativo_id: string
+            p_contato: string
+            p_descricao: string
+            p_foto_path: string
+            p_nome: string
+            p_predio: string
+            p_sala: string
+        }
+        Returns: Json
+      }
       aplicar_reajuste_materiais: {
         Args: {
             p_categorias: string[]

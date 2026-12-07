@@ -57,6 +57,7 @@ type Ativo = {
   ocupantes_fixos: number | null;
   ocupantes_flutuantes: number | null;
   carga_termica: number | null;
+  valor_reposicao?: number | null;
 };
 
 const STATUS_OPTIONS = [
@@ -98,7 +99,7 @@ const emptyForm = {
   status: "ativo", data_instalacao: "", observacoes: "",
   tipo: "", numero_serie: "", patrimonio: "", grupo_equipamentos: "",
   corrente: "", capacidade_btu: "", tensao: "", potencia: "",
-  responsavel_tecnico: "",
+  responsavel_tecnico: "", valor_reposicao: "",
   grupo_areas: "", area_pavimento: "", identificacao_ambiente: "", tipo_atividade: "",
   area_climatizada: "", ocupantes_fixos: "", ocupantes_flutuantes: "", carga_termica: "",
 };
@@ -216,6 +217,7 @@ export default function Ativos() {
       tensao: form.tensao ? Number(form.tensao) : null,
       potencia: form.potencia ? Number(form.potencia) : null,
       responsavel_tecnico: form.responsavel_tecnico.trim() || null,
+      valor_reposicao: form.valor_reposicao ? Number(String(form.valor_reposicao).replace(",", ".")) : null,
       grupo_areas: form.grupo_areas || null,
       area_pavimento: form.area_pavimento || null,
       identificacao_ambiente: form.identificacao_ambiente.trim() || null,
@@ -289,7 +291,7 @@ export default function Ativos() {
       patrimonio: a.patrimonio || "", grupo_equipamentos: a.grupo_equipamentos || "",
       corrente: a.corrente?.toString() || "", capacidade_btu: a.capacidade_btu?.toString() || "",
       tensao: a.tensao?.toString() || "", potencia: a.potencia?.toString() || "",
-      responsavel_tecnico: a.responsavel_tecnico || "", grupo_areas: a.grupo_areas || "",
+      responsavel_tecnico: a.responsavel_tecnico || "", valor_reposicao: a.valor_reposicao?.toString() || "", grupo_areas: a.grupo_areas || "",
       area_pavimento: a.area_pavimento || "", identificacao_ambiente: a.identificacao_ambiente || "",
       tipo_atividade: a.tipo_atividade || "", area_climatizada: a.area_climatizada?.toString() || "",
       ocupantes_fixos: a.ocupantes_fixos?.toString() || "", ocupantes_flutuantes: a.ocupantes_flutuantes?.toString() || "",
@@ -654,6 +656,10 @@ export default function Ativos() {
                     <div>
                       <label className="text-sm font-medium">Data de Instalação</label>
                       <DateInput value={form.data_instalacao} onChange={e => setForm(f => ({ ...f, data_instalacao: e.target.value }))} />
+                    </div>
+                    <div>
+                      <NumericInput label="Valor de reposição" value={form.valor_reposicao} onChange={v => setForm(f => ({ ...f, valor_reposicao: v }))} placeholder="0,00" unit="R$" />
+                      <p className="mt-1 text-xs text-muted-foreground">Quanto custaria um equipamento novo equivalente. Usado em "Trocar ou continuar consertando?".</p>
                     </div>
                   </div>
                 </div>

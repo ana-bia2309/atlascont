@@ -69,6 +69,7 @@ import GerenciarEmpresas from "@/pages/GerenciarEmpresas";
 import ErrosSistema from "@/pages/ErrosSistema";
 import PortalCliente from "@/pages/PortalCliente";
 import RelatorioSaudeAtivos from "@/pages/RelatorioSaudeAtivos";
+import RelatorioConfiabilidade from "@/pages/RelatorioConfiabilidade";
 import RelatorioGeralOS from "@/pages/RelatorioGeralOS";
 import RelatorioMateriais from "@/pages/RelatorioMateriais";
 import RelatorioConsolidadoMateriais from "@/pages/RelatorioConsolidadoMateriais";
@@ -139,6 +140,7 @@ const App = () => (
               <Route path="/gerenciar-empresas" element={<GerenciarEmpresas />} />
               <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
+              <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/relatorio-geral-os" element={<RelatorioGeralOS />} />
               <Route path="/relatorio-materiais-os" element={<RelatorioMateriais />} />
               <Route path="/relatorio-consolidado-materiais" element={<RelatorioConsolidadoMateriais />} />
