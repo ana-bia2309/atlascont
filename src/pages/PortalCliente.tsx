@@ -15,11 +15,12 @@ import { PainelGestor } from "@/components/portal/PainelGestor";
 import { cn } from "@/lib/utils";
 import {
   Home, ListChecks, UserRound, QrCode, Keyboard, PenLine, ChevronRight, LogOut, MapPin, Wrench, Search,
-  CheckCircle2, Star, RefreshCw, Smartphone, Inbox, Building2,
+  CheckCircle2, Star, RefreshCw, Smartphone, Inbox, Building2, Users, Megaphone,
 } from "@/lib/icons";
 import {
-  carregarInicio, carregarMeusChamados, etapasDoChamado, iniciais, primeiroNome, quandoCurto, situacaoDoChamado,
-  type InicioPortal, type MeuChamado,
+  TIPO_AVISO, avisoEmAndamento, carregarInicio, carregarMeusChamados, etapasDoChamado, iniciais, periodoDoAviso,
+  primeiroNome, quandoCurto, situacaoDoChamado,
+  type AvisoPredio, type InicioPortal, type MeuChamado,
 } from "@/lib/portalSolicitante";
 
 type Aba = "inicio" | "chamados" | "contrato" | "perfil";
@@ -63,6 +64,43 @@ function OpcaoAbrir({ icone: Icone, titulo, texto, onClick, destaque }: {
   );
 }
 
+/** Mural: avisos do prédio. Os do prédio da pessoa aparecem primeiro. */
+function MuralDeAvisos({ avisos, blocoId }: { avisos: AvisoPredio[]; blocoId?: string | null }) {
+  if (!avisos.length) return null;
+  const ordenados = [...avisos].sort((a, b) => {
+    const pa = !a.bloco_id || a.bloco_id === blocoId ? 0 : 1;
+    const pb = !b.bloco_id || b.bloco_id === blocoId ? 0 : 1;
+    return pa - pb || a.inicio.localeCompare(b.inicio);
+  });
+  return (
+    <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3">
+      <h2 className="font-semibold flex items-center gap-2"><Megaphone className="h-4 w-4 text-primary" /> Avisos do prédio</h2>
+      <div className="space-y-2">
+        {ordenados.slice(0, 6).map((a) => {
+          const agora = avisoEmAndamento(a);
+          return (
+            <div key={a.id} className={cn("rounded-xl border p-3", agora ? "border-amber-300 bg-amber-50/70" : "bg-muted/30")}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                <span className={cn("font-semibold uppercase tracking-wide", a.tipo === "interrupcao" ? "text-red-700" : agora ? "text-amber-800" : "text-primary")}>
+                  {agora ? "Acontecendo agora" : TIPO_AVISO[a.tipo]}
+                </span>
+                <span className="text-muted-foreground">{periodoDoAviso(a)}</span>
+              </div>
+              <p className="font-medium text-sm mt-0.5">{a.titulo}</p>
+              {a.mensagem && <p className="text-sm text-muted-foreground whitespace-pre-wrap">{a.mensagem}</p>}
+              {(a.bloco_nome || a.ativo_nome) && (
+                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {[a.bloco_nome || "Todos os prédios", a.ativo_nome].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function CartaoChamado({ c, onClick }: { c: MeuChamado; onClick: () => void }) {
   const sit = situacaoDoChamado(c);
   const atual = etapasDoChamado(c).find((e) => e.estado === "atual");
@@ -70,7 +108,10 @@ function CartaoChamado({ c, onClick }: { c: MeuChamado; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="w-full text-left rounded-xl border bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-colors">
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-xs text-muted-foreground"><span className="font-mono">{c.codigo}</span> · {quandoCurto(c.created_at)}</span>
+        <span className="text-xs text-muted-foreground">
+          <span className="font-mono">{c.codigo}</span> · {quandoCurto(c.created_at)}
+          {c.acompanhando && <span className="ml-1.5 inline-flex items-center gap-1 text-primary"><Users className="h-3 w-3" /> acompanhando</span>}
+        </span>
         <StatusDot tone={sit.tom} className="text-xs">{sit.rotulo}</StatusDot>
       </div>
       <p className="font-semibold text-sm leading-snug line-clamp-2">{c.descricao}</p>
@@ -221,6 +262,7 @@ export default function PortalCliente() {
           const achado = chamados.find((c) => c.codigo === codigo);
           if (achado) setTela({ tipo: "chamado", id: achado.id });
         }}
+        onEntrou={async (id) => { await recarregar(); setTela({ tipo: "chamado", id }); }}
       />
     );
   } else if (tela?.tipo === "criado") {
@@ -336,6 +378,8 @@ export default function PortalCliente() {
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </button>
         )}
+
+        <MuralDeAvisos avisos={inicio.avisos || []} blocoId={ultimo?.bloco_id} />
 
         {paraAvaliar.length > 0 && (
           <button type="button" onClick={() => verChamado(paraAvaliar[0].id)}

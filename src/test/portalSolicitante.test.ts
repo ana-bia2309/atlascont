@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { itensDeAtencao } from "@/components/portal/PainelGestor";
-import { etapasDoChamado, iniciais, primeiroNome, problemasSugeridos, situacaoDoChamado, type MeuChamado } from "@/lib/portalSolicitante";
+import {
+  avisoEmAndamento, categoriaDoEquipamento, dicasPara, etapasDoChamado, iniciais, periodoDoAviso, primeiroNome,
+  problemasSugeridos, situacaoDoChamado, type MeuChamado,
+} from "@/lib/portalSolicitante";
 
 const base: MeuChamado = {
   id: "1", codigo: "C-0001", status: "Em análise", canal: "portal", created_at: "2026-12-01T12:00:00Z",
@@ -72,5 +75,39 @@ describe("painel do gestor", () => {
     expect(itens.map((i) => i.chave)).toEqual(["orc-OS-1", "docs", "med"]);
     expect(itens[1].tom).toBe("perigo");
     expect(itens[0].acao.href).toBe("/orcamento/x");
+  });
+});
+
+describe("eu também, mural e dicas", () => {
+  it("quem só acompanha não cancela, não complementa e não avalia", () => {
+    const emAnalise = situacaoDoChamado({ ...base, acompanhando: true });
+    expect(emAnalise).toMatchObject({ rotulo: "Em análise", podeCancelar: false, podeComplementar: false });
+    const concluido = { ...base, status: "Encerrado", os: os("Concluída"), acompanhando: true };
+    expect(situacaoDoChamado(concluido).podeAvaliar).toBe(false);
+    expect(etapasDoChamado(concluido).some((e) => e.chave === "avaliacao")).toBe(false);
+  });
+
+  it("descobre a categoria do equipamento", () => {
+    expect(categoriaDoEquipamento({ nome: "Split sala 2", categoria: null, tipo: "Hi-wall" })).toBe("ar");
+    expect(categoriaDoEquipamento({ nome: "EL-02", categoria: null, tipo: null, sistema: "Elevador" })).toBe("elevador");
+    expect(categoriaDoEquipamento(null)).toBe("geral");
+  });
+
+  it("junta dicas da empresa e padrão, sem repetir", () => {
+    const inicio = { dicas: [{ categoria: "ar" as const, problema: null, texto: "O ar liga no painel ao lado da porta." }], dicas_padrao: true };
+    const d = dicasPara("ar", "Não liga", inicio);
+    expect(d[0]).toBe("O ar liga no painel ao lado da porta.");
+    expect(d.length).toBe(3);
+    expect(dicasPara("ar", "Não liga", { ...inicio, dicas_padrao: false })).toHaveLength(1);
+    expect(dicasPara("ar", "Barulho", { dicas: [], dicas_padrao: true })).toHaveLength(0);
+  });
+
+  it("descreve o período do aviso", () => {
+    const agora = new Date("2026-12-10T10:00:00");
+    expect(periodoDoAviso({ inicio: "2026-12-10T08:00:00", fim: "2026-12-10T12:00:00" }, agora)).toBe("hoje, 08:00 até 12:00");
+    expect(periodoDoAviso({ inicio: "2026-12-11T08:00:00", fim: null }, agora)).toBe("a partir de amanhã, 08:00");
+    expect(periodoDoAviso({ inicio: "2026-12-12T08:00:00", fim: "2026-12-13T18:00:00" }, agora)).toBe("12/12, 08:00 até 13/12, 18:00");
+    expect(avisoEmAndamento({ inicio: "2026-12-10T08:00:00", fim: "2026-12-10T12:00:00" }, agora)).toBe(true);
+    expect(avisoEmAndamento({ inicio: "2026-12-11T08:00:00", fim: null }, agora)).toBe(false);
   });
 });

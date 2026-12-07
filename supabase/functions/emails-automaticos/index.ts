@@ -96,20 +96,26 @@ const ETAPA: Record<string, { assunto: string; frase: string }> = {
 function emailSolicitante(empresa: string, f: Fila): Email {
   const d = f.dados;
   const e = ETAPA[d.etapa] || { assunto: "foi atualizado", frase: "O seu chamado teve uma atualização." };
-  const assunto = `Seu chamado ${d.codigo || ""} ${e.assunto}`.replace(/\s+/g, " ");
+  const acomp = !!d.acompanhando;
+  const assunto = `${acomp ? "O chamado que você acompanha" : "Seu chamado"} ${d.codigo || ""} ${e.assunto}`.replace(/\s+/g, " ");
   const primeiro = String(d.nome || "").trim().split(/\s+/)[0];
   const prazo = d.prazo ? String(d.prazo).slice(0, 10).split("-").reverse().join("/") : "";
-  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}${esc(e.frase)}</p>` +
+  const frase = acomp
+    ? String(e.frase).replace(/seu chamado/g, "chamado que você acompanha").replace(/ Conte como foi.*$/, "")
+    : e.frase;
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}${esc(frase)}</p>` +
     tabela(linha("Chamado", esc(d.codigo || "—")) + linha("Problema", esc(d.descricao || "—")) +
       (d.ativo ? linha("Equipamento", esc(d.ativo)) : "") + (d.local ? linha("Local", esc(d.local)) : "") +
       (d.os && d.etapa !== "recusado" ? linha("Ordem de serviço", esc(d.os)) : "") +
       (d.tecnicos && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Técnico", esc(d.tecnicos)) : "") +
       (prazo && (d.etapa === "aceito" || d.etapa === "em_execucao") ? linha("Previsão", esc(prazo)) : "") +
       (d.etapa === "recusado" && d.motivo ? linha("Motivo", esc(d.motivo)) : ""));
-  const botao = { texto: d.etapa === "concluido" ? "Avaliar o atendimento" : "Acompanhar o chamado", url: `${SITE}/portal-cliente?chamado=${encodeURIComponent(d.codigo || "")}` };
+  const botao = { texto: d.etapa === "concluido" && !acomp ? "Avaliar o atendimento" : "Acompanhar o chamado", url: `${SITE}/portal-cliente?chamado=${encodeURIComponent(d.codigo || "")}` };
   return {
     tipo: "solicitante", referencia: f.referencia, assunto, itens: [f.id], para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
-    html: modelo(empresa, assunto, corpo, botao, "Você recebe este aviso porque abriu um chamado no portal de manutenção."),
+    html: modelo(empresa, assunto, corpo, botao, acomp
+      ? "Você recebe este aviso porque informou no portal que também foi afetado por este problema."
+      : "Você recebe este aviso porque abriu um chamado no portal de manutenção."),
   };
 }
 

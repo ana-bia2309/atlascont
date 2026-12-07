@@ -74,6 +74,8 @@ type ChamadoExterno = {
   ia_fonte?: string | null;
 };
 
+type Apoio = { chamado_id: string; comentario: string | null; created_at: string; nome: string | null };
+
 type Complemento = { id: string; texto: string | null; foto_path: string | null; autor_nome: string | null; created_at: string };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -146,6 +148,7 @@ export default function ChamadosExternos() {
 
   const [chamados, setChamados] = useState<ChamadoExterno[]>([]);
   const [osCodes, setOsCodes] = useState<Record<string, string>>({});
+  const [apoios, setApoios] = useState<Record<string, Apoio[]>>({});
   const [loading, setLoading] = useState(true);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [profileNome, setProfileNome] = useState<string | null>(null);
@@ -209,6 +212,14 @@ const fetchData = useCallback(async () => {
     console.log("[ChamadosExternos] dados:", data, "companyId:", companyId);
     const list = (data || []) as ChamadoExterno[];
     setChamados(list);
+    // Quem disse "eu também tenho esse problema" pelo portal
+    const { data: ap } = await (supabase as any).from("chamados_apoios")
+      .select("chamado_id, comentario, created_at, profiles(nome)").eq("company_id", companyId).order("created_at");
+    const porChamado: Record<string, Apoio[]> = {};
+    for (const a of (ap || []) as any[]) {
+      (porChamado[a.chamado_id] ||= []).push({ chamado_id: a.chamado_id, comentario: a.comentario, created_at: a.created_at, nome: a.profiles?.nome ?? null });
+    }
+    setApoios(porChamado);
       // Load codigo_os for chamados that have os_id
       const osIds = Array.from(new Set(list.map((c) => c.os_id).filter(Boolean) as string[]));
       if (osIds.length > 0) {
@@ -508,7 +519,12 @@ const fetchData = useCallback(async () => {
                 <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                   {[c.bloco_nome, c.andar, c.sala].filter(Boolean).join(" / ") || "—"}
                 </TableCell>
-                <TableCell className="text-xs">{c.solicitante_nome || "—"}</TableCell>
+                <TableCell className="text-xs">
+                  {c.solicitante_nome || "—"}
+                  {(apoios[c.id]?.length ?? 0) > 0 && (
+                    <div className="text-[11px] font-medium text-primary">+{apoios[c.id].length} também afetado{apoios[c.id].length > 1 ? "s" : ""}</div>
+                  )}
+                </TableCell>
                 <TableCell className="text-xs">
                   {format(new Date(c.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                 </TableCell>
@@ -593,6 +609,18 @@ const fetchData = useCallback(async () => {
                       <Badge variant="outline" className="ml-2 align-middle text-[11px]">Aberto pelo portal</Badge>
                     )}
                   </div>
+                  {(apoios[analyzing.id]?.length ?? 0) > 0 && (
+                    <div className="rounded-md border p-2 space-y-1">
+                      <div className="font-semibold">Também afetados ({apoios[analyzing.id].length}):</div>
+                      {apoios[analyzing.id].map((a, i) => (
+                        <div key={i} className="text-xs">
+                          <span className="font-medium">{a.nome || "Solicitante"}</span>
+                          <span className="text-muted-foreground"> · {format(new Date(a.created_at), "dd/MM HH:mm", { locale: ptBR })}</span>
+                          {a.comentario && <span className="text-muted-foreground"> — “{a.comentario}”</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {(analyzing.telefone || analyzing.ramal) && (
                     <div><span className="font-semibold">Contato:</span> {[analyzing.telefone, analyzing.ramal && `ramal ${analyzing.ramal}`].filter(Boolean).join(" · ")}</div>
                   )}

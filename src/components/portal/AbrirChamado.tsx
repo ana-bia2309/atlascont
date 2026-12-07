@@ -8,9 +8,11 @@ import { CampoFoto } from "@/components/portal/pecas";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft, QrCode, Keyboard, PenLine, Search, Loader2, CheckCircle2, AlertTriangle, MapPin, Wrench, ChevronRight,
+  Users, Lightbulb, CalendarClock,
 } from "@/lib/icons";
 import {
-  abrirChamado, buscarEquipamento, enviarFoto, problemasSugeridos, quandoCurto,
+  TIPO_AVISO, abrirChamado, buscarEquipamento, categoriaDoEquipamento, dicasPara, enviarFoto, periodoDoAviso,
+  problemasSugeridos, quandoCurto, registrarDica, tambemAfetado,
   type Equipamento, type InicioPortal,
 } from "@/lib/portalSolicitante";
 
@@ -23,11 +25,13 @@ type Props = {
   onVoltar: () => void;
   onCriado: (id: string) => void;
   onAbrirExistente: (codigo: string) => void;
+  /** A pessoa disse "eu também tenho esse problema" e passou a acompanhar o chamado */
+  onEntrou: (chamadoId: string) => void;
 };
 
 const PASSOS = ["Equipamento", "Problema", "Local e contato"];
 
-export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onCriado, onAbrirExistente }: Props) {
+export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onCriado, onAbrirExistente, onEntrou }: Props) {
   const [passo, setPasso] = useState(1);
   const [modo, setModo] = useState<ModoAbertura>(modoInicial);
 
@@ -56,6 +60,28 @@ export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onC
 
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // "Eu também tenho esse problema"
+  const [juntando, setJuntando] = useState(false);
+  const [comentario, setComentario] = useState("");
+  const [confirmarJunto, setConfirmarJunto] = useState(false);
+
+  // Dicas: problemas em que a pessoa já disse "não resolveu"
+  const [dicaDispensada, setDicaDispensada] = useState<Record<string, boolean>>({});
+  const [resolvido, setResolvido] = useState(false);
+
+  const entrarNoChamado = async () => {
+    if (!equip?.chamado_aberto) return;
+    setJuntando(true); setErro(null);
+    try {
+      await tambemAfetado(equip.chamado_aberto.id, comentario);
+      onEntrou(equip.chamado_aberto.id);
+    } catch (e: any) {
+      setErro(e.message);
+    } finally {
+      setJuntando(false);
+    }
+  };
 
   const procurar = async (valor: string) => {
     const v = valor.trim();
@@ -93,6 +119,16 @@ export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onC
   };
 
   const chips = useMemo(() => problemasSugeridos(modo === "livre" ? null : equip), [modo, equip]);
+  const categoria = modo === "livre" ? "geral" : categoriaDoEquipamento(equip);
+  const dicas = useMemo(
+    () => (problema && problema !== "Outro" && !dicaDispensada[problema] ? dicasPara(categoria, problema, inicio) : []),
+    [categoria, problema, dicaDispensada, inicio],
+  );
+  const responderDica = (resolveu: boolean) => {
+    registrarDica(categoria, problema, resolveu);
+    if (resolveu) setResolvido(true);
+    else if (problema) setDicaDispensada((d) => ({ ...d, [problema]: true }));
+  };
 
   const descricaoFinal = () => {
     const partes: string[] = [];
@@ -140,6 +176,21 @@ export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onC
   };
 
   const blocoNome = inicio.blocos.find((b) => b.id === blocoId)?.nome;
+
+  if (resolvido) {
+    return (
+      <div className="max-w-md mx-auto rounded-2xl border bg-card p-6 sm:p-8 text-center space-y-4">
+        <span className="mx-auto h-16 w-16 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+          <CheckCircle2 className="h-8 w-8" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold">Que bom que resolveu!</h1>
+          <p className="text-sm text-muted-foreground mt-1">Nenhum chamado foi aberto. Se o problema voltar, é só abrir um novo.</p>
+        </div>
+        <Button className="h-11 w-full" onClick={onVoltar}>Voltar ao início</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-xl mx-auto">
@@ -224,22 +275,57 @@ export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onC
                     </div>
                   </div>
 
+                  {equip.aviso && (
+                    <div className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 space-y-1">
+                      <p className="flex items-start gap-2 font-medium">
+                        <CalendarClock className="h-4 w-4 mt-0.5 shrink-0" />
+                        {TIPO_AVISO[equip.aviso.tipo]}: {equip.aviso.titulo}
+                      </p>
+                      <p>{periodoDoAviso(equip.aviso)}{equip.aviso.mensagem ? ` · ${equip.aviso.mensagem}` : ""}</p>
+                      <p className="text-xs">Se o problema tem a ver com isso, não precisa abrir chamado.</p>
+                    </div>
+                  )}
+
                   {equip.chamado_aberto && !outroProblemaOk ? (
                     <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2">
                       <p className="flex items-start gap-2 font-medium">
                         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                        Já existe um chamado aberto para este equipamento
+                        {equip.chamado_aberto.meu ? "Você já abriu um chamado para este equipamento" : "Alguém já avisou um problema neste equipamento"}
                       </p>
                       <p>
                         {equip.chamado_aberto.codigo} · {equip.chamado_aberto.situacao} · aberto {quandoCurto(equip.chamado_aberto.created_at)}
-                        {equip.chamado_aberto.meu ? " por você" : ""}. Se for o mesmo problema, a equipe já está sabendo.
+                        {equip.chamado_aberto.descricao ? <> · <span className="italic">“{equip.chamado_aberto.descricao}”</span></> : null}
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        {equip.chamado_aberto.meu && (
-                          <Button size="sm" onClick={() => onAbrirExistente(equip.chamado_aberto!.codigo)}>Ver o chamado</Button>
-                        )}
-                        <Button size="sm" variant="outline" className="bg-white" onClick={() => setOutroProblemaOk(true)}>É outro problema, continuar</Button>
-                      </div>
+                      {(equip.chamado_aberto.afetados ?? 1) > 1 && (
+                        <p className="flex items-center gap-1.5 text-xs"><Users className="h-3.5 w-3.5" /> {equip.chamado_aberto.afetados} pessoas relataram este problema</p>
+                      )}
+                      {equip.chamado_aberto.meu || equip.chamado_aberto.eu_tambem ? (
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" onClick={() => onAbrirExistente(equip.chamado_aberto!.codigo)}>
+                            {equip.chamado_aberto.meu ? "Ver o chamado" : "Você já acompanha — ver"}
+                          </Button>
+                          <Button size="sm" variant="outline" className="bg-white" onClick={() => setOutroProblemaOk(true)}>É outro problema, continuar</Button>
+                        </div>
+                      ) : confirmarJunto ? (
+                        <div className="space-y-2">
+                          <Textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={2} maxLength={500}
+                            placeholder="Quer acrescentar algo? (opcional) Ex.: na minha sala também está pingando" className="bg-white text-base" />
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" onClick={entrarNoChamado} disabled={juntando} className="gap-1.5">
+                              {juntando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5" />} Confirmar
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setConfirmarJunto(false)}>Voltar</Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-xs">Se for o mesmo problema, não precisa abrir outro: junte-se a este chamado e acompanhe por aqui.</p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" className="gap-1.5" onClick={() => setConfirmarJunto(true)}><Users className="h-3.5 w-3.5" /> Eu também tenho esse problema</Button>
+                            <Button size="sm" variant="outline" className="bg-white" onClick={() => setOutroProblemaOk(true)}>É outro problema</Button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <div className="flex gap-2">
@@ -305,6 +391,19 @@ export function AbrirChamado({ inicio, modoInicial, codigoInicial, onVoltar, onC
               ))}
             </div>
           </div>
+
+          {dicas.length > 0 && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
+              <p className="flex items-center gap-2 font-medium text-sm text-amber-900"><Lightbulb className="h-4 w-4" /> Antes de abrir, tente isto:</p>
+              <ul className="list-disc pl-5 space-y-1.5 text-sm text-amber-950">
+                {dicas.map((d) => <li key={d}>{d}</li>)}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" className="bg-white" onClick={() => responderDica(true)}>Resolveu, não preciso abrir</Button>
+                <Button size="sm" variant="ghost" onClick={() => responderDica(false)}>Não resolveu, continuar</Button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label htmlFor="detalhe" className="text-sm font-medium mb-1.5 block">

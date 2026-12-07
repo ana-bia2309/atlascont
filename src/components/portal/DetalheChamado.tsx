@@ -9,9 +9,9 @@ import {
 import { CampoFoto, FotoAssinada } from "@/components/portal/pecas";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, MapPin, Wrench, Check, X, Loader2, MessageSquarePlus, Star, Ban } from "@/lib/icons";
+import { ArrowLeft, MapPin, Wrench, Check, X, Loader2, MessageSquarePlus, Star, Ban, Users } from "@/lib/icons";
 import {
-  avaliarChamado, cancelarChamado, complementarChamado, enviarFoto, etapasDoChamado, quandoCurto, situacaoDoChamado,
+  avaliarChamado, cancelarChamado, complementarChamado, deixarDeAcompanhar, enviarFoto, etapasDoChamado, quandoCurto, situacaoDoChamado,
   type MeuChamado,
 } from "@/lib/portalSolicitante";
 
@@ -59,6 +59,20 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
     }
   };
 
+  const sairDoChamado = async () => {
+    setSalvando(true);
+    try {
+      await deixarDeAcompanhar(c.id);
+      toast({ title: "Você deixou de acompanhar este chamado" });
+      await onAtualizar();
+      onVoltar();
+    } catch (e: any) {
+      toast({ title: "Não foi possível", description: e.message, variant: "destructive" });
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   const avaliar = async () => {
     if (!nota) { toast({ title: "Toque nas estrelas para dar a nota", variant: "destructive" }); return; }
     setSalvando(true);
@@ -97,6 +111,19 @@ export function DetalheChamado({ c, onVoltar, onAtualizar }: { c: MeuChamado; on
           {local && <p className="text-sm text-muted-foreground flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" />{local}</p>}
         </div>
       </div>
+
+      {(c.acompanhando || (c.afetados ?? 1) > 1) && (
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm flex items-start gap-2">
+          <Users className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+          <div className="flex-1 space-y-1">
+            {c.acompanhando && <p>Você informou que também tem este problema. Este chamado foi aberto por outra pessoa; você recebe as novidades por aqui.</p>}
+            {(c.afetados ?? 1) > 1 && <p className="text-muted-foreground">{c.afetados} pessoas relataram este problema.</p>}
+            {c.acompanhando && sit.emAndamento && (
+              <button className="text-xs font-medium text-primary hover:underline" disabled={salvando} onClick={sairDoChamado}>Deixar de acompanhar</button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Linha do tempo */}
       <div className="rounded-2xl border bg-card p-4">
