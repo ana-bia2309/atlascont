@@ -1402,6 +1402,91 @@ export type Database = {
           },
         ]
       }
+      documentos_prediais: {
+        Row: {
+          alertar_dias: number
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          ativo_id: string | null
+          bloco_id: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          data_emissao: string | null
+          data_validade: string | null
+          id: string
+          numero: string | null
+          observacoes: string | null
+          orgao_emissor: string | null
+          responsavel: string | null
+          tipo: string
+          titulo: string | null
+          updated_at: string
+        }
+        Insert: {
+          alertar_dias?: number
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          ativo_id?: string | null
+          bloco_id?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          data_emissao?: string | null
+          data_validade?: string | null
+          id?: string
+          numero?: string | null
+          observacoes?: string | null
+          orgao_emissor?: string | null
+          responsavel?: string | null
+          tipo: string
+          titulo?: string | null
+          updated_at?: string
+        }
+        Update: {
+          alertar_dias?: number
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          ativo_id?: string | null
+          bloco_id?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_emissao?: string | null
+          data_validade?: string | null
+          id?: string
+          numero?: string | null
+          observacoes?: string | null
+          orgao_emissor?: string | null
+          responsavel?: string | null
+          tipo?: string
+          titulo?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documentos_prediais_ativo_id_fkey"
+            columns: ["ativo_id"]
+            isOneToOne: false
+            referencedRelation: "ativos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documentos_prediais_bloco_id_fkey"
+            columns: ["bloco_id"]
+            isOneToOne: false
+            referencedRelation: "blocos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documentos_prediais_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emprestimo_historico: {
         Row: {
           created_at: string
@@ -3665,6 +3750,7 @@ export type Database = {
           frequencia: string
           id: string
           nome: string
+          pmoc_id: string | null
           prioridade: string
           qr_code_obrigatorio: boolean
           responsavel_id: string | null
@@ -3688,6 +3774,7 @@ export type Database = {
           frequencia?: string
           id?: string
           nome: string
+          pmoc_id?: string | null
           prioridade?: string
           qr_code_obrigatorio?: boolean
           responsavel_id?: string | null
@@ -3711,6 +3798,7 @@ export type Database = {
           frequencia?: string
           id?: string
           nome?: string
+          pmoc_id?: string | null
           prioridade?: string
           qr_code_obrigatorio?: boolean
           responsavel_id?: string | null
@@ -3722,7 +3810,15 @@ export type Database = {
           unidade_medicao?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "planos_manutencao_pmoc_id_fkey"
+            columns: ["pmoc_id"]
+            isOneToOne: false
+            referencedRelation: "pmoc_planos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       planos_modulos: {
         Row: {
@@ -3750,6 +3846,75 @@ export type Database = {
           valor_mensal?: number | null
         }
         Relationships: []
+      }
+      pmoc_planos: {
+        Row: {
+          bloco_id: string
+          company_id: string
+          created_at: string
+          data_inicio: string | null
+          id: string
+          observacoes: string | null
+          proprietario_documento: string | null
+          proprietario_nome: string | null
+          rt_art: string | null
+          rt_email: string | null
+          rt_formacao: string | null
+          rt_nome: string | null
+          rt_registro: string | null
+          rt_telefone: string | null
+          updated_at: string
+        }
+        Insert: {
+          bloco_id: string
+          company_id: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          observacoes?: string | null
+          proprietario_documento?: string | null
+          proprietario_nome?: string | null
+          rt_art?: string | null
+          rt_email?: string | null
+          rt_formacao?: string | null
+          rt_nome?: string | null
+          rt_registro?: string | null
+          rt_telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bloco_id?: string
+          company_id?: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          observacoes?: string | null
+          proprietario_documento?: string | null
+          proprietario_nome?: string | null
+          rt_art?: string | null
+          rt_email?: string | null
+          rt_formacao?: string | null
+          rt_nome?: string | null
+          rt_registro?: string | null
+          rt_telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pmoc_planos_bloco_id_fkey"
+            columns: ["bloco_id"]
+            isOneToOne: false
+            referencedRelation: "blocos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pmoc_planos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       prioridade_regras: {
         Row: {

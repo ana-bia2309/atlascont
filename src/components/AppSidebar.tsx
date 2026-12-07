@@ -1,6 +1,6 @@
 import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
-  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
+  DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart,
   Users, TrendingUp, Star, ArrowLeftRight,
 } from "@/lib/icons";
@@ -98,6 +98,12 @@ const preventivaGroup: MenuGroup = {
       url: "/documentos",
       icon: FileText,
       requiredPermission: "documentos.visualizar"
+    },
+    {
+      title: "PMOC",
+      url: "/pmoc",
+      icon: Wind,
+      requiredPermission: "pmoc.visualizar"
     },
   ],
 };

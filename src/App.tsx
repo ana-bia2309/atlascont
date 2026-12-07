@@ -71,6 +71,7 @@ import PortalCliente from "@/pages/PortalCliente";
 import RelatorioSaudeAtivos from "@/pages/RelatorioSaudeAtivos";
 import RelatorioConfiabilidade from "@/pages/RelatorioConfiabilidade";
 import Documentos from "@/pages/Documentos";
+import Pmoc from "@/pages/Pmoc";
 import RelatorioGeralOS from "@/pages/RelatorioGeralOS";
 import RelatorioMateriais from "@/pages/RelatorioMateriais";
 import RelatorioConsolidadoMateriais from "@/pages/RelatorioConsolidadoMateriais";
@@ -143,6 +144,7 @@ const App = () => (
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/documentos" element={<Documentos />} />
+              <Route path="/pmoc" element={<Pmoc />} />
               <Route path="/relatorio-geral-os" element={<RelatorioGeralOS />} />
               <Route path="/relatorio-materiais-os" element={<RelatorioMateriais />} />
               <Route path="/relatorio-consolidado-materiais" element={<RelatorioConsolidadoMateriais />} />
