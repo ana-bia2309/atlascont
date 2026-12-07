@@ -2644,6 +2644,78 @@ export type Database = {
         }
         Relationships: []
       }
+      orcamento_links: {
+        Row: {
+          assinatura: string | null
+          cliente_documento: string | null
+          cliente_nome: string | null
+          company_id: string
+          created_at: string
+          criado_por: string | null
+          decisao: string | null
+          expira_em: string
+          id: string
+          itens_enviados: Json
+          justificativa: string | null
+          os_id: string
+          respondido_em: string | null
+          revogado: boolean
+          token: string
+          total_enviado: number
+        }
+        Insert: {
+          assinatura?: string | null
+          cliente_documento?: string | null
+          cliente_nome?: string | null
+          company_id: string
+          created_at?: string
+          criado_por?: string | null
+          decisao?: string | null
+          expira_em?: string
+          id?: string
+          itens_enviados?: Json
+          justificativa?: string | null
+          os_id: string
+          respondido_em?: string | null
+          revogado?: boolean
+          token: string
+          total_enviado?: number
+        }
+        Update: {
+          assinatura?: string | null
+          cliente_documento?: string | null
+          cliente_nome?: string | null
+          company_id?: string
+          created_at?: string
+          criado_por?: string | null
+          decisao?: string | null
+          expira_em?: string
+          id?: string
+          itens_enviados?: Json
+          justificativa?: string | null
+          os_id?: string
+          respondido_em?: string | null
+          revogado?: boolean
+          token?: string
+          total_enviado?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orcamento_links_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orcamento_links_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ordens_preventivas: {
         Row: {
           andar: string | null
@@ -4333,6 +4405,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      criar_link_orcamento: {
+        Args: {
+            p_os_id: string
+        }
+        Returns: string
+      }
+      orcamento_publico: {
+        Args: {
+            p_token: string
+        }
+        Returns: Json
+      }
+      responder_orcamento: {
+        Args: {
+            p_assinatura: string
+            p_decisao: string
+            p_documento: string
+            p_justificativa: string
+            p_nome: string
+            p_token: string
+        }
+        Returns: Json
+      }
       abrir_chamado_publico: {
         Args: {
             p_andar: string

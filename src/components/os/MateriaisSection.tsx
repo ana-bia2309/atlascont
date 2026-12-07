@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, Save, X, Send, ShoppingCart, Package, Wrench, Shi
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { StatusDot } from "@/components/ui/status-dot";
+import { LinkOrcamentoCliente } from "@/components/os/LinkOrcamentoCliente";
 
 export type LocalMaterial = {
   _localId: string;
@@ -805,6 +806,7 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
                 <Send className="h-3.5 w-3.5" /> Enviar para aprovação
               </Button>
             )}
+            {!readOnly && osId && orcamentoStatus !== "aprovado" && <LinkOrcamentoCliente osId={osId} />}
           </div>
         )}
       </div>

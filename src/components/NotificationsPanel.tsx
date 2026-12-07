@@ -94,7 +94,7 @@ export function NotificationsPanel() {
 
     const { data } = await (supabase as any)
       .from("os_notifications")
-      .select("id, os_id, read, created_at")
+      .select("id, os_id, read, created_at, titulo")
       .eq("user_id", profileId)
       .order("created_at", { ascending: false })
       .limit(20);
@@ -318,7 +318,7 @@ export function NotificationsPanel() {
                 <div className="flex items-start gap-2">
                   {!n.read && <div className="mt-1.5 h-2 w-2 rounded-full bg-primary shrink-0" />}
                   <div className={cn(!n.read ? "" : "ml-4")}>
-                    <p className="text-sm font-medium">O.S. {n.codigo_os} atribuída a você</p>
+                    <p className="text-sm font-medium">{n.titulo ? `O.S. ${n.codigo_os} — ${n.titulo}` : `O.S. ${n.codigo_os} atribuída a você`}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {format(new Date(n.created_at), "dd/MM/yyyy HH:mm")}
                     </p>

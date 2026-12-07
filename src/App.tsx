@@ -72,6 +72,7 @@ import RelatorioSaudeAtivos from "@/pages/RelatorioSaudeAtivos";
 import RelatorioConfiabilidade from "@/pages/RelatorioConfiabilidade";
 import Documentos from "@/pages/Documentos";
 import Pmoc from "@/pages/Pmoc";
+import OrcamentoPublico from "@/pages/OrcamentoPublico";
 import RelatorioGeralOS from "@/pages/RelatorioGeralOS";
 import RelatorioMateriais from "@/pages/RelatorioMateriais";
 import RelatorioConsolidadoMateriais from "@/pages/RelatorioConsolidadoMateriais";
@@ -165,6 +166,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/ativo/:id" element={<AtivoPublico />} />
             <Route path="/os/:id" element={<OSPublica />} />
+            <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
