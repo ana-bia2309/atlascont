@@ -17,8 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Pencil, Trash2, RefreshCw, Eye, Search, X, Box, Tags, Upload } from "@/lib/icons";
-import * as XLSX from "xlsx";
-import { XLSX as XLSXEstilo, estilizarPlanilha } from "@/lib/docStyle";
+import { ImportarAtivos } from "@/components/ativos/ImportarAtivos";
 import { format } from "date-fns";
 import { logActivity } from "@/lib/activity-log";
 
@@ -141,9 +140,6 @@ export default function Ativos() {
   const [editing, setEditing] = useState<Ativo | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [importOpen, setImportOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importPreview, setImportPreview] = useState<any[]>([]);
-  const [importFile, setImportFile] = useState<File | null>(null);
   const [filterSearch, setFilterSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterBloco, setFilterBloco] = useState("all");
@@ -373,145 +369,6 @@ export default function Ativos() {
   const hasFilters = filterStatus !== "all" || filterBloco !== "all" || filterSearch.trim() !== "";
   const countByStatus = (s: string) => list.filter(a => a.status === s).length;
 
-  const COLUMN_MAP: Record<string, string> = {
-    "nome": "nome", "codigo": "codigo_identificacao", "tipo": "tipo", "sistema": "sistema",
-    "grupo": "grupo_equipamentos", "marca": "marca", "modelo": "modelo",
-    "numero_serie": "numero_serie", "patrimonio": "patrimonio", "bloco": "bloco_nome_import",
-    "grupo_areas": "grupo_areas", "area_pavimento": "area_pavimento", "ambiente": "identificacao_ambiente",
-    "tipo_atividade": "tipo_atividade", "corrente": "corrente", "capacidade": "capacidade_btu",
-    "tensao": "tensao", "potencia": "potencia", "area_climatizada": "area_climatizada",
-    "ocupantes_fixos": "ocupantes_fixos", "ocupantes_flutuantes": "ocupantes_flutuantes",
-    "carga_termica": "carga_termica", "status": "status", "categoria": "categoria",
-    "data_instalacao": "data_instalacao", "observacoes": "observacoes",
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportFile(file);
-    const reader = new FileReader();
-       reader.onload = (ev) => {
-      const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-      const workbook = XLSX.read(data, { type: "array", cellDates: true });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-      setImportPreview(rows.slice(0, 5) as any[]);
-    };
-    reader.readAsArrayBuffer(file);
-  };
-
-  const handleImport = async () => {
-    if (!importFile) return;
-    setImporting(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: profile }: any = await supabase.from("profiles").select("company_id").eq("user_id", user.id).single();
-      if (!profile?.company_id) return;
-      const companyId = profile.company_id;
-
-      // Cache local de pavimentos para esta importação (evita criar duplicados
-      // dentro do mesmo lote e reaproveita o que já existe no banco)
-      const pavimentosCache: Pavimento[] = [...pavimentos];
-      const novosPavimentosCriados: Pavimento[] = [];
-
-      const getOrCreatePavimento = async (nome: string, blocoId: string | null) => {
-        const nomeNormalizado = nome.trim();
-        if (!nomeNormalizado) return null;
-
-        const existente = pavimentosCache.find(p =>
-          p.nome.toLowerCase() === nomeNormalizado.toLowerCase() &&
-          (!p.bloco_id || p.bloco_id === blocoId)
-        );
-        if (existente) return existente.nome;
-
-        const { data: inserted, error } = await (supabase as any).from("pavimentos")
-          .insert({ company_id: companyId, bloco_id: blocoId || null, nome: nomeNormalizado })
-          .select("id, nome, bloco_id")
-          .single();
-
-        if (error) {
-          // Pode ter sido criado em paralelo (unique constraint) — tenta buscar
-          const { data: found } = await (supabase as any).from("pavimentos")
-            .select("id, nome, bloco_id")
-            .eq("company_id", companyId)
-            .eq("nome", nomeNormalizado)
-            .eq("bloco_id", blocoId || null)
-            .maybeSingle();
-          if (found) { pavimentosCache.push(found); return found.nome; }
-          return nomeNormalizado; // fallback: grava o texto mesmo sem persistir o cadastro do pavimento
-        }
-
-        pavimentosCache.push(inserted);
-        novosPavimentosCriados.push(inserted);
-        return inserted.nome;
-      };
-
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-               const data = new Uint8Array(ev.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: "array", cellDates: true });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" }) as any[];
-        let success = 0, errors = 0;         const errorDetails: string[] = [];
-
-               for (const row of rows) {
-          const payload: any = { company_id: companyId, status: "ativo" };
-          for (const [col, val] of Object.entries(row)) {
-            const normalizedCol = col.toLowerCase().trim().replace(/\s+/g, "_");
-            const field = COLUMN_MAP[normalizedCol] || COLUMN_MAP[col.toLowerCase().trim()];
-            if (field && field !== "bloco_nome_import" && val !== "") payload[field] = val;
-            if (field === "bloco_nome_import" && val) {
-              const found = blocos.find(b => b.nome?.toLowerCase() === String(val).toLowerCase());
-              if (found) payload["bloco_id"] = found.id;
-            }
-          }
-          if (payload.data_instalacao) {
-            const raw = payload.data_instalacao;
-            let d: Date | null = null;
-            if (raw instanceof Date) d = raw;
-            else if (typeof raw === "number") d = new Date(Math.round((raw - 25569) * 86400 * 1000));
-            if (d && !isNaN(d.getTime())) {
-              payload.data_instalacao = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            } else if (typeof raw !== "string") {
-              delete payload.data_instalacao;
-            }
-          }
-          if (!payload.nome) { errors++; continue; }
-          // Cria o pavimento automaticamente se ainda não existir
-          if (payload.area_pavimento) {
-            const nomePavimento = await getOrCreatePavimento(String(payload.area_pavimento), payload.bloco_id || null);
-            if (nomePavimento) payload.area_pavimento = nomePavimento;
-          }
-
-          const { data: existing } = await (supabase as any).from("ativos").select("id")
-            .eq("codigo_identificacao", payload.codigo_identificacao).eq("company_id", companyId).maybeSingle();
-                  if (existing?.id) {
-            const { error } = await (supabase as any).from("ativos").update(payload).eq("id", existing.id);
-            if (error) { errors++; if (errorDetails.length < 3) errorDetails.push(`${payload.codigo_identificacao || payload.nome}: ${error.message}`); console.error("Erro ao atualizar ativo:", payload, error); } else success++;
-          } else {
-            const { error } = await (supabase as any).from("ativos").insert(payload);
-            if (error) { errors++; if (errorDetails.length < 3) errorDetails.push(`${payload.codigo_identificacao || payload.nome}: ${error.message}`); console.error("Erro ao inserir ativo:", payload, error); } else success++;
-          }
-        }
-
-        if (novosPavimentosCriados.length > 0) {
-          setPavimentos(prev => [...prev, ...novosPavimentosCriados]);
-        }
-
-        const pavimentosMsg = novosPavimentosCriados.length > 0
-          ? ` ${novosPavimentosCriados.length} novo(s) pavimento(s) cadastrado(s).`
-          : "";
-        toast({           title: "Importação concluída",           description: `${success} importado(s), ${errors} erro(s).${pavimentosMsg}${errorDetails.length ? " Detalhe: " + errorDetails.join(" | ") : ""}`,           variant: errors > 0 ? "destructive" : "default",         });
-        setImportOpen(false); setImportFile(null); setImportPreview([]);
-        fetchData();
-      };
-      reader.readAsArrayBuffer(importFile);
-    } finally {
-      setImporting(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -519,9 +376,11 @@ export default function Ativos() {
         description="Equipamentos cadastrados e sua situação."
         actions={
         <>
-          <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
-            <Upload className="h-4 w-4" /> Importar Excel
-          </Button>
+          {can("ativos.criar") && (
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
+              <Upload className="h-4 w-4" /> Importar planilha
+            </Button>
+          )}
           <Button variant="outline" onClick={() => navigate("/ativos/etiquetas")} className="gap-1.5">
             <Tags className="h-4 w-4" /> Etiquetas
           </Button>
@@ -805,50 +664,7 @@ export default function Ativos() {
         </Table>
       </div>
 
-      {/* Dialog Importar Excel */}
-      <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="sm:max-w-[600px] max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Importar Ativos via Excel</DialogTitle></DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-              <p className="text-sm font-medium">Passo 1 — Baixe o modelo</p>
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => {
-                const headers = ["nome", "codigo", "tipo", "sistema", "grupo", "marca", "modelo", "numero_serie", "patrimonio", "bloco", "grupo_areas", "area_pavimento", "ambiente", "tipo_atividade", "corrente", "capacidade", "tensao", "potencia", "area_climatizada", "ocupantes_fixos", "ocupantes_flutuantes", "carga_termica", "status", "categoria", "data_instalacao", "observacoes"];
-                const exemplo = ["Split Hi-Wall", "EQ-001", "Hi-wall", "Ar-condicionado", "Climatização", "Carrier", "42LUQA012515LC", "S/N123", "PAT001", "Bloco K", "Ala Sul", "2º Pavimento", "Sala 280", "Escritório", "5.5", "12000", "220", "1500", "30", "10", "5", "15000", "ativo", "Climatização", "2024-01-15", "Exemplo"];
-                const ws = XLSXEstilo.utils.aoa_to_sheet([headers, exemplo]);
-                estilizarPlanilha(ws, 0);
-                ws["!cols"] = headers.map(h => ({ wch: Math.max(h.length + 4, 16) }));
-                const wb = XLSXEstilo.utils.book_new();
-                XLSXEstilo.utils.book_append_sheet(wb, ws, "Ativos");
-                XLSXEstilo.writeFile(wb, "modelo_ativos.xlsx");
-              }}>
-                <Upload className="h-4 w-4" /> Baixar modelo (.xlsx)
-              </Button>
-            </div>
-            <div className="rounded-md border bg-muted/30 p-3 space-y-2">
-              <p className="text-sm font-medium">Passo 2 — Importe a planilha preenchida</p>
-              <Input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileChange} />
-            </div>
-            {importPreview.length > 0 && (
-              <div>
-                <p className="text-xs font-medium text-muted-foreground mb-2">Prévia ({importPreview.length} linhas):</p>
-                <div className="rounded-md border overflow-auto max-h-[200px]">
-                  <table className="text-xs w-full">
-                    <thead><tr className="bg-muted">{Object.keys(importPreview[0]).map(col => <th key={col} className="px-2 py-1 text-left font-medium border-b">{col}</th>)}</tr></thead>
-                    <tbody>{importPreview.map((row, i) => <tr key={i} className="border-b">{Object.values(row).map((val: any, j) => <td key={j} className="px-2 py-1">{String(val)}</td>)}</tr>)}</tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => { setImportOpen(false); setImportFile(null); setImportPreview([]); }}>Cancelar</Button>
-              <Button onClick={handleImport} disabled={!importFile || importing}>
-                <Upload className="h-4 w-4 mr-2" />{importing ? "Importando..." : "Importar"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ImportarAtivos open={importOpen} onOpenChange={setImportOpen} onConcluido={fetchData} />
 
       {/* Dialog Adicionar Novo Pavimento */}
       <Dialog open={novoPavimentoOpen} onOpenChange={setNovoPavimentoOpen}>
