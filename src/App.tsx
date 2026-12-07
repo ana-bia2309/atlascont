@@ -57,6 +57,7 @@ const RelatorioAtivos = lazyPage(() => import("@/pages/RelatorioAtivos"));
 const IAAtlas = lazyPage(() => import("@/pages/IAAtlas"));
 const OsCamposConfig = lazyPage(() => import("@/pages/OsCamposConfig"));
 const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
+const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
 const Estoque = lazyPage(() => import("@/pages/Estoque"));
 const CentralPlanejamento = lazyPage(() => import("@/pages/CentralPlanejamento"));
 const Agenda = lazyPage(() => import("@/pages/Agenda"));
@@ -147,6 +148,7 @@ const App = () => (
               <Route path="/diagnostico" element={<DiagnosticoFalhas />} />
               <Route path="/mapa-ativos" element={<MapaAtivos />} />
               <Route path="/relatorio-tecnicos" element={<RelatorioTecnicos />} />
+              <Route path="/relatorio-sla" element={<RelatorioSla />} />
               <Route path="/gerenciar-empresas" element={<GerenciarEmpresas />} />
               <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />

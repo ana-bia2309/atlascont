@@ -22,6 +22,7 @@ type Regra = {
   id?: string;
   prioridade: string;
   prazo_horas: number;
+  resposta_horas?: number | null;
 };
 
 export default function RegrasPrioridade() {
@@ -29,6 +30,9 @@ export default function RegrasPrioridade() {
   const navigate = useNavigate();
   const [regras, setRegras] = useState<Record<string, number>>({
     Baixa: 720, Média: 360, Alta: 168, Crítica: 24,
+  });
+  const [resposta, setResposta] = useState<Record<string, number>>({
+    Baixa: 48, Média: 24, Alta: 4, Crítica: 2,
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -38,13 +42,18 @@ export default function RegrasPrioridade() {
     setLoading(true);
     const { data } = await (supabase as any)
       .from("prioridade_regras")
-      .select("prioridade, prazo_horas")
+      .select("prioridade, prazo_horas, resposta_horas")
       .eq("company_id", companyId);
 
     if (data && data.length > 0) {
       const map: Record<string, number> = {};
-      data.forEach((r: Regra) => { map[r.prioridade] = r.prazo_horas; });
+      const mapResp: Record<string, number> = {};
+      data.forEach((r: Regra) => {
+        map[r.prioridade] = r.prazo_horas;
+        if (r.resposta_horas) mapResp[r.prioridade] = r.resposta_horas;
+      });
       setRegras(prev => ({ ...prev, ...map }));
+      setResposta(prev => ({ ...prev, ...mapResp }));
     }
     setLoading(false);
   }, [companyId]);
@@ -58,7 +67,7 @@ export default function RegrasPrioridade() {
       for (const [prioridade, prazo_horas] of Object.entries(regras)) {
         await (supabase as any)
           .from("prioridade_regras")
-          .upsert({ company_id: companyId, prioridade, prazo_horas }, { onConflict: "company_id,prioridade" });
+          .upsert({ company_id: companyId, prioridade, prazo_horas, resposta_horas: resposta[prioridade] || null }, { onConflict: "company_id,prioridade" });
       }
       toast({ title: "Regras de prioridade salvas!" });
     } catch (e: any) {
@@ -86,7 +95,7 @@ export default function RegrasPrioridade() {
           className="flex-1"
           breadcrumb={["Configurações", "Regras de Prioridade"]}
           title="Regras de Prioridade"
-          description="Configure o prazo automático para cada nível de prioridade das O.S."
+          description="Prazo para responder ao chamado e para concluir a O.S., por prioridade."
           actions={
             <>
               <Button variant="outline" size="icon" onClick={fetchRegras}>
@@ -103,7 +112,8 @@ export default function RegrasPrioridade() {
 
       {/* Info */}
       <div className="rounded-lg bg-primary/5 border border-primary/10 p-4 text-sm text-muted-foreground">
-        Ao selecionar uma prioridade ao criar uma O.S., o prazo será preenchido automaticamente com base nas regras abaixo. O usuário poderá editar manualmente se necessário.
+        <strong className="text-foreground">Responder ao chamado:</strong> tempo para aceitar ou recusar um chamado aberto pelo solicitante.{" "}
+        <strong className="text-foreground">Concluir a O.S.:</strong> prazo de SLA da O.S., contado a partir da abertura. Se houver uma regra por tipo de serviço em Definições de SLA, ela vale no lugar desta. O acompanhamento fica em Relatórios › Prazos (SLA).
       </div>
 
       {/* Regras */}
@@ -119,15 +129,40 @@ export default function RegrasPrioridade() {
                 <CardTitle className="text-sm flex items-center gap-2">
                   <StatusDot tone={tone}>{key}</StatusDot>
                   <span className="text-muted-foreground font-normal">
-                    → prazo de <strong className="text-foreground">{formatPrazo(regras[key] || 24)}</strong> após abertura
+                    → responder em <strong className="text-foreground">{formatPrazo(resposta[key] || 24)}</strong> · concluir em <strong className="text-foreground">{formatPrazo(regras[key] || 24)}</strong>
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
+                <div className="mb-4">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1">
+                    Responder ao chamado em (horas)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      type="number"
+                      min="1"
+                      value={resposta[key] || ""}
+                      onChange={e => setResposta(prev => ({ ...prev, [key]: parseInt(e.target.value) || 0 }))}
+                      className="w-40"
+                    />
+                    {[1, 2, 4, 8, 24, 48].map(v => (
+                      <button
+                        key={v}
+                        onClick={() => setResposta(prev => ({ ...prev, [key]: v }))}
+                        className={`text-xs px-2 py-1 rounded border transition-colors ${
+                          resposta[key] === v ? "bg-primary text-white border-primary" : "bg-card hover:bg-accent border-border"
+                        }`}
+                      >
+                        {v}h
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
                     <label className="text-xs font-medium text-muted-foreground block mb-1">
-                      Prazo em horas
+                      Concluir a O.S. em (horas)
                     </label>
                     <Input
                       type="number"

@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Bell, DollarSign, AlertTriangle } from "@/lib/icons";
+import { Bell, DollarSign, AlertTriangle, Timer } from "@/lib/icons";
+import { formatarDuracao } from "@/lib/slaPainel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +45,14 @@ interface OrcamentoPendente {
   created_at: string;
 }
 
+/** O.S. ou chamado com prazo (SLA) estourado ou vencendo nas próximas horas */
+interface PrazoAlerta {
+  id: string;
+  tipo: "os" | "chamado";
+  codigo: string;
+  limite: string;
+}
+
 interface PreventivaVencida {
   id: string;
   codigo_op: string;
@@ -56,6 +65,7 @@ export function NotificationsPanel() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [boletosAlerta, setBoletosAlerta] = useState<BoletoAlerta[]>([]);
   const [osAtrasadas, setOsAtrasadas] = useState<OSAtrasada[]>([]);
+  const [prazos, setPrazos] = useState<PrazoAlerta[]>([]);
   const [orcamentosPendentes, setOrcamentosPendentes] = useState<OrcamentoPendente[]>([]);
   const [preventivasVencidas, setPreventivasVencidas] = useState<PreventivaVencida[]>([]);
   const [profileId, setProfileId] = useState<string | null>(null);
@@ -133,7 +143,9 @@ export function NotificationsPanel() {
   const fetchAlertas = useCallback(async () => {
     if (!companyId) return;
     const hoje = new Date().toISOString().slice(0, 10);
-    const [osRes, orcRes, prevRes] = await Promise.all([
+    const daquiA4h = new Date(Date.now() + 4 * 3600_000).toISOString();
+    const daquiA1h = new Date(Date.now() + 3600_000).toISOString();
+    const [osRes, orcRes, prevRes, slaRes, chRes] = await Promise.all([
       (supabase as any).from("ordens_servico").select("id, codigo_os, prazo, status")
         .eq("company_id", companyId).eq("arquivada", false).not("status", "in", "(Concluída,Cancelada,Encerrado)")
         .lt("prazo", hoje).not("prazo", "is", null).limit(10),
@@ -142,6 +154,16 @@ export function NotificationsPanel() {
       (supabase as any).from("ordens_preventivas").select("id, codigo_op, data_inicio")
         .eq("company_id", companyId).not("status", "in", "(Concluída,Cancelada)")
         .lt("data_inicio", hoje).not("data_inicio", "is", null).limit(10),
+      (supabase as any).from("ordens_servico").select("id, codigo_os, sla_prazo_limite")
+        .eq("company_id", companyId).eq("arquivada", false).not("status", "in", "(Concluída,Cancelada)")
+        .lt("sla_prazo_limite", daquiA4h).order("sla_prazo_limite").limit(10),
+      (supabase as any).from("chamados").select("id, codigo, sla_resposta_limite")
+        .eq("company_id", companyId).eq("status", "Em análise")
+        .lt("sla_resposta_limite", daquiA1h).order("sla_resposta_limite").limit(10),
+    ]);
+    setPrazos([
+      ...(chRes.data || []).map((c: any) => ({ id: c.id, tipo: "chamado" as const, codigo: c.codigo, limite: c.sla_resposta_limite })),
+      ...(slaRes.data || []).map((o: any) => ({ id: o.id, tipo: "os" as const, codigo: o.codigo_os || "O.S.", limite: o.sla_prazo_limite })),
     ]);
     setOsAtrasadas(osRes.data || []);
     const pendentes = (orcRes.data || []).filter((n: any) => (n.ordens_servico as any)?.orcamento_status === "pendente");
@@ -155,7 +177,7 @@ export function NotificationsPanel() {
   useEffect(() => { if (open) { fetchAlertas(); fetchBoletosAlerta(); } }, [open]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const totalBadge = unreadCount + boletosAlerta.length + osAtrasadas.length + orcamentosPendentes.length + preventivasVencidas.length;
+  const totalBadge = unreadCount + prazos.length + boletosAlerta.length + osAtrasadas.length + orcamentosPendentes.length + preventivasVencidas.length;
 
   const markAsRead = async (id: string) => {
     await supabase.from("os_notifications").update({ read: true } as any).eq("id", id);
@@ -212,6 +234,38 @@ export function NotificationsPanel() {
           )}
         </div>
         <div className="max-h-[400px] overflow-y-auto">
+
+          {/* Prazos (SLA) estourados ou vencendo */}
+          {prazos.length > 0 && (
+            <div>
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Prazos (SLA) ({prazos.length})</p>
+              </div>
+              {prazos.map((p) => {
+                const horas = (new Date(p.limite).getTime() - Date.now()) / 3600_000;
+                const estourado = horas < 0;
+                return (
+                  <button
+                    key={`sla-${p.tipo}-${p.id}`}
+                    onClick={() => { setOpen(false); navigate(p.tipo === "os" ? `/ordens-servico?os=${p.id}` : `/chamados-externos?chamado=${p.id}`); }}
+                    className="w-full text-left px-4 py-3 border-b hover:bg-accent/50 transition-colors"
+                  >
+                    <div className="flex items-start gap-2">
+                      <Timer className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                      <div>
+                        <p className="text-sm font-medium">
+                          {p.tipo === "os" ? `${p.codigo} — prazo de conclusão` : `Chamado ${p.codigo} — responder`}
+                        </p>
+                        <StatusDot tone={estourado ? "perigo" : "atencao"} className="text-xs">
+                          {estourado ? `Estourado há ${formatarDuracao(horas)}` : `Vence em ${formatarDuracao(horas)}`}
+                        </StatusDot>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Alertas de Boletos */}
           {boletosAlerta.length > 0 && (

@@ -32,7 +32,9 @@ import {
 } from "@/components/ui/select";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { MessagesSquare, Search, RefreshCw, Eye, X, Check, Loader2, Filter, Trash2 } from "@/lib/icons";
+import { MessagesSquare, Search, RefreshCw, Eye, X, Check, Loader2, Filter, Trash2, Sparkles } from "@/lib/icons";
+import { PRIORIDADES, PRIORIDADE_TOM, situacaoResposta } from "@/lib/slaPainel";
+import { useSearchParams } from "react-router-dom";
 
 type ChamadoExterno = {
   id: string;
@@ -64,6 +66,9 @@ type ChamadoExterno = {
   cancelado_em?: string | null;
   avaliacao?: number | null;
   avaliacao_comentario?: string | null;
+  prioridade?: string | null;
+  prioridade_origem?: string | null;
+  sla_resposta_limite?: string | null;
 };
 
 type Complemento = { id: string; texto: string | null; foto_path: string | null; autor_nome: string | null; created_at: string };
@@ -129,6 +134,7 @@ function FotoChamado({ path, titulo = "Foto enviada:" }: { path: string; titulo?
 
 export default function ChamadosExternos() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { companyId } = useCompany();
   const { session } = useAuth();
   const { can } = usePermissions();
@@ -264,8 +270,40 @@ const fetchData = useCallback(async () => {
         }
       }
       return true;
+    }).sort((a, b) => {
+      // Os que aguardam resposta primeiro, do prazo mais curto para o mais longo
+      const aa = a.status === "Em análise" ? 0 : 1;
+      const bb = b.status === "Em análise" ? 0 : 1;
+      if (aa !== bb) return aa - bb;
+      if (aa === 0) return (a.sla_resposta_limite || "").localeCompare(b.sla_resposta_limite || "");
+      return b.created_at.localeCompare(a.created_at);
     });
   }, [chamados, filterStatus, filterCodigo, filterEquipamento, filterDataInicio, filterDataFim, filterResultado]);
+
+  // Link direto: /chamados-externos?chamado=<id>
+  useEffect(() => {
+    const id = searchParams.get("chamado");
+    if (!id || !chamados.length) return;
+    const c = chamados.find((x) => x.id === id);
+    if (c) setAnalyzing(c);
+    searchParams.delete("chamado");
+    setSearchParams(searchParams, { replace: true });
+  }, [chamados, searchParams, setSearchParams]);
+
+  const mudarPrioridade = async (c: ChamadoExterno, prioridade: string) => {
+    const { data, error } = await (supabase as any).from("chamados")
+      .update({ prioridade, prioridade_origem: "manual" })
+      .eq("id", c.id).eq("company_id", companyId)
+      .select("prioridade, prioridade_origem, sla_resposta_limite").single();
+    if (error) {
+      toast({ title: "Erro ao mudar a prioridade", description: error.message, variant: "destructive" });
+      return;
+    }
+    const atualizado = { ...c, ...data };
+    setChamados((prev) => prev.map((x) => (x.id === c.id ? atualizado : x)));
+    setAnalyzing((prev) => (prev && prev.id === c.id ? atualizado : prev));
+    toast({ title: `Prioridade: ${prioridade}` });
+  };
 
   const handleAprovar = (c: ChamadoExterno) => {
     if (!podeAnalisar) {
@@ -282,7 +320,7 @@ const fetchData = useCallback(async () => {
   sala: c.sala || "",
   descricao: c.descricao_problema || "",
   titulo: `Chamado ${c.codigo} — ${c.ativo_nome || ""}`.trim(),
-  prioridade: "Média",
+  prioridade: c.prioridade || "Média",
   numero_os_externo: c.codigo,
   origem: "Portal do Cliente",
   };
@@ -418,6 +456,7 @@ const fetchData = useCallback(async () => {
               <TableHead className="hidden md:table-cell">Local</TableHead>
               <TableHead>Solicitante</TableHead>
               <TableHead className="w-[140px]">Data</TableHead>
+              <TableHead className="w-[170px]">Prioridade e prazo</TableHead>
               <TableHead className="w-[150px]">Situação</TableHead>
               <TableHead className="w-[130px]">O.S.</TableHead>
               <TableHead className="w-[120px] text-right">Ações</TableHead>
@@ -426,10 +465,10 @@ const fetchData = useCallback(async () => {
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}><TableCell colSpan={8} className="py-3"><Skeleton className="h-6 w-full" /></TableCell></TableRow>
+                <TableRow key={i}><TableCell colSpan={9} className="py-3"><Skeleton className="h-6 w-full" /></TableCell></TableRow>
               ))
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={8}><EmptyState icon={MessagesSquare} title="Nenhum chamado encontrado" className="py-6" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={9}><EmptyState icon={MessagesSquare} title="Nenhum chamado encontrado" className="py-6" /></TableCell></TableRow>
             ) : filtered.map((c) => {
               const resultado = getResultado(c);
               const osCode = c.os_id ? osCodes[c.os_id] : null;
@@ -446,6 +485,13 @@ const fetchData = useCallback(async () => {
                 <TableCell className="text-xs">{c.solicitante_nome || "—"}</TableCell>
                 <TableCell className="text-xs">
                   {format(new Date(c.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                </TableCell>
+                <TableCell>
+                  <StatusDot tone={PRIORIDADE_TOM[c.prioridade || ""] || "neutro"} className="text-xs">{c.prioridade || "—"}</StatusDot>
+                  {(() => {
+                    const sr = situacaoResposta(c);
+                    return sr ? <div className={`text-[11px] ${sr.atrasado ? "text-red-600 font-medium" : sr.urgente ? "text-amber-700" : "text-muted-foreground"}`}>{sr.texto}</div> : null;
+                  })()}
                 </TableCell>
                 <TableCell>
                   {/* Uma situação só: "Em análise" ou, quando encerrado, o resultado */}
@@ -525,6 +571,28 @@ const fetchData = useCallback(async () => {
                     <div><span className="font-semibold">Contato:</span> {[analyzing.telefone, analyzing.ramal && `ramal ${analyzing.ramal}`].filter(Boolean).join(" · ")}</div>
                   )}
                   <div><span className="font-semibold">Aberto em:</span> {format(new Date(analyzing.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">Prioridade:</span>
+                    {analyzing.status === "Em análise" && podeAnalisar ? (
+                      <Select value={analyzing.prioridade || "Média"} onValueChange={(v) => mudarPrioridade(analyzing, v)}>
+                        <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {PRIORIDADES.map((p) => (
+                            <SelectItem key={p} value={p}><StatusDot tone={PRIORIDADE_TOM[p]}>{p}</StatusDot></SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <StatusDot tone={PRIORIDADE_TOM[analyzing.prioridade || ""] || "neutro"}>{analyzing.prioridade || "—"}</StatusDot>
+                    )}
+                    {analyzing.prioridade_origem === "ia" && (
+                      <Badge variant="outline" className="gap-1 text-[11px]"><Sparkles className="h-3 w-3" /> sugerida pela IA</Badge>
+                    )}
+                    {(() => {
+                      const sr = situacaoResposta(analyzing);
+                      return sr ? <StatusDot tone={sr.tom} className="text-xs">{sr.texto}</StatusDot> : null;
+                    })()}
+                  </div>
                   <div>
                     <div className="font-semibold mb-1">Descrição do problema:</div>
                     <div className="rounded-md border bg-muted/40 p-2 whitespace-pre-wrap">{analyzing.descricao_problema}</div>
