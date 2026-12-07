@@ -1,688 +1,453 @@
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useCompany } from "@/hooks/use-company";
-import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { AbrirChamado, type ModoAbertura } from "@/components/portal/AbrirChamado";
+import { DetalheChamado } from "@/components/portal/DetalheChamado";
+import { BotaoInstalar, useInstalarApp } from "@/components/portal/pecas";
 import { cn } from "@/lib/utils";
-import { Plus, RefreshCw, MessagesSquare, Clock, CheckCircle2, AlertTriangle, LogOut, Wrench, MapPin, Calendar, Search, X } from "@/lib/icons";
+import {
+  Home, ListChecks, UserRound, QrCode, Keyboard, PenLine, ChevronRight, LogOut, MapPin, Wrench, Search,
+  CheckCircle2, Star, RefreshCw, Smartphone, Inbox,
+} from "@/lib/icons";
+import {
+  carregarInicio, carregarMeusChamados, etapasDoChamado, iniciais, primeiroNome, quandoCurto, situacaoDoChamado,
+  type InicioPortal, type MeuChamado,
+} from "@/lib/portalSolicitante";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+type Aba = "inicio" | "chamados" | "perfil";
+type Tela = null | { tipo: "abrir"; modo: ModoAbertura; codigo?: string } | { tipo: "chamado"; id: string } | { tipo: "criado"; id: string };
 
-type Chamado = {
-  id: string;
-  codigo: string;
-  status: string;
-  descricao_problema: string;
-  created_at: string;
-  ativo_id: string | null;
-  ativo_nome: string | null;
-  ativo_codigo: string | null;
-  bloco_id: string | null;
-  bloco_nome: string | null;
-  andar: string | null;
-  sala: string | null;
-  os_id: string | null;
-  justificativa_recusa: string | null;
-  analisado_em: string | null;
-  analisado_por_nome: string | null;
-};
+// ─── Peças da tela ──────────────────────────────────────────────────────────
 
-type Ativo = { id: string; nome: string; codigo_identificacao?: string | null };
-type Bloco = { id: string; nome: string | null };
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-}
-
-function getResultado(c: Chamado): "Aprovado" | "Recusado" | null {
-  if (c.status !== "Encerrado") return null;
-  return c.os_id ? "Aprovado" : "Recusado";
-}
-
-// ─── Status Dashboard Card ────────────────────────────────────────────────────
-
-type StatCardProps = {
-  label: string;
-  value: number;
-  accent: string; // tailwind color token e.g. "blue"
-  active: boolean;
-  onClick: () => void;
-};
-
-function StatCard({ label, value, accent, active, onClick }: StatCardProps) {
-  // Cor da bolinha do rótulo (o card em si fica neutro)
-  const toneMap: Record<string, StatusTone | null> = {
-    sky: "atencao",
-    emerald: "sucesso",
-    rose: "perigo",
-    violet: "neutro",
-    amber: null,
-  };
-  const tone = toneMap[accent] ?? null;
-
+function Avatar({ nome, email, grande }: { nome?: string | null; email?: string | null; grande?: boolean }) {
+  const ini = iniciais(nome, email);
   return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "bg-card border rounded-lg p-4 text-left transition-colors hover:border-primary/40",
-        active && "ring-2 ring-primary border-transparent"
-      )}
-    >
-      {tone ? (
-        <StatusDot tone={tone} className="text-xs text-muted-foreground mb-2">{label}</StatusDot>
-      ) : (
-        <p className="text-xs font-medium text-muted-foreground mb-2">{label}</p>
-      )}
-      <p className="text-2xl font-bold text-foreground">{value}</p>
-    </button>
+    <span className={cn(
+      "shrink-0 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center select-none",
+      grande ? "h-16 w-16 text-xl" : "h-9 w-9 text-xs",
+    )}>
+      {ini || <UserRound className={grande ? "h-7 w-7" : "h-4 w-4"} />}
+    </span>
   );
 }
 
-// ─── Tab Button ───────────────────────────────────────────────────────────────
-
-function TabBtn({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
+function OpcaoAbrir({ icone: Icone, titulo, texto, onClick, destaque }: {
+  icone: typeof QrCode; titulo: string; texto: string; onClick: () => void; destaque?: boolean;
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={cn(
-        "px-4 py-1.5 rounded-md text-sm font-medium transition-colors",
-        active
-          ? "bg-card text-primary shadow-sm font-semibold"
-          : "text-muted-foreground hover:text-foreground"
+        "w-full rounded-xl border p-3.5 flex items-center gap-3 text-left transition-colors",
+        destaque ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90" : "bg-card hover:border-primary/50 hover:bg-primary/5",
       )}
     >
-      {children}
+      <span className={cn("h-11 w-11 shrink-0 rounded-xl flex items-center justify-center", destaque ? "bg-white/15" : "bg-primary/10 text-primary")}>
+        <Icone className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-[15px] leading-tight">{titulo}</span>
+        <span className={cn("block text-xs mt-0.5", destaque ? "text-primary-foreground/80" : "text-muted-foreground")}>{texto}</span>
+      </span>
+      <ChevronRight className={cn("h-4 w-4 shrink-0", destaque ? "text-primary-foreground/70" : "text-muted-foreground")} />
     </button>
   );
 }
 
-// ─── Ticket Card ─────────────────────────────────────────────────────────────
-
-function TicketCard({ c, onClick }: { c: Chamado; onClick: () => void }) {
-  const resultado = getResultado(c);
-
-  const statusTone: Record<string, StatusTone> = {
-    "Em análise": "atencao",
-    Encerrado: "neutro",
-  };
-
-  const resultadoTone: Record<"Aprovado" | "Recusado", StatusTone> = {
-    Aprovado: "sucesso",
-    Recusado: "perigo",
-  };
-
+function CartaoChamado({ c, onClick }: { c: MeuChamado; onClick: () => void }) {
+  const sit = situacaoDoChamado(c);
+  const atual = etapasDoChamado(c).find((e) => e.estado === "atual");
+  const local = [c.bloco_nome, c.sala].filter(Boolean).join(" · ");
   return (
-    <button
-      onClick={onClick}
-      className="group w-full text-left bg-card border rounded-lg p-4
-                 hover:border-primary/40 hover:shadow-sm
-                 transition-colors flex flex-col justify-between"
-    >
-      {/* Top row */}
-      <div>
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <span className="text-xs text-muted-foreground font-mono">
-            {c.codigo}
-          </span>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 justify-end">
-            <StatusDot tone={statusTone[c.status] ?? statusTone["Em análise"]} className="text-xs">
-              {c.status}
-            </StatusDot>
-            {resultado && (
-              <StatusDot tone={resultadoTone[resultado]} className="text-xs">
-                {resultado}
-              </StatusDot>
-            )}
-          </div>
-        </div>
-
-        <h4 className="font-semibold text-foreground text-sm mb-1 group-hover:text-primary transition-colors truncate">
-          {c.ativo_nome || "Equipamento"}
-        </h4>
-        {c.descricao_problema && (
-          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mb-3">
-            {c.descricao_problema}
-          </p>
-        )}
+    <button type="button" onClick={onClick} className="w-full text-left rounded-xl border bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-colors">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className="text-xs text-muted-foreground"><span className="font-mono">{c.codigo}</span> · {quandoCurto(c.created_at)}</span>
+        <StatusDot tone={sit.tom} className="text-xs">{sit.rotulo}</StatusDot>
       </div>
-
-      {/* Bottom row */}
-      <div className="space-y-1.5 pt-3 border-t mt-2">
-        {(c.bloco_nome || c.andar || c.sala) && (
-          <p className="text-xs text-foreground flex items-center gap-1.5">
-            <MapPin className="h-3 w-3 shrink-0" />
-            {[c.bloco_nome, c.andar, c.sala].filter(Boolean).join(" · ")}
-          </p>
-        )}
-        {c.created_at && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Calendar className="h-3 w-3 shrink-0" />
-            {format(new Date(c.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-          </p>
-        )}
-      </div>
+      <p className="font-semibold text-sm leading-snug line-clamp-2">{c.descricao}</p>
+      {(c.ativo_nome || local) && (
+        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 min-w-0">
+          {c.ativo_nome ? <Wrench className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
+          <span className="truncate">{[c.ativo_nome, local].filter(Boolean).join(" · ")}</span>
+        </p>
+      )}
+      {sit.podeAvaliar ? (
+        <p className="mt-3 pt-3 border-t text-sm font-medium text-primary flex items-center gap-1.5">
+          <Star className="h-4 w-4" /> Avaliar o atendimento
+        </p>
+      ) : sit.emAndamento && atual ? (
+        <p className="mt-3 pt-3 border-t text-xs text-foreground flex items-start gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+          <span><b className="font-medium">{atual.titulo}</b>{atual.detalhe ? ` · ${atual.detalhe}` : ""}</span>
+        </p>
+      ) : null}
     </button>
   );
 }
 
-// ─── Main Component ───────────────────────────────────────────────────────────
+// ─── Página ─────────────────────────────────────────────────────────────────
 
 export default function PortalCliente() {
-  const { session } = useAuth();
-  const { companyId } = useCompany();
+  const { session, loading: authLoading } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [inicio, setInicio] = useState<InicioPortal | null>(null);
+  const [chamados, setChamados] = useState<MeuChamado[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aba, setAba] = useState<Aba>("inicio");
+  const [tela, setTelaBruta] = useState<Tela>(null);
+  const [filtro, setFiltro] = useState<"andamento" | "concluidos" | "todos">("andamento");
+  const [busca, setBusca] = useState("");
+  const { podeMostrar: podeInstalar } = useInstalarApp();
 
-  const [chamados, setChamados] = useState<Chamado[]>([]);
-  const [ativos, setAtivos] = useState<Ativo[]>([]);
-  const [blocos, setBlocos] = useState<Bloco[]>([]);
-  const [profileNome, setProfileNome] = useState<string>("");
-  const [loading, setLoading] = useState(true);
-  const [viewing, setViewing] = useState<Chamado | null>(null);
-  const [novoChamadoOpen, setNovoChamadoOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [profileId, setProfileId] = useState<string | null>(null);
+  // O botão "voltar" do celular fecha a tela aberta em vez de sair do portal
+  const empilhado = useRef(false);
+  const setTela = useCallback((t: Tela) => {
+    if (t && !empilhado.current) { window.history.pushState({ portalTela: true }, ""); empilhado.current = true; }
+    setTelaBruta(t);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const fecharTela = useCallback(() => {
+    if (empilhado.current) window.history.back();
+    else setTelaBruta(null);
+  }, []);
+  useEffect(() => {
+    const aoVoltar = () => { if (empilhado.current) { empilhado.current = false; setTelaBruta(null); } };
+    window.addEventListener("popstate", aoVoltar);
+    return () => window.removeEventListener("popstate", aoVoltar);
+  }, []);
 
-  // Form state
-  const [formAtivoId, setFormAtivoId] = useState("");
-  const [formBlocoId, setFormBlocoId] = useState("");
-  const [formAndar, setFormAndar] = useState("");
-  const [formSala, setFormSala] = useState("");
-  const [formDescricao, setFormDescricao] = useState("");
-  const [formNome, setFormNome] = useState("");
-  const [formRamal, setFormRamal] = useState("");
-  const [formTelefone, setFormTelefone] = useState("");
-
-  // Filter / tab state
-  const [activeTab, setActiveTab] = useState<"ativos" | "historico" | "todos">("ativos");
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"recente" | "antigo">("recente");
-
-  // ── Data fetching ──────────────────────────────────────────────────────────
-
-  const fetchData = useCallback(async () => {
-    if (!companyId || !session?.user?.id) { setLoading(false); return; }
-    setLoading(true);
+  const recarregar = useCallback(async () => {
+    if (!session?.user?.id) return;
     try {
-      const [profileRes, chamadosRes, ativosRes, blocosRes] = await Promise.all([
-        (supabase as any).from("profiles").select("id, nome").eq("user_id", session.user.id).maybeSingle(),
-        (supabase as any).from("chamados")
-          .select("id, codigo, status, descricao_problema, created_at, ativo_id, ativo_nome, ativo_codigo, bloco_id, bloco_nome, andar, sala, os_id, justificativa_recusa, solicitante_id, analisado_em, analisado_por_nome")
-          .eq("company_id", companyId)
-          .order("created_at", { ascending: false }),
-        (supabase as any).from("ativos").select("id, nome, codigo_identificacao").eq("company_id", companyId).order("nome"),
-        (supabase as any).from("blocos").select("id, nome").eq("company_id", companyId).order("nome"),
-      ]);
-
-      const profile = profileRes?.data;
-      setProfileId(profile?.id || null);
-      setProfileNome(profile?.nome || session.user.email || "");
-
-      const allChamados: Chamado[] = chamadosRes?.data || [];
-      const meusChamados = profile?.id
-        ? allChamados.filter((c: any) => c.solicitante_id === profile.id)
-        : allChamados;
-
-      setChamados(meusChamados);
-      setAtivos(ativosRes?.data || []);
-      setBlocos(blocosRes?.data || []);
-    } catch (err: any) {
-      toast({ title: "Erro ao carregar chamados", description: err.message, variant: "destructive" });
+      const [ini, lista] = await Promise.all([carregarInicio(), carregarMeusChamados()]);
+      setInicio(ini);
+      setChamados(lista);
+      setErro(null);
+    } catch (e: any) {
+      setErro(e.message);
     } finally {
-      setLoading(false);
+      setCarregando(false);
     }
-  }, [companyId, session?.user?.id]);
+  }, [session?.user?.id]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { recarregar(); }, [recarregar]);
 
-  // ── Form ──────────────────────────────────────────────────────────────────
+  // Atualiza sozinho quando a pessoa volta para a tela e a cada minuto
+  useEffect(() => {
+    const aoVoltar = () => { if (document.visibilityState === "visible") recarregar(); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    const t = window.setInterval(() => { if (document.visibilityState === "visible") recarregar(); }, 60_000);
+    return () => { document.removeEventListener("visibilitychange", aoVoltar); window.clearInterval(t); };
+  }, [recarregar]);
 
-  const resetForm = () => {
-    setFormAtivoId(""); setFormBlocoId(""); setFormAndar("");
-    setFormSala(""); setFormDescricao("");
-    setFormNome(""); setFormRamal(""); setFormTelefone("");
-  };
-
-  const handleNovoChamado = async () => {
-    if (!formAtivoId) { toast({ title: "Selecione o equipamento", variant: "destructive" }); return; }
-    if (!formNome.trim()) { toast({ title: "Informe seu nome", variant: "destructive" }); return; }
-    if (!formBlocoId) { toast({ title: "Selecione o bloco/unidade", variant: "destructive" }); return; }
-    if (!formAndar.trim()) { toast({ title: "Informe o andar", variant: "destructive" }); return; }
-    if (!formSala.trim()) { toast({ title: "Informe a sala/ambiente", variant: "destructive" }); return; }
-    if (!formRamal.trim()) { toast({ title: "Informe o ramal", variant: "destructive" }); return; }
-    if (!formDescricao.trim()) { toast({ title: "Descreva o problema", variant: "destructive" }); return; }
-
-    setSaving(true);
-    try {
-      const ativo = ativos.find(a => a.id === formAtivoId);
-      const bloco = blocos.find(b => b.id === formBlocoId);
-      const { error } = await (supabase as any).from("chamados").insert({
-        company_id: companyId,
-        status: "Em análise",
-        ativo_id: formAtivoId || null,
-        ativo_nome: ativo?.nome || null,
-        ativo_codigo: ativo?.codigo_identificacao || null,
-        bloco_id: formBlocoId || null,
-        bloco_nome: bloco?.nome || null,
-        andar: formAndar.trim() || null,
-        sala: formSala.trim() || null,
-        descricao_problema: formDescricao.trim(),
-        solicitante_id: profileId,
-        solicitante_nome: formNome.trim(),
-        ramal: formRamal.trim(),
-        telefone: formTelefone.trim() || null,
-      });
-      if (error) throw error;
-      toast({ title: "Chamado aberto!", description: "Nossa equipe irá analisar em breve." });
-      setNovoChamadoOpen(false);
-      resetForm();
-      fetchData();
-    } catch (err: any) {
-      toast({ title: "Erro ao abrir chamado", description: err.message, variant: "destructive" });
-    } finally {
-      setSaving(false);
+  // Links diretos: ?codigo=AC-204 (abre chamado para o equipamento) e ?chamado=C-0031
+  useEffect(() => {
+    if (carregando || !inicio) return;
+    const cod = params.get("codigo") || params.get("ativo");
+    const ch = params.get("chamado");
+    if (!cod && !ch) return;
+    if (cod) setTela({ tipo: "abrir", modo: "codigo", codigo: cod });
+    else if (ch) {
+      const achado = chamados.find((c) => c.codigo === ch || c.id === ch);
+      if (achado) setTela({ tipo: "chamado", id: achado.id });
     }
-  };
+    setParams({}, { replace: true });
+  }, [carregando, inicio, params, chamados, setParams, setTela]);
 
-  const handleLogout = async () => { await supabase.auth.signOut(); };
+  const emAndamento = useMemo(() => chamados.filter((c) => situacaoDoChamado(c).emAndamento), [chamados]);
+  const paraAvaliar = useMemo(() => chamados.filter((c) => situacaoDoChamado(c).podeAvaliar), [chamados]);
+  const listaFiltrada = useMemo(() => {
+    let l = chamados;
+    if (filtro === "andamento") l = l.filter((c) => situacaoDoChamado(c).emAndamento);
+    if (filtro === "concluidos") l = l.filter((c) => !situacaoDoChamado(c).emAndamento);
+    const q = busca.trim().toLowerCase();
+    if (q) l = l.filter((c) => `${c.codigo} ${c.descricao} ${c.ativo_nome || ""} ${c.ativo_codigo || ""} ${c.sala || ""}`.toLowerCase().includes(q));
+    return l;
+  }, [chamados, filtro, busca]);
 
-  // ── Computed stats ────────────────────────────────────────────────────────
+  if (!authLoading && !session) return <Navigate to="/login" replace />;
 
-  const emAnalise = chamados.filter(c => c.status === "Em análise").length;
-  const aprovados = chamados.filter(c => c.status === "Encerrado" && c.os_id).length;
-  const recusados = chamados.filter(c => c.status === "Encerrado" && c.justificativa_recusa && !c.os_id).length;
-  const encerrados = chamados.filter(c => c.status === "Encerrado").length;
+  const sair = async () => { await supabase.auth.signOut(); };
+  const nome = inicio?.nome || "";
+  const ultimo = inicio?.ultimo_local;
+  const abrir = (modo: ModoAbertura) => setTela({ tipo: "abrir", modo });
+  const verChamado = (id: string) => setTela({ tipo: "chamado", id });
+  const chamadoAberto = tela && tela.tipo !== "abrir" ? chamados.find((c) => c.id === tela.id) : null;
 
-  const statCards = [
-    { key: "Em análise", label: "Em análise", value: emAnalise, accent: "sky" },
-    { key: "Aprovado", label: "Aprovados", value: aprovados, accent: "emerald" },
-    { key: "Recusado", label: "Recusados", value: recusados, accent: "rose" },
-    { key: "Encerrado", label: "Encerrados", value: encerrados, accent: "violet" },
-    { key: "todos", label: "Total", value: chamados.length, accent: "amber" },
+  const irPara = (a: Aba) => { if (tela) fecharTela(); setAba(a); window.scrollTo({ top: 0 }); };
+
+  // ── Conteúdo ──────────────────────────────────────────────────────────────
+
+  let conteudo: React.ReactNode;
+  if (carregando) {
+    conteudo = (
+      <div className="space-y-4 max-w-xl mx-auto">
+        <Skeleton className="h-16 w-2/3" />
+        <Skeleton className="h-56 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </div>
+    );
+  } else if (erro || !inicio) {
+    conteudo = (
+      <div className="max-w-md mx-auto rounded-2xl border bg-card p-6 text-center space-y-3">
+        <p className="font-semibold">Não foi possível abrir o portal</p>
+        <p className="text-sm text-muted-foreground">{erro || "Tente de novo em instantes."}</p>
+        <div className="flex justify-center gap-2">
+          <Button variant="outline" onClick={() => { setCarregando(true); recarregar(); }} className="gap-2"><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>
+          <Button variant="ghost" onClick={sair}>Sair</Button>
+        </div>
+      </div>
+    );
+  } else if (tela?.tipo === "abrir") {
+    conteudo = (
+      <AbrirChamado
+        key={`${tela.modo}-${tela.codigo || ""}`}
+        inicio={inicio}
+        modoInicial={tela.modo}
+        codigoInicial={tela.codigo}
+        onVoltar={fecharTela}
+        onCriado={async (id) => { await recarregar(); setTela({ tipo: "criado", id }); }}
+        onAbrirExistente={(codigo) => {
+          const achado = chamados.find((c) => c.codigo === codigo);
+          if (achado) setTela({ tipo: "chamado", id: achado.id });
+        }}
+      />
+    );
+  } else if (tela?.tipo === "criado") {
+    conteudo = (
+      <div className="max-w-md mx-auto rounded-2xl border bg-card p-6 sm:p-8 text-center space-y-4">
+        <span className="mx-auto h-16 w-16 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+          <CheckCircle2 className="h-8 w-8" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold">Chamado {chamadoAberto?.codigo || ""} aberto!</h1>
+          <p className="text-sm text-muted-foreground mt-1">A equipe de manutenção já recebeu. Você acompanha cada etapa por aqui.</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {chamadoAberto && <Button className="h-11" onClick={() => setTela({ tipo: "chamado", id: chamadoAberto.id })}>Acompanhar o chamado</Button>}
+          <Button variant="outline" className="h-11" onClick={fecharTela}>Voltar ao início</Button>
+        </div>
+      </div>
+    );
+  } else if (tela?.tipo === "chamado" && chamadoAberto) {
+    conteudo = <DetalheChamado key={chamadoAberto.id} c={chamadoAberto} onVoltar={fecharTela} onAtualizar={recarregar} />;
+  } else if (aba === "chamados") {
+    conteudo = (
+      <div className="max-w-3xl mx-auto space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold">Meus chamados</h1>
+            <p className="text-sm text-muted-foreground">{chamados.length} no total · {emAndamento.length} em andamento</p>
+          </div>
+          <Button size="sm" className="gap-1.5 hidden sm:inline-flex" onClick={() => abrir("codigo")}>Novo chamado</Button>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
+            {([["andamento", "Em andamento"], ["concluidos", "Encerrados"], ["todos", "Todos"]] as const).map(([k, r]) => (
+              <button key={k} onClick={() => setFiltro(k)}
+                className={cn("px-3 h-8 rounded-md text-sm font-medium", filtro === k ? "bg-card shadow-sm text-primary" : "text-muted-foreground")}>
+                {r}
+              </button>
+            ))}
+          </div>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por código, equipamento ou sala"
+              className="w-full h-10 pl-9 pr-3 rounded-lg border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring/30" />
+          </div>
+        </div>
+        {listaFiltrada.length === 0 ? (
+          <div className="rounded-2xl border bg-card py-12 px-4 text-center">
+            <Inbox className="h-9 w-9 mx-auto text-muted-foreground/50 mb-2" />
+            <p className="font-medium">Nenhum chamado aqui</p>
+            <p className="text-sm text-muted-foreground">Mude o filtro ou abra um novo chamado.</p>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {listaFiltrada.map((c) => <CartaoChamado key={c.id} c={c} onClick={() => verChamado(c.id)} />)}
+          </div>
+        )}
+      </div>
+    );
+  } else if (aba === "perfil") {
+    conteudo = (
+      <div className="max-w-md mx-auto space-y-4">
+        <div className="rounded-2xl border bg-card p-5 flex items-center gap-4">
+          <Avatar nome={nome} email={inicio.email} grande />
+          <div className="min-w-0">
+            <p className="font-bold text-lg leading-tight truncate">{nome}</p>
+            {inicio.email && <p className="text-sm text-muted-foreground truncate">{inicio.email}</p>}
+            {inicio.empresa?.nome && <p className="text-xs text-muted-foreground mt-0.5">{inicio.empresa.nome}</p>}
+          </div>
+        </div>
+        {ultimo && (ultimo.bloco_nome || ultimo.sala) && (
+          <div className="rounded-2xl border bg-card p-4 text-sm">
+            <p className="font-medium mb-1">Local usado por último</p>
+            <p className="text-muted-foreground">{[ultimo.bloco_nome, ultimo.andar, ultimo.sala].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-muted-foreground mt-1">Ele já vem preenchido nos próximos chamados. Dá para trocar na hora.</p>
+          </div>
+        )}
+        <div className="rounded-2xl border bg-card p-4 space-y-2 text-sm">
+          <p className="font-medium">Como funciona</p>
+          <ol className="list-decimal pl-5 space-y-1 text-muted-foreground">
+            <li>Escaneie o QR Code do equipamento ou digite o código da etiqueta.</li>
+            <li>Diga o que está acontecendo e tire uma foto.</li>
+            <li>Acompanhe aqui: análise, técnico, conclusão — e avalie no fim.</li>
+          </ol>
+        </div>
+        <BotaoInstalar className="w-full h-11" />
+        <Button variant="outline" className="w-full h-11 gap-2" onClick={sair}><LogOut className="h-4 w-4" /> Sair</Button>
+      </div>
+    );
+  } else {
+    conteudo = (
+      <div className="max-w-5xl mx-auto space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">Olá{primeiroNome(nome, inicio.email) ? `, ${primeiroNome(nome, inicio.email)}` : ""}</h1>
+          <p className="text-sm text-muted-foreground">
+            {ultimo && (ultimo.bloco_nome || ultimo.sala)
+              ? [ultimo.bloco_nome, ultimo.andar, ultimo.sala].filter(Boolean).join(" · ")
+              : "Precisa de manutenção? Abra um chamado em menos de um minuto."}
+          </p>
+        </div>
+
+        {paraAvaliar.length > 0 && (
+          <button type="button" onClick={() => verChamado(paraAvaliar[0].id)}
+            className="w-full rounded-xl border-2 border-primary/30 bg-primary/5 p-3.5 flex items-center gap-3 text-left">
+            <span className="h-10 w-10 shrink-0 rounded-full bg-amber-400/20 text-amber-600 flex items-center justify-center"><Star className="h-5 w-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold">Serviço concluído — como foi?</span>
+              <span className="block text-xs text-muted-foreground truncate">{paraAvaliar[0].codigo} · {paraAvaliar[0].descricao}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </button>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start">
+          <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3">
+            <div>
+              <h2 className="font-semibold text-lg">Abrir um chamado</h2>
+              <p className="text-sm text-muted-foreground">Como você quer identificar o problema?</p>
+            </div>
+            <OpcaoAbrir destaque icone={QrCode} titulo="Escanear o QR Code" texto="Aponte a câmera para a etiqueta do equipamento" onClick={() => abrir("qr")} />
+            <OpcaoAbrir icone={Keyboard} titulo="Digitar o código" texto="Está na etiqueta, por exemplo AC-204" onClick={() => abrir("codigo")} />
+            <OpcaoAbrir icone={PenLine} titulo="Não é um equipamento" texto="Vazamento, iluminação, porta, limpeza…" onClick={() => abrir("livre")} />
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-lg">Seus chamados</h2>
+              {chamados.length > 0 && (
+                <button className="text-sm font-medium text-primary hover:underline" onClick={() => { setFiltro("todos"); irPara("chamados"); }}>Ver todos</button>
+              )}
+            </div>
+            {chamados.length === 0 ? (
+              <div className="rounded-2xl border border-dashed bg-card/60 py-10 px-4 text-center">
+                <Inbox className="h-9 w-9 mx-auto text-muted-foreground/50 mb-2" />
+                <p className="font-medium">Você ainda não abriu chamados</p>
+                <p className="text-sm text-muted-foreground">Quando abrir, acompanha cada etapa por aqui.</p>
+              </div>
+            ) : emAndamento.length === 0 ? (
+              <>
+                <p className="text-sm text-muted-foreground">Nada em andamento agora. Os últimos:</p>
+                {chamados.slice(0, 3).map((c) => <CartaoChamado key={c.id} c={c} onClick={() => verChamado(c.id)} />)}
+              </>
+            ) : (
+              emAndamento.slice(0, 4).map((c) => <CartaoChamado key={c.id} c={c} onClick={() => verChamado(c.id)} />)
+            )}
+          </section>
+        </div>
+
+        {podeInstalar && (
+          <div className="rounded-2xl border bg-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className="h-10 w-10 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center"><Smartphone className="h-5 w-5" /></span>
+            <div className="flex-1">
+              <p className="font-medium text-sm">Tenha o portal na tela do celular</p>
+              <p className="text-xs text-muted-foreground">Abre com um toque, como um aplicativo.</p>
+            </div>
+            <BotaoInstalar />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const abas: { k: Aba; rotulo: string; icone: typeof Home; selo?: number }[] = [
+    { k: "inicio", rotulo: "Início", icone: Home },
+    { k: "chamados", rotulo: "Chamados", icone: ListChecks, selo: emAndamento.length || undefined },
+    { k: "perfil", rotulo: "Perfil", icone: UserRound },
   ];
-
-  // ── Filtered list ─────────────────────────────────────────────────────────
-
-  const displayedChamados = useMemo(() => {
-    let list = [...chamados];
-
-    // Tab filter — ignorado se um card de status está ativo
-    // (evita que a aba bloqueie chamados que o card quer mostrar)
-    if (!statusFilter) {
-      if (activeTab === "ativos") {
-        list = list.filter(c => c.status !== "Encerrado");
-      } else if (activeTab === "historico") {
-        list = list.filter(c => c.status === "Encerrado");
-      }
-    }
-
-    // Status card filter
-    if (statusFilter && statusFilter !== "todos") {
-      if (statusFilter === "Aprovado") {
-        list = list.filter(c => c.status === "Encerrado" && c.os_id);
-      } else if (statusFilter === "Recusado") {
-        list = list.filter(c => c.status === "Encerrado" && !c.os_id);
-      } else {
-        list = list.filter(c => c.status === statusFilter);
-      }
-    }
-
-    // Search
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(c =>
-        c.codigo?.toLowerCase().includes(q) ||
-        c.ativo_nome?.toLowerCase().includes(q) ||
-        c.descricao_problema?.toLowerCase().includes(q)
-      );
-    }
-
-    // Sort
-    list.sort((a, b) => {
-      const da = new Date(a.created_at).getTime();
-      const db = new Date(b.created_at).getTime();
-      return sort === "recente" ? db - da : da - db;
-    });
-
-    return list;
-  }, [chamados, activeTab, statusFilter, search, sort]);
-
-  const toggleStatusFilter = (key: string) => {
-    const next = statusFilter === key ? null : key;
-    setStatusFilter(next);
-    // Se filtrou por Aprovado/Recusado/Encerrado, muda aba para "todos"
-    // pois esses são chamados encerrados, invisíveis na aba "Ativos"
-    if (next && ["Aprovado", "Recusado", "Encerrado"].includes(next)) {
-      setActiveTab("todos");
-    }
-  };
-
-  const clearFilters = () => {
-    setStatusFilter(null);
-    setSearch("");
-    setSort("recente");
-  };
-
-  const hasFilters = statusFilter !== null || search.trim() !== "";
-
-  // ── Render ────────────────────────────────────────────────────────────────
+  const abaAtiva = tela ? (tela.tipo === "chamado" ? "chamados" : "inicio") : aba;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-muted/40 text-foreground">
+      <header className="bg-card border-b sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <button className="flex items-center gap-2.5 min-w-0" onClick={() => irPara("inicio")}>
+            {inicio?.empresa?.logo_url
+              ? <img src={inicio.empresa.logo_url} alt="" className="h-9 w-9 rounded-lg object-contain bg-white border shrink-0" />
+              : <img src="/icons/icon-128.png" alt="" className="h-9 w-9 object-contain shrink-0" />}
+            <span className="min-w-0 text-left">
+              <span className="block font-bold leading-tight truncate">{inicio?.empresa?.nome || "Atlas Control"}</span>
+              <span className="block text-xs text-muted-foreground leading-tight">Portal de chamados</span>
+            </span>
+          </button>
 
-      {/* ── Header ── */}
-      <header className="bg-card border-b sticky top-0 z-10">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          {/* Left: brand */}
-          <div className="flex items-center gap-2 min-w-0">
-            <img src="/icons/icon-128.png" alt="" className="h-8 w-8 object-contain shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-primary leading-tight">Atlas Control</p>
-              <p className="hidden sm:block text-xs text-muted-foreground leading-tight">Portal de Chamados · Olá, {profileNome.split(" ")[0]}</p>
-            </div>
-          </div>
+          <nav className="hidden sm:flex items-center gap-1">
+            {abas.slice(0, 2).map((a) => (
+              <button key={a.k} onClick={() => irPara(a.k)}
+                className={cn("px-3 h-9 rounded-md text-sm font-medium flex items-center gap-1.5",
+                  abaAtiva === a.k ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
+                {a.rotulo}
+                {a.selo ? <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-[11px] flex items-center justify-center">{a.selo}</span> : null}
+              </button>
+            ))}
+          </nav>
 
-          {/* Right: actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={() => { setFormNome(profileNome); setNovoChamadoOpen(true); }}
-            >
-              <Plus className="h-4 w-4" />
-              <span className="hidden sm:inline">Novo Chamado</span>
-              <span className="sm:hidden">Abrir</span>
-            </Button>
-            <Button variant="outline" size="icon" onClick={fetchData} title="Atualizar">
-              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-            </Button>
-            <div className="hidden sm:flex w-9 h-9 rounded-full bg-muted items-center justify-center text-xs font-semibold text-muted-foreground select-none">
-              {profileNome ? getInitials(profileNome) : "?"}
-            </div>
-            <Button variant="ghost" size="icon" onClick={handleLogout} title="Sair" className="text-muted-foreground hover:text-foreground">
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Menu da conta">
+              <Avatar nome={nome} email={inicio?.email ?? session?.user?.email} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="font-normal">
+                <p className="font-semibold truncate">{nome || session?.user?.email}</p>
+                {inicio?.email && <p className="text-xs text-muted-foreground truncate">{inicio.email}</p>}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => irPara("perfil")}><UserRound className="h-4 w-4 mr-2" /> Meu perfil</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => recarregar()}><RefreshCw className="h-4 w-4 mr-2" /> Atualizar</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={sair}><LogOut className="h-4 w-4 mr-2" /> Sair</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
-      {/* ── Main ── */}
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <main className="px-4 sm:px-6 pt-5 sm:pt-8 pb-28 sm:pb-12">{conteudo}</main>
 
-        {/* Dashboard section */}
-        <section>
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-foreground">Minhas Solicitações</h1>
-              <p className="text-sm text-muted-foreground">Acompanhe e gerencie seus chamados em tempo real.</p>
-            </div>
-            {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="text-primary text-xs font-semibold hover:underline flex items-center gap-1 shrink-0"
-              >
-                <X className="h-3 w-3" /> Limpar filtros
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-            {statCards.map(s => (
-              <StatCard
-                key={s.key}
-                label={s.label}
-                value={s.value}
-                accent={s.accent}
-                active={statusFilter === s.key}
-                onClick={() => toggleStatusFilter(s.key)}
-              />
-            ))}
-          </div>
-        </section>
-
-        {/* List section */}
-        <section className="space-y-5">
-          {/* Tabs + Search row */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-5">
-            {/* Tabs */}
-            <nav className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
-              <TabBtn active={activeTab === "ativos"} onClick={() => setActiveTab("ativos")}>    Ativos    </TabBtn>
-              <TabBtn active={activeTab === "historico"} onClick={() => setActiveTab("historico")}> Histórico </TabBtn>
-              <TabBtn active={activeTab === "todos"} onClick={() => setActiveTab("todos")}>     Ver Todos </TabBtn>
-            </nav>
-
-            {/* Search + sort */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative w-full sm:w-auto sm:min-w-[260px]">
-                <Search className="absolute inset-y-0 left-3 my-auto h-4 w-4 text-muted-foreground pointer-events-none" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Buscar por código ou equipamento..."
-                  className="w-full h-10 pl-9 pr-4 bg-card border border-input rounded-md text-sm
-                             placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30"
-                />
-              </div>
-              <select
-                value={sort}
-                onChange={e => setSort(e.target.value as "recente" | "antigo")}
-                className="h-10 px-3 bg-card border border-input rounded-md text-sm
-                           focus:outline-none focus:ring-2 focus:ring-ring/30 cursor-pointer"
-              >
-                <option value="recente">Mais Recentes</option>
-                <option value="antigo">Mais Antigos</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-lg" />)}
-            </div>
-          ) : displayedChamados.length === 0 ? (
-            <div className="rounded-lg border bg-card py-16 px-4 text-center">
-              <MessagesSquare className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" />
-              <h3 className="text-base font-semibold text-foreground">Nenhum chamado nesta categoria</h3>
-              <p className="text-sm text-muted-foreground mt-1">Altere os filtros ou abra um novo chamado.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {displayedChamados.map(c => (
-                <TicketCard key={c.id} c={c} onClick={() => setViewing(c)} />
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-
-      {/* ── Dialog: Ver Chamado ── */}
-      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-              <span className="font-mono text-sm">{viewing?.codigo}</span>
-              {viewing && (
-                <StatusDot tone={viewing.status === "Em análise" ? "atencao" : "neutro"} className="text-xs">
-                  {viewing.status}
-                </StatusDot>
-              )}
-              {viewing?.status === "Encerrado" && (
-                <StatusDot tone={viewing.os_id ? "sucesso" : "perigo"} className="text-xs">
-                  {viewing.os_id ? "Aprovado" : "Recusado"}
-                </StatusDot>
-              )}
-            </DialogTitle>
-            <DialogDescription>Detalhes do chamado</DialogDescription>
-          </DialogHeader>
-          {viewing && (
-            <div className="space-y-4 text-sm">
-              {viewing.ativo_nome && (
-                <div className="flex items-start gap-2">
-                  <Wrench className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                  <div>
-                    <p className="font-medium">{viewing.ativo_nome}</p>
-                    {viewing.ativo_codigo && <p className="text-xs text-muted-foreground font-mono">{viewing.ativo_codigo}</p>}
-                  </div>
-                </div>
-              )}
-              {(viewing.bloco_nome || viewing.andar || viewing.sala) && (
-                <div className="flex items-start gap-2">
-                  <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                  <p>{[viewing.bloco_nome, viewing.andar, viewing.sala].filter(Boolean).join(" · ")}</p>
-                </div>
-              )}
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs font-medium text-muted-foreground mb-1">Descrição</p>
-                <p className="whitespace-pre-line">{viewing.descricao_problema}</p>
-              </div>
-              {viewing.justificativa_recusa && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                  <p className="text-xs font-medium text-red-700 mb-1">Motivo da recusa</p>
-                  <p className="text-red-800 whitespace-pre-line">{viewing.justificativa_recusa}</p>
-                </div>
-              )}
-              {viewing.created_at && (
-                <div className="rounded-lg border p-3 space-y-3">
-                  <p className="text-xs font-medium text-muted-foreground">Andamento</p>
-                  <div className="space-y-2.5">
-                    <div className="flex items-start gap-2.5">
-                      <span className="h-2 w-2 rounded-full bg-info mt-1.5 shrink-0" />
-                      <div className="text-xs">
-                        <p className="font-medium text-foreground">Aberto</p>
-                        <p className="text-muted-foreground">{format(new Date(viewing.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</p>
-                      </div>
-                    </div>
-                    {viewing.analisado_em && (
-                      <div className="flex items-start gap-2.5">
-                        <span className="h-2 w-2 rounded-full bg-info mt-1.5 shrink-0" />
-                        <div className="text-xs">
-                          <p className="font-medium text-foreground">Analisado</p>
-                          <p className="text-muted-foreground">
-                            {format(new Date(viewing.analisado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                            {viewing.analisado_por_nome && ` · ${viewing.analisado_por_nome}`}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    {viewing.status === "Encerrado" && viewing.analisado_em && (
-                      <div className="flex items-start gap-2.5">
-                        <span className={cn("h-2 w-2 rounded-full mt-1.5 shrink-0", viewing.os_id ? "bg-success" : "bg-destructive")} />
-                        <div className="text-xs">
-                          <p className="font-medium text-foreground">{viewing.os_id ? "Aprovado — O.S. gerada" : "Recusado"}</p>
-                          <p className="text-muted-foreground">{format(new Date(viewing.analisado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setViewing(null)}>Fechar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Dialog: Novo Chamado ── */}
-      <Dialog open={novoChamadoOpen} onOpenChange={(o) => { if (!o) { setNovoChamadoOpen(false); resetForm(); } }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Abrir Novo Chamado</DialogTitle>
-            <DialogDescription>Descreva o problema e nossa equipe irá atender em breve.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Seu nome *</label>
-              <Input value={formNome} onChange={e => setFormNome(e.target.value)} placeholder="Nome completo" />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Equipamento *</label>
-              <Select value={formAtivoId} onValueChange={setFormAtivoId}>
-                <SelectTrigger><SelectValue placeholder="Selecione o equipamento" /></SelectTrigger>
-                <SelectContent>
-                  {ativos.map(a => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.nome}{a.codigo_identificacao ? ` (${a.codigo_identificacao})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Localização *</label>
-              <div className="grid grid-cols-2 gap-2">
-                <Select value={formBlocoId} onValueChange={setFormBlocoId}>
-                  <SelectTrigger><SelectValue placeholder="Bloco/Unidade" /></SelectTrigger>
-                  <SelectContent>
-                    {blocos.map(b => (
-                      <SelectItem key={b.id} value={b.id}>{b.nome || b.id}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input value={formAndar} onChange={e => setFormAndar(e.target.value)} placeholder="Andar" />
-              </div>
-              <Input className="mt-2" value={formSala} onChange={e => setFormSala(e.target.value)} placeholder="Sala / Ambiente" />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Ramal *</label>
-                <Input value={formRamal} onChange={e => setFormRamal(e.target.value)} placeholder="Ex: 1234" />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">
-                  Telefone <span className="text-muted-foreground font-normal">(opcional)</span>
-                </label>
-                <Input value={formTelefone} onChange={e => setFormTelefone(e.target.value)} placeholder="(00) 00000-0000" />
-              </div>
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Descrição do problema *</label>
-              <Textarea
-                value={formDescricao}
-                onChange={e => setFormDescricao(e.target.value)}
-                placeholder="Descreva o que está acontecendo com o máximo de detalhes possível..."
-                rows={4}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setNovoChamadoOpen(false); resetForm(); }}>Cancelar</Button>
-            <Button onClick={handleNovoChamado} disabled={saving}>
-              {saving ? "Abrindo..." : "Abrir Chamado"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Barra de baixo no celular */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-card border-t pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-3">
+          {abas.map((a) => (
+            <button key={a.k} onClick={() => irPara(a.k)}
+              className={cn("h-16 flex flex-col items-center justify-center gap-1 text-xs font-medium relative",
+                abaAtiva === a.k ? "text-primary" : "text-muted-foreground")}>
+              <a.icone className="h-5 w-5" />
+              {a.rotulo}
+              {a.selo ? <span className="absolute top-2 left-[calc(50%+6px)] min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center">{a.selo}</span> : null}
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

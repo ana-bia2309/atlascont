@@ -1008,9 +1008,12 @@ export type Database = {
           ativo_id: string | null
           ativo_nome: string | null
           avaliacao: number | null
+          avaliacao_comentario: string | null
+          avaliado_em: string | null
           bloco_id: string | null
           bloco_nome: string | null
           canal: string
+          cancelado_em: string | null
           codigo: string
           company_id: string | null
           created_at: string
@@ -1039,9 +1042,12 @@ export type Database = {
           ativo_id?: string | null
           ativo_nome?: string | null
           avaliacao?: number | null
+          avaliacao_comentario?: string | null
+          avaliado_em?: string | null
           bloco_id?: string | null
           bloco_nome?: string | null
           canal?: string
+          cancelado_em?: string | null
           codigo?: string
           company_id?: string | null
           created_at?: string
@@ -1070,9 +1076,12 @@ export type Database = {
           ativo_id?: string | null
           ativo_nome?: string | null
           avaliacao?: number | null
+          avaliacao_comentario?: string | null
+          avaliado_em?: string | null
           bloco_id?: string | null
           bloco_nome?: string | null
           canal?: string
+          cancelado_em?: string | null
           codigo?: string
           company_id?: string | null
           created_at?: string
@@ -1091,6 +1100,61 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      chamados_complementos: {
+        Row: {
+          autor_nome: string | null
+          autor_profile_id: string | null
+          chamado_id: string
+          company_id: string
+          created_at: string
+          foto_path: string | null
+          id: string
+          texto: string | null
+        }
+        Insert: {
+          autor_nome?: string | null
+          autor_profile_id?: string | null
+          chamado_id: string
+          company_id: string
+          created_at?: string
+          foto_path?: string | null
+          id?: string
+          texto?: string | null
+        }
+        Update: {
+          autor_nome?: string | null
+          autor_profile_id?: string | null
+          chamado_id?: string
+          company_id?: string
+          created_at?: string
+          foto_path?: string | null
+          id?: string
+          texto?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamados_complementos_autor_profile_id_fkey"
+            columns: ["autor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chamados_complementos_chamado_id_fkey"
+            columns: ["chamado_id"]
+            isOneToOne: false
+            referencedRelation: "chamados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chamados_complementos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       checklist_os: {
         Row: {
@@ -4769,6 +4833,51 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      portal_inicio: { Args: never; Returns: Json }
+      portal_buscar_equipamento: {
+        Args: {
+            p_codigo: string
+        }
+        Returns: Json
+      }
+      portal_abrir_chamado: {
+        Args: {
+            p_andar: string
+            p_ativo_id: string
+            p_bloco_id: string
+            p_descricao: string
+            p_foto_path: string
+            p_nome: string
+            p_ramal: string
+            p_sala: string
+            p_telefone: string
+        }
+        Returns: Json
+      }
+      portal_meus_chamados: { Args: never; Returns: Json }
+      portal_complementar_chamado: {
+        Args: {
+            p_chamado_id: string
+            p_foto_path: string
+            p_texto: string
+        }
+        Returns: undefined
+      }
+      portal_cancelar_chamado: {
+        Args: {
+            p_chamado_id: string
+            p_motivo: string
+        }
+        Returns: undefined
+      }
+      portal_avaliar_chamado: {
+        Args: {
+            p_chamado_id: string
+            p_comentario: string
+            p_nota: number
+        }
+        Returns: undefined
+      }
       gerar_link_portal: {
         Args: {
             p_contrato_id: string

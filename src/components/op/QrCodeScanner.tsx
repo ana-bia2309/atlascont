@@ -12,11 +12,16 @@ interface Props {
   /** Validates the scanned/typed code. Return true if it matches the linked equipment. */
   onValidate: (rawValue: string) => boolean | Promise<boolean>;
   expectedHint?: string;
+  /** Textos opcionais (o portal do solicitante usa outra linguagem) */
+  title?: string;
+  description?: string;
+  errorText?: string;
+  manualLabel?: string;
 }
 
 const QR_REGION_ID = "qr-scanner-region";
 
-export default function QrCodeScanner({ open, onClose, onValidate, expectedHint }: Props) {
+export default function QrCodeScanner({ open, onClose, onValidate, expectedHint, title, description, errorText, manualLabel }: Props) {
   const [mode, setMode] = useState<"camera" | "manual">("camera");
   const [error, setError] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
@@ -50,7 +55,7 @@ export default function QrCodeScanner({ open, onClose, onValidate, expectedHint 
         await stopScanner();
         onClose();
       } else {
-        setError("Equipamento incorreto. Escaneie o QR Code do equipamento vinculado.");
+        setError(errorText || "Equipamento incorreto. Escaneie o QR Code do equipamento vinculado.");
         setTimeout(() => { isHandlingRef.current = false; }, 1200);
       }
     } catch (e) {
@@ -146,7 +151,7 @@ export default function QrCodeScanner({ open, onClose, onValidate, expectedHint 
       if (ok) {
         onClose();
       } else {
-        setError("Equipamento incorreto. Confira o código do equipamento vinculado.");
+        setError(errorText || "Equipamento incorreto. Confira o código do equipamento vinculado.");
       }
     } catch {
       setError("Falha ao validar código.");
@@ -174,10 +179,12 @@ export default function QrCodeScanner({ open, onClose, onValidate, expectedHint 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-primary" />
-            Escanear QR Code do Equipamento
+            {title || "Escanear QR Code do Equipamento"}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {expectedHint
+            {description
+              ? description
+              : expectedHint
               ? <>Equipamento esperado: <strong>{expectedHint}</strong></>
               : "Aproxime a câmera do QR Code fixado no equipamento vinculado à ordem."}
           </DialogDescription>
@@ -222,7 +229,7 @@ export default function QrCodeScanner({ open, onClose, onValidate, expectedHint 
         {mode === "manual" && (
           <div className="space-y-2">
             <label className="text-xs font-medium text-muted-foreground">
-              Código de identificação do equipamento
+              {manualLabel || "Código de identificação do equipamento"}
             </label>
             <div className="flex gap-2">
               <Input
@@ -242,7 +249,7 @@ export default function QrCodeScanner({ open, onClose, onValidate, expectedHint 
         {error && (
           <Alert variant="destructive" className="border-amber-500/50 bg-amber-50 text-amber-900 [&>svg]:text-amber-600 dark:bg-amber-950/30 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle className="text-sm">Erro de validação</AlertTitle>
+            <AlertTitle className="text-sm">{errorText ? "Não encontrado" : "Erro de validação"}</AlertTitle>
             <AlertDescription className="text-xs">{error}</AlertDescription>
           </Alert>
         )}

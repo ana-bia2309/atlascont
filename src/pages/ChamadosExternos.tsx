@@ -61,7 +61,12 @@ type ChamadoExterno = {
   telefone?: string | null;
   ramal?: string | null;
   foto_path?: string | null;
+  cancelado_em?: string | null;
+  avaliacao?: number | null;
+  avaliacao_comentario?: string | null;
 };
+
+type Complemento = { id: string; texto: string | null; foto_path: string | null; autor_nome: string | null; created_at: string };
 
 const STATUS_LABELS: Record<string, string> = {
   "Em análise": "Em análise",
@@ -77,9 +82,10 @@ const statusColor = (s: string) => {
 };
 
 // Resultado dentro do status "Encerrado": Aprovado (gerou O.S.) ou Recusado (com justificativa)
-const getResultado = (c: { status: string; os_id: string | null; justificativa_recusa: string | null }) => {
+const getResultado = (c: { status: string; os_id: string | null; justificativa_recusa: string | null; cancelado_em?: string | null }) => {
   if (c.status !== "Encerrado") return null;
   if (c.os_id) return "Aprovado";
+  if (c.cancelado_em) return "Cancelado";
   if (c.justificativa_recusa) return "Recusado";
   return null;
 };
@@ -88,6 +94,7 @@ const resultadoColor = (r: string) => {
   switch (r) {
     case "Aprovado": return "bg-emerald-500/15 text-emerald-700 border-emerald-500/30";
     case "Recusado": return "bg-red-500/15 text-red-700 border-red-500/30";
+    case "Cancelado": return "bg-zinc-200 text-zinc-700 border-zinc-300";
     default: return "bg-muted text-muted-foreground border-border";
   }
 };
@@ -100,7 +107,7 @@ const situacaoTone = (status: string, resultado: string | null): StatusTone => {
   return "neutro";
 };
 
-function FotoChamado({ path }: { path: string }) {
+function FotoChamado({ path, titulo = "Foto enviada:" }: { path: string; titulo?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let ativo = true;
@@ -112,7 +119,7 @@ function FotoChamado({ path }: { path: string }) {
   if (!url) return null;
   return (
     <div>
-      <div className="font-semibold mb-1">Foto enviada:</div>
+      <div className="font-semibold mb-1">{titulo}</div>
       <a href={url} target="_blank" rel="noopener">
         <img src={url} alt="Foto do problema" className="max-h-60 rounded-md border object-contain" />
       </a>
@@ -142,6 +149,17 @@ export default function ChamadosExternos() {
   const [filterResultado, setFilterResultado] = useState("__all__");
 
   const [analyzing, setAnalyzing] = useState<ChamadoExterno | null>(null);
+  const [complementos, setComplementos] = useState<Complemento[]>([]);
+  useEffect(() => {
+    setComplementos([]);
+    if (!analyzing?.id) return;
+    let ativo = true;
+    (supabase as any).from("chamados_complementos")
+      .select("id, texto, foto_path, autor_nome, created_at")
+      .eq("chamado_id", analyzing.id).order("created_at")
+      .then(({ data }: { data: Complemento[] | null }) => { if (ativo) setComplementos(data || []); });
+    return () => { ativo = false; };
+  }, [analyzing?.id]);
   const [deleteTarget, setDeleteTarget] = useState<ChamadoExterno | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [refusing, setRefusing] = useState(false);
@@ -361,6 +379,7 @@ const fetchData = useCallback(async () => {
             <SelectItem value="__all__">Todos os resultados</SelectItem>
             <SelectItem value="Aprovado">Aprovado</SelectItem>
             <SelectItem value="Recusado">Recusado</SelectItem>
+            <SelectItem value="Cancelado">Cancelado pelo solicitante</SelectItem>
             <SelectItem value="__none__">Sem análise</SelectItem>
           </SelectContent>
         </Select>
@@ -498,6 +517,9 @@ const fetchData = useCallback(async () => {
                     {analyzing.canal === "qr" && (
                       <Badge variant="outline" className="ml-2 align-middle text-[11px]">Aberto pelo QR code</Badge>
                     )}
+                    {analyzing.canal === "portal" && (
+                      <Badge variant="outline" className="ml-2 align-middle text-[11px]">Aberto pelo portal</Badge>
+                    )}
                   </div>
                   {(analyzing.telefone || analyzing.ramal) && (
                     <div><span className="font-semibold">Contato:</span> {[analyzing.telefone, analyzing.ramal && `ramal ${analyzing.ramal}`].filter(Boolean).join(" · ")}</div>
@@ -508,6 +530,25 @@ const fetchData = useCallback(async () => {
                     <div className="rounded-md border bg-muted/40 p-2 whitespace-pre-wrap">{analyzing.descricao_problema}</div>
                   </div>
                   {analyzing.foto_path && <FotoChamado path={analyzing.foto_path} />}
+                  {complementos.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="font-semibold">Informações acrescentadas pelo solicitante:</div>
+                      {complementos.map((k) => (
+                        <div key={k.id} className="rounded-md border p-2 space-y-1">
+                          <div className="text-xs text-muted-foreground">
+                            {format(new Date(k.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}{k.autor_nome ? ` · ${k.autor_nome}` : ""}
+                          </div>
+                          {k.texto && <div className="whitespace-pre-wrap">{k.texto}</div>}
+                          {k.foto_path && <FotoChamado path={k.foto_path} titulo="" />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {analyzing.avaliacao ? (
+                    <div><span className="font-semibold">Avaliação do solicitante:</span> {"★".repeat(analyzing.avaliacao)}{"☆".repeat(5 - analyzing.avaliacao)}
+                      {analyzing.avaliacao_comentario && <span className="text-muted-foreground"> — {analyzing.avaliacao_comentario}</span>}
+                    </div>
+                  ) : null}
                   {analyzing.status !== "Em análise" && (() => {
                     const resultado = getResultado(analyzing);
                     const osCode = analyzing.os_id ? osCodes[analyzing.os_id] : null;
