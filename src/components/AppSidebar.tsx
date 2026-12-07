@@ -1,7 +1,7 @@
 import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
-  CheckCircle2, Bot, BookOpen, ShoppingCart,
+  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature,
   Users, TrendingUp, Star, ArrowLeftRight,
 } from "@/lib/icons";
 
@@ -135,6 +135,7 @@ const custosGroup: MenuGroup = {
   items: [
     { title: "Gastos", url: "/gastos", icon: DollarSign, requiredPermission: "gastos.visualizar" },
     { title: "Relatório Mensal", url: "/relatorio-mensal", icon: CalendarRange, requiredPermission: "relatorio_mensal.visualizar" },
+    { title: "Medição Mensal", url: "/medicao", icon: FileSignature, requiredPermission: "medicao.visualizar", menuKey: "menu.custos.medicao" },
     { title: "Tipos de Gasto", url: "/tipos-gasto", icon: DollarSign, requiredPermission: "tipos_gasto.visualizar" },
     { title: "Boletos", url: "/boletos", icon: DollarSign, requiredPermission: "gastos.visualizar", menuKey: "menu.custos.boletos" },
   ],

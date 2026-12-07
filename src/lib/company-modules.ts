@@ -28,9 +28,9 @@ export const COMPANY_MODULES: CompanyModule[] = [
   {
     key: "financeiro",
     label: "Gestão Financeira",
-    description: "Gastos, relatório mensal, tipos de gasto e boletos",
+    description: "Gastos, relatório mensal, medição de contratos, tipos de gasto e boletos",
     menuKey: "menu.custos",
-    screens: ["gastos", "relatorio_mensal", "tipos_gasto"],
+    screens: ["gastos", "relatorio_mensal", "medicao", "tipos_gasto"],
   },
   {
     key: "almoxarifado",

@@ -38,6 +38,7 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
     children: [
       { key: "menu.custos.gastos", label: "Gastos" },
       { key: "menu.custos.relatorio-mensal", label: "Relatório Mensal" },
+      { key: "menu.custos.medicao", label: "Medição Mensal" },
       { key: "menu.custos.tipos-gasto", label: "Tipos de Gasto" },
       { key: "menu.custos.boletos", label: "Boletos" },
     ],
@@ -89,6 +90,7 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/historico-atividades": "menu.os.historico",
   "/gastos": "menu.custos.gastos",
   "/relatorio-mensal": "menu.custos.relatorio-mensal",
+  "/medicao": "menu.custos.medicao",
   "/tipos-gasto": "menu.custos.tipos-gasto",
   "/blocos": "menu.cadastros.blocos",
   "/ativos": "menu.cadastros.ativos",

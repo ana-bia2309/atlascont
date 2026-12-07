@@ -1331,6 +1331,71 @@ export type Database = {
           },
         ]
       }
+      contratos: {
+        Row: {
+          ativo: boolean
+          bloco_ids: string[]
+          cliente_documento: string | null
+          cliente_nome: string
+          cobrar_materiais: boolean
+          company_id: string
+          created_at: string
+          data_fim: string | null
+          data_inicio: string | null
+          faixas_imr: Json
+          id: string
+          numero: string
+          objeto: string | null
+          observacoes: string | null
+          updated_at: string
+          valor_mensal: number
+        }
+        Insert: {
+          ativo?: boolean
+          bloco_ids?: string[]
+          cliente_documento?: string | null
+          cliente_nome: string
+          cobrar_materiais?: boolean
+          company_id: string
+          created_at?: string
+          data_fim?: string | null
+          data_inicio?: string | null
+          faixas_imr?: Json
+          id?: string
+          numero: string
+          objeto?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          valor_mensal?: number
+        }
+        Update: {
+          ativo?: boolean
+          bloco_ids?: string[]
+          cliente_documento?: string | null
+          cliente_nome?: string
+          cobrar_materiais?: boolean
+          company_id?: string
+          created_at?: string
+          data_fim?: string | null
+          data_inicio?: string | null
+          faixas_imr?: Json
+          id?: string
+          numero?: string
+          objeto?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          valor_mensal?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contratos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cronogramas: {
         Row: {
           company_id: string | null
@@ -2523,6 +2588,99 @@ export type Database = {
           last_seq?: number
         }
         Relationships: []
+      }
+      medicoes: {
+        Row: {
+          company_id: string
+          competencia: string
+          contrato_id: string
+          created_at: string
+          created_by: string | null
+          desconto_imr_pct: number
+          descontos: Json
+          fechada_em: string | null
+          fechada_por_nome: string | null
+          id: string
+          imr: number | null
+          indicadores: Json
+          itens_os: Json
+          observacoes: string | null
+          outros_descontos: number
+          periodo_fim: string
+          periodo_inicio: string
+          status: string
+          updated_at: string
+          valor_desconto_imr: number
+          valor_eventuais: number
+          valor_fixo: number
+          valor_total: number
+        }
+        Insert: {
+          company_id: string
+          competencia: string
+          contrato_id: string
+          created_at?: string
+          created_by?: string | null
+          desconto_imr_pct?: number
+          descontos?: Json
+          fechada_em?: string | null
+          fechada_por_nome?: string | null
+          id?: string
+          imr?: number | null
+          indicadores?: Json
+          itens_os?: Json
+          observacoes?: string | null
+          outros_descontos?: number
+          periodo_fim: string
+          periodo_inicio: string
+          status?: string
+          updated_at?: string
+          valor_desconto_imr?: number
+          valor_eventuais?: number
+          valor_fixo?: number
+          valor_total?: number
+        }
+        Update: {
+          company_id?: string
+          competencia?: string
+          contrato_id?: string
+          created_at?: string
+          created_by?: string | null
+          desconto_imr_pct?: number
+          descontos?: Json
+          fechada_em?: string | null
+          fechada_por_nome?: string | null
+          id?: string
+          imr?: number | null
+          indicadores?: Json
+          itens_os?: Json
+          observacoes?: string | null
+          outros_descontos?: number
+          periodo_fim?: string
+          periodo_inicio?: string
+          status?: string
+          updated_at?: string
+          valor_desconto_imr?: number
+          valor_eventuais?: number
+          valor_fixo?: number
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicoes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medicoes_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       memorial_materiais: {
         Row: {

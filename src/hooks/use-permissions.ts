@@ -69,6 +69,11 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "exportar", "baixar"],
   },
   {
+    screen: "medicao",
+    label: "Medição Mensal (contratos)",
+    actions: ["visualizar", "editar", "fechar", "exportar"],
+  },
+  {
     screen: "tipos_gasto",
     label: "Tipos de Gasto",
     actions: ["visualizar", "criar", "editar", "excluir"],
@@ -197,6 +202,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/pedidos-recebidos": "pedidos_compra",
   "/documentos": "documentos",
   "/pmoc": "pmoc",
+  "/medicao": "medicao",
 };
 
 export const ROUTE_PRIORITY: string[] = [
@@ -214,6 +220,7 @@ export const ROUTE_PRIORITY: string[] = [
   "/historico-atividades",
   "/gastos",
   "/relatorio-mensal",
+  "/medicao",
   "/tipos-gasto",
   "/blocos",
   "/ativos",
