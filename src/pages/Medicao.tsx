@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DateInput } from "@/components/ui/date-input";
+import { PortalClienteLink } from "@/components/PortalClienteLink";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
@@ -276,6 +277,7 @@ export default function Medicao() {
             {contrato && podeEditar && (
               <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => abrirContrato(contrato)}><Pencil className="h-4 w-4" /> Editar contrato</Button>
             )}
+            {contrato && contrato.ativo && <PortalClienteLink contratoId={contrato.id} clienteNome={contrato.cliente_nome} podeEditar={podeEditar} />}
           </div>
 
           {!medicao || calculando ? (

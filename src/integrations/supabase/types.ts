@@ -4304,6 +4304,54 @@ export type Database = {
           },
         ]
       }
+      portal_links: {
+        Row: {
+          company_id: string
+          contrato_id: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          revogado: boolean
+          token: string
+          ultimo_acesso: string | null
+        }
+        Insert: {
+          company_id: string
+          contrato_id: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          revogado?: boolean
+          token: string
+          ultimo_acesso?: string | null
+        }
+        Update: {
+          company_id?: string
+          contrato_id?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          revogado?: boolean
+          token?: string
+          ultimo_acesso?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_links_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_links_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prioridade_regras: {
         Row: {
           company_id: string | null
@@ -4721,6 +4769,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      gerar_link_portal: {
+        Args: {
+            p_contrato_id: string
+        }
+        Returns: string
+      }
+      revogar_link_portal: {
+        Args: {
+            p_contrato_id: string
+        }
+        Returns: undefined
+      }
       gerar_link_agenda: {
         Args: {
             p_escopo: string

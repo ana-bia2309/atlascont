@@ -6,7 +6,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { endOfMonth, format, getDaysInMonth, parseISO, startOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { addPdfHeader, addSectionTitle, getCompanyInfo } from "@/lib/pdfHeader";
+import { addPdfHeader, addSectionTitle, getCompanyInfo, type PdfCompanyInfo } from "@/lib/pdfHeader";
 import { addPdfFooter, DOC_CORES, exportarExcel, pdfTabela } from "@/lib/docStyle";
 
 export type FaixaImr = { min: number; desconto: number };
@@ -213,9 +213,10 @@ const data = (d: string | null | undefined) => (d ? format(parseISO(d.length <= 
 
 // ── PDF ──────────────────────────────────────────────────────────────────────
 
-export async function gerarBoletimMedicaoPDF(contrato: Contrato, m: Medicao, unidades: string[]) {
+/** `empresaInfo` permite gerar o boletim fora do sistema (portal do cliente, sem login). */
+export async function gerarBoletimMedicaoPDF(contrato: Contrato, m: Medicao, unidades: string[], empresaInfo?: PdfCompanyInfo) {
   const doc = new jsPDF();
-  const empresa = await getCompanyInfo();
+  const empresa = empresaInfo || (await getCompanyInfo());
   const comp = rotuloCompetencia(m.competencia);
   let y = await addPdfHeader(doc, "Boletim de Medição", `Contrato ${contrato.numero} — ${comp}`, empresa);
 
