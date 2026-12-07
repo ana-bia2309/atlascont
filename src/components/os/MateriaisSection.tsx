@@ -6,7 +6,8 @@ import { useCompanyModules } from "@/hooks/use-company-modules";
 import { isModuleEnabled } from "@/lib/company-modules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil, Trash2, Save, X, Send, ShoppingCart, Package, Wrench, Shield, Hammer, ClipboardCopy } from "@/lib/icons";
+import { Plus, Pencil, Trash2, Save, X, Send, ShoppingCart, Package, Wrench, Shield, Hammer, ClipboardCopy, ChevronDown, UserCheck, Link2 } from "@/lib/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { StatusDot } from "@/components/ui/status-dot";
@@ -452,6 +453,7 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
     const [local, setLocal] = useState<LocalMaterial[]>([]);
     const [loading, setLoading] = useState(false);
     const [adding, setAdding] = useState(false);
+    const [linkAberto, setLinkAberto] = useState(false);
     const [editingKey, setEditingKey] = useState<string | null>(null);
     const [draft, setDraft] = useState<DraftMaterial>(emptyDraft);
     const [currentMaterialId, setCurrentMaterialId] = useState<string | null>(null);
@@ -610,6 +612,28 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
     ];
 
     const totalGeral = items.reduce((s, m) => s + m.custo_total_item, 0);
+
+    // Envia o orçamento para o(s) fiscal(is) da O.S. aprovarem dentro do sistema
+    const enviarParaFiscal = async () => {
+      if (!osId) return;
+      try {
+        const { data: resps } = await (supabase as any).from("os_fiscais").select("profile_id").eq("os_id", osId);
+        if (!resps || resps.length === 0) { toast({ title: "Nenhum fiscal vinculado à O.S.", variant: "destructive" }); return; }
+        const { data: osData } = await (supabase as any).from("ordens_servico").select("codigo_os").eq("id", osId).single();
+        const notifs = resps.map((r: any) => ({
+          os_id: osId, user_id: r.profile_id, tipo: "orcamento",
+          titulo: "Orçamento aguardando aprovação",
+          mensagem: `A O.S. ${osData?.codigo_os || ""} tem materiais no valor de R$ ${totalGeral.toFixed(2)} aguardando sua aprovação.`,
+          read: false,
+        }));
+        const { error } = await (supabase as any).from("os_notifications").insert(notifs);
+        if (error) throw error;
+        await (supabase as any).from("ordens_servico").update({ orcamento_status: "pendente" }).eq("id", osId);
+        toast({ title: "Orçamento enviado para aprovação!", description: "O fiscal foi notificado." });
+      } catch (e: any) {
+        toast({ title: "Erro ao enviar", description: e.message, variant: "destructive" });
+      }
+    };
 
     // Itens do Memorial de Cálculo que ainda não foram lançados em Materiais e
     // Serviços Utilizados (evita duplicar ao clicar mais de uma vez no botão)
@@ -782,31 +806,27 @@ const MateriaisSection = forwardRef<MateriaisSectionHandle, MateriaisSectionProp
               <StatusDot tone="sucesso" className="text-xs">Orçamento Aprovado</StatusDot>
             )}
             {!readOnly && osId && orcamentoStatus !== "aprovado" && (
-              <Button size="sm"
-                className="gap-1.5 h-8 text-xs"
-                onClick={async () => {
-                  try {
-                    const { data: resps } = await (supabase as any).from("os_fiscais").select("profile_id").eq("os_id", osId);
-                    if (!resps || resps.length === 0) { toast({ title: "Nenhum fiscal vinculado à O.S.", variant: "destructive" }); return; }
-                    const { data: osData } = await (supabase as any).from("ordens_servico").select("codigo_os").eq("id", osId).single();
-                    const notifs = resps.map((r: any) => ({
-                      os_id: osId, user_id: r.profile_id, tipo: "orcamento",
-                      titulo: "Orçamento aguardando aprovação",
-                      mensagem: `A O.S. ${osData?.codigo_os || ""} tem materiais no valor de R$ ${totalGeral.toFixed(2)} aguardando sua aprovação.`,
-                      read: false,
-                    }));
-                    const { error } = await (supabase as any).from("os_notifications").insert(notifs);
-                    if (error) throw error;
-                    await (supabase as any).from("ordens_servico").update({ orcamento_status: "pendente" }).eq("id", osId);
-                    toast({ title: "Orçamento enviado para aprovação!", description: "O fiscal foi notificado." });
-                  } catch (e: any) {
-                    toast({ title: "Erro ao enviar", description: e.message, variant: "destructive" });
-                  }
-                }}>
-                <Send className="h-3.5 w-3.5" /> Enviar para aprovação
-              </Button>
+              <>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" className="gap-1.5 h-8 text-xs">
+                      <Send className="h-3.5 w-3.5" /> Enviar para aprovação <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-72">
+                    <DropdownMenuItem onClick={enviarParaFiscal} className="flex-col items-start gap-0.5 py-2">
+                      <span className="flex items-center gap-2 font-medium"><UserCheck className="h-4 w-4" /> Fiscal (dentro do sistema)</span>
+                      <span className="pl-6 text-xs text-muted-foreground">O fiscal da O.S. aprova na página Aprovações.</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setLinkAberto(true)} className="flex-col items-start gap-0.5 py-2">
+                      <span className="flex items-center gap-2 font-medium"><Link2 className="h-4 w-4" /> Cliente (por link)</span>
+                      <span className="pl-6 text-xs text-muted-foreground">Para quem não tem login: aprova pelo celular, com assinatura.</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <LinkOrcamentoCliente osId={osId} aberto={linkAberto} onAbertoChange={setLinkAberto} />
+              </>
             )}
-            {!readOnly && osId && orcamentoStatus !== "aprovado" && <LinkOrcamentoCliente osId={osId} />}
           </div>
         )}
       </div>

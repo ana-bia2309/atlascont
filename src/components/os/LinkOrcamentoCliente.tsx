@@ -6,17 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusDot } from "@/components/ui/status-dot";
-import { Copy, Link2, Loader2, Mail, MessageCircle } from "@/lib/icons";
+import { Copy, Loader2, Mail, MessageCircle } from "@/lib/icons";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 
 type UltimoLink = { created_at: string; expira_em: string; revogado: boolean; respondido_em: string | null; decisao: string | null; cliente_nome: string | null };
 
 /**
- * Botão "Link para o cliente": gera um link para o cliente ver o orçamento e
- * aprovar (com assinatura) ou reprovar, sem precisar de login.
+ * Janela "Aprovação do cliente por link": gera um link para o cliente ver o
+ * orçamento e aprovar (com assinatura) ou reprovar, sem precisar de login.
+ * Aberta pelo menu "Enviar para aprovação" dos materiais da O.S.
  */
-export function LinkOrcamentoCliente({ osId, codigoOs }: { osId: string; codigoOs?: string | null }) {
-  const [aberto, setAberto] = useState(false);
+export function LinkOrcamentoCliente({ osId, codigoOs, aberto, onAbertoChange }: {
+  osId: string; codigoOs?: string | null; aberto: boolean; onAbertoChange: (v: boolean) => void;
+}) {
   const [gerando, setGerando] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<UltimoLink | null>(null);
@@ -24,6 +26,7 @@ export function LinkOrcamentoCliente({ osId, codigoOs }: { osId: string; codigoO
 
   useEffect(() => {
     if (!aberto) return;
+    setLink(null);
     supabase.from("orcamento_links").select("created_at, expira_em, revogado, respondido_em, decisao, cliente_nome")
       .eq("os_id", osId).order("created_at", { ascending: false }).limit(1).maybeSingle()
       .then(({ data }) => setUltimo(data || null));
@@ -52,11 +55,7 @@ export function LinkOrcamentoCliente({ osId, codigoOs }: { osId: string; codigoO
   const mensagem = link ? `Olá! Segue o orçamento da O.S. ${codigo || ""} para sua aprovação: ${link}` : "";
 
   return (
-    <>
-      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={() => { setLink(null); setAberto(true); }}>
-        <Link2 className="h-3.5 w-3.5" /> Link para o cliente
-      </Button>
-      <Dialog open={aberto} onOpenChange={setAberto}>
+    <Dialog open={aberto} onOpenChange={onAbertoChange}>
         <DialogContent className="bg-card sm:max-w-[520px]">
           <DialogHeader>
             <DialogTitle>Aprovação do cliente por link</DialogTitle>
@@ -104,7 +103,6 @@ export function LinkOrcamentoCliente({ osId, codigoOs }: { osId: string; codigoO
             </Button>
           )}
         </DialogContent>
-      </Dialog>
-    </>
+    </Dialog>
   );
 }
