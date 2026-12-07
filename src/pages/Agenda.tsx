@@ -16,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
+import { AgendaNoCelular } from "@/components/AgendaNoCelular";
 
 type Evento = {
   id: string;
@@ -422,6 +423,7 @@ export default function Agenda() {
           <Button variant="outline" size="icon" onClick={fetchEventos}>
             <RefreshCw className="h-4 w-4" />
           </Button>
+          <AgendaNoCelular />
           <Button onClick={() => openDialog(undefined, selectedDate || new Date())}>
             <Plus className="h-4 w-4 mr-2" /> Novo Evento
           </Button>

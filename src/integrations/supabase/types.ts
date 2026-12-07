@@ -110,6 +110,44 @@ export type Database = {
         }
         Relationships: []
       }
+      agenda_links: {
+        Row: {
+          company_id: string
+          created_at: string
+          escopo: string
+          id: string
+          token: string
+          ultimo_acesso: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          escopo: string
+          id?: string
+          token: string
+          ultimo_acesso?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          escopo?: string
+          id?: string
+          token?: string
+          ultimo_acesso?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agenda_links_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anexos_os: {
         Row: {
           bucket_name: string
@@ -4683,6 +4721,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      gerar_link_agenda: {
+        Args: {
+            p_escopo: string
+        }
+        Returns: string
+      }
       criar_link_orcamento: {
         Args: {
             p_os_id: string
