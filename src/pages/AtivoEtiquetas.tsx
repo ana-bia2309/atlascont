@@ -178,6 +178,8 @@ export default function AtivoEtiquetas() {
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
+    // Primeiros passos: conta como "imprimiu os QR Codes" (só vale para o administrador)
+    (supabase as any).rpc("marcar_implantacao", { p_passo: "qr" }).then(() => {});
 
     printWindow.document.write(`
       <html>

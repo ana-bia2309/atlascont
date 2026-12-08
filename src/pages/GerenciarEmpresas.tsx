@@ -26,6 +26,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exportarDadosEmpresa, type FormatoExportacao } from "@/lib/exportarEmpresa";
+import { progressoTexto } from "@/components/PrimeirosPassos";
+import type { ProgressoImplantacao } from "@/lib/primeirosPassos";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +76,7 @@ const formatTelefone = (v: string) => {
 export default function GerenciarEmpresas() {
   const { session } = useAuth();
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [implantacao, setImplantacao] = useState<Record<string, ProgressoImplantacao>>({});
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewingOpen, setViewingOpen] = useState(false);
@@ -131,6 +134,10 @@ export default function GerenciarEmpresas() {
       (profilesData || []).forEach((p: any) => {
         if (p.company_id) countMap[p.company_id] = (countMap[p.company_id] || 0) + 1;
       });
+
+      // Primeiros passos de cada empresa (quanto da implantação já foi feito)
+      const { data: progresso } = await (supabase as any).rpc("progresso_implantacao_todas");
+      setImplantacao(Object.fromEntries((progresso || []).map((p: any) => [p.company_id, p.dados])));
 
       setCompanies((companiesData || []).map((c: any) => ({
         ...c,
@@ -478,6 +485,7 @@ export default function GerenciarEmpresas() {
                 <TableHead>CNPJ</TableHead>
                 <TableHead>Telefone</TableHead>
                 <TableHead>Usuários</TableHead>
+                <TableHead title="Primeiros passos concluídos: unidades, equipamentos, equipe, QR Codes, preventiva e links">Implantação</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Criada em</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -514,6 +522,13 @@ export default function GerenciarEmpresas() {
                       <Users className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-sm">{company.user_count}</span>
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    {(() => {
+                      const p = progressoTexto(implantacao[company.id], company.modulos_habilitados);
+                      if (!p) return <span className="text-sm text-muted-foreground">—</span>;
+                      return <StatusDot tone={p.completo ? "sucesso" : "atencao"}>{p.completo ? "Concluída" : p.texto}</StatusDot>;
+                    })()}
                   </TableCell>
                   <TableCell>
                     <button

@@ -105,7 +105,7 @@ export function BoasVindasConteudo({ nome, empresa, isAdmin, passos, onIr, onFec
       </ol>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-        <p className="text-xs text-muted-foreground">Este painel aparece só no primeiro acesso.</p>
+        <p className="text-xs text-muted-foreground">{isAdmin ? "O progresso continua no topo do Dashboard até tudo ficar pronto." : "Este painel aparece só no primeiro acesso."}</p>
         <Button onClick={onFechar}>Começar a usar</Button>
       </div>
     </div>

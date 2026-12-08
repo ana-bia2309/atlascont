@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatTile } from "@/components/ui/stat-tile";
 import type { StatusTone } from "@/components/ui/status-dot";
 import { PageHeader } from "@/components/ui/page-header";
+import { PrimeirosPassos } from "@/components/PrimeirosPassos";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -513,6 +514,7 @@ useRealtime(
         </>
         }
       />
+      <PrimeirosPassos />
 
       {loading ? (
         <div className="space-y-6">
