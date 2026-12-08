@@ -38,6 +38,7 @@ export type PedidoOrcamento = {
   contato_preferido?: Contato | null;
   periodo_visita?: Periodo[];
   prazo_desejado?: string | null;
+  acompanhamento_token?: string;
   created_at: string;
   atualizado_em: string;
 };
@@ -147,5 +148,83 @@ export async function enviarPedido(token: string, f: FormPedido, fotos: string[]
     p_fotos: fotos,
   });
   if (error) throw new Error(error.message || "Não foi possível enviar. Tente de novo.");
-  return data as { codigo: string };
+  return data as { codigo: string; acompanhamento: string };
+}
+
+// ─── Acompanhamento sem cadastro ────────────────────────────────────────────
+
+export type AcompanhamentoPedido = {
+  codigo: string;
+  status: StatusPedido;
+  criado_em: string;
+  atualizado_em: string;
+  nome: string;
+  descricao: string;
+  tipo_servico: string | null;
+  local: string | null;
+  motivo_descarte: string | null;
+  empresa: { nome: string; logo_url: string | null; telefone: string | null };
+  os: { codigo: string; status: string | null; inicio: string | null; prazo: string | null; concluida_em: string | null } | null;
+  orcamento: {
+    caminho: string; total: number; enviado_em: string; expira_em: string;
+    respondido_em: string | null; decisao: "aprovado" | "reprovado" | null;
+  } | null;
+};
+
+export const acompanharPedido = async (token: string) => {
+  const { data, error } = await (supabase as any).rpc("pedido_orcamento_acompanhar", { p_token: token });
+  if (error) throw new Error(error.message);
+  return data as AcompanhamentoPedido | null;
+};
+
+export type EtapaPedido = { titulo: string; detalhe?: string; quando?: string | null; feita: boolean; atual: boolean; problema?: boolean };
+
+/** Linha do tempo do pedido, do jeito que quem pediu entende */
+export function etapasDoPedido(a: AcompanhamentoPedido, agora: Date = new Date()): EtapaPedido[] {
+  const orc = a.orcamento;
+  const decisao = orc?.respondido_em ? orc.decisao : null;
+  const osStatus = (a.os?.status || "").toLowerCase();
+  const concluida = osStatus.startsWith("conclu");
+  const emAndamento = !concluida && !!a.os && /execu|andamento|aguardando material/.test(osStatus);
+  const vencido = !!orc && !orc.respondido_em && new Date(orc.expira_em).getTime() < agora.getTime();
+
+  const etapas: EtapaPedido[] = [
+    { titulo: "Pedido recebido", quando: a.criado_em, feita: true, atual: false },
+    {
+      titulo: "Preparando o orçamento",
+      detalhe: !orc && a.status !== "descartado" ? "A equipe está analisando o que você pediu." : undefined,
+      feita: !!orc, atual: !orc && a.status !== "descartado",
+    },
+  ];
+  if (a.status === "descartado") {
+    etapas.push({ titulo: "Pedido não atendido", detalhe: a.motivo_descarte || "A empresa não vai poder atender este pedido.", feita: true, atual: true, problema: true });
+    return etapas;
+  }
+  etapas.push({
+    titulo: "Orçamento pronto",
+    detalhe: orc && !orc.respondido_em ? (vencido ? "O prazo para responder passou. Peça um novo orçamento à empresa." : "Veja os valores e aprove ou recuse.") : undefined,
+    quando: orc?.enviado_em, feita: !!orc, atual: !!orc && !orc.respondido_em, problema: vencido,
+  });
+  if (decisao === "reprovado") {
+    etapas.push({ titulo: "Orçamento recusado", quando: orc?.respondido_em, feita: true, atual: true, problema: true });
+    return etapas;
+  }
+  etapas.push({ titulo: "Orçamento aprovado", quando: decisao === "aprovado" ? orc?.respondido_em : null, feita: decisao === "aprovado", atual: false });
+  etapas.push({ titulo: "Serviço em andamento", feita: emAndamento || concluida, atual: decisao === "aprovado" && !concluida });
+  etapas.push({ titulo: "Serviço concluído", quando: a.os?.concluida_em, feita: concluida, atual: concluida });
+  return etapas;
+}
+
+// Pedidos feitos neste aparelho (para a pessoa achar o acompanhamento depois)
+type PedidoSalvo = { codigo: string; token: string; criado_em: string };
+const chaveMeus = (linkEmpresa: string) => `pedidos-orcamento-meus:${linkEmpresa}`;
+
+export function meusPedidos(linkEmpresa: string): PedidoSalvo[] {
+  try { return JSON.parse(localStorage.getItem(chaveMeus(linkEmpresa)) || "[]"); } catch { return []; }
+}
+export function guardarMeuPedido(linkEmpresa: string, p: PedidoSalvo) {
+  try {
+    const lista = [p, ...meusPedidos(linkEmpresa).filter((x) => x.token !== p.token)].slice(0, 10);
+    localStorage.setItem(chaveMeus(linkEmpresa), JSON.stringify(lista));
+  } catch { /* navegador sem armazenamento */ }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,11 +8,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Camera, CheckCircle2, Loader2, MapPin, Phone, X } from "@/lib/icons";
+import { AlertTriangle, Camera, CheckCircle2, ChevronRight, Copy, Loader2, MapPin, MessageCircle, Phone, X } from "@/lib/icons";
+import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { enviarFoto } from "@/lib/portalSolicitante";
 import { UFS, buscarCep, mascaraCep, mascaraCnpj, mascaraCpf, mascaraTelefone, soDigitos } from "@/lib/formatosBR";
 import {
-  CONTATO, FORM_VAZIO, PERIODO, TIPOS_IMOVEL, TIPOS_SERVICO, URGENCIA, empresaDoLink, enviarPedido, validarPedido,
+  CONTATO, FORM_VAZIO, PERIODO, TIPOS_IMOVEL, TIPOS_SERVICO, URGENCIA, empresaDoLink, enviarPedido, guardarMeuPedido,
+  meusPedidos, validarPedido,
   type Contato, type ErrosPedido, type FormPedido, type Periodo, type Urgencia,
 } from "@/lib/pedidoOrcamento";
 
@@ -62,6 +64,9 @@ export default function PedirOrcamento() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [codigo, setCodigo] = useState<string | null>(null);
+  const [linkAcomp, setLinkAcomp] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const [anteriores, setAnteriores] = useState(() => meusPedidos(token));
   const [cepStatus, setCepStatus] = useState<"" | "buscando" | "achou" | "nao_achou">("");
   const inputFoto = useRef<HTMLInputElement>(null);
   const numeroRef = useRef<HTMLInputElement>(null);
@@ -127,6 +132,11 @@ export default function PedirOrcamento() {
       for (const foto of fotos) caminhos.push(await enviarFoto(foto));
       const r = await enviarPedido(token, f, caminhos);
       setCodigo(r.codigo);
+      if (r.acompanhamento) {
+        setLinkAcomp(buildPublicAppUrl(`/acompanhar-pedido/${r.acompanhamento}`));
+        guardarMeuPedido(token, { codigo: r.codigo, token: r.acompanhamento, criado_em: new Date().toISOString() });
+        setAnteriores(meusPedidos(token));
+      }
       try { localStorage.removeItem(chaveRascunho(token)); } catch { /* ignora */ }
       window.scrollTo({ top: 0 });
     } catch (err: any) {
@@ -177,13 +187,47 @@ export default function PedirOrcamento() {
               A {empresa.nome} recebeu o seu pedido e vai preparar o orçamento. Você recebe o orçamento por {CONTATO[f.contato_preferido].toLowerCase()}
               {" "}e pode aprovar ou recusar pelo próprio link, sem precisar de cadastro.
             </p>
+            {linkAcomp && (
+              <div className="rounded-xl border bg-muted/40 p-4 text-left space-y-3">
+                <p className="text-sm font-semibold">Guarde o link para acompanhar o pedido</p>
+                <p className="text-xs text-muted-foreground">Por ele você vê a situação e, quando o orçamento estiver pronto, aprova ou recusa. Não precisa de cadastro.</p>
+                <p className="break-all rounded-md border bg-card px-2.5 py-2 font-mono text-xs">{linkAcomp}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button variant="outline" className="gap-1.5" onClick={async () => {
+                    try { await navigator.clipboard.writeText(linkAcomp); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sem área de transferência */ }
+                  }}>
+                    <Copy className="h-4 w-4" /> {copiado ? "Copiado!" : "Copiar link"}
+                  </Button>
+                  <Button variant="outline" className="gap-1.5" asChild>
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`Meu pedido de orçamento ${codigo} — ${empresa.nome}: ${linkAcomp}`)}`} target="_blank" rel="noopener">
+                      <MessageCircle className="h-4 w-4" /> Mandar no meu WhatsApp
+                    </a>
+                  </Button>
+                </div>
+                <Button asChild className="w-full"><Link to={linkAcomp.replace(/^https?:\/\/[^/]+/, "")}>Acompanhar agora</Link></Button>
+              </div>
+            )}
             {empresa.telefone && (
               <p className="text-sm flex items-center justify-center gap-1.5"><Phone className="h-4 w-4" /> Dúvidas: {empresa.telefone}</p>
             )}
-            <Button variant="outline" onClick={() => { setCodigo(null); setF(FORM_VAZIO); setFotos([]); setErros({}); setCepStatus(""); }}>Fazer outro pedido</Button>
+            <Button variant="ghost" onClick={() => { setCodigo(null); setLinkAcomp(null); setF(FORM_VAZIO); setFotos([]); setErros({}); setCepStatus(""); }}>Fazer outro pedido</Button>
           </section>
         ) : (
           <>
+            {anteriores.length > 0 && (
+              <section className="rounded-2xl border bg-card p-4 space-y-2">
+                <p className="text-sm font-semibold">Seus pedidos neste aparelho</p>
+                {anteriores.map((p) => (
+                  <Link key={p.token} to={`/acompanhar-pedido/${p.token}`}
+                    className="flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm hover:border-primary/50">
+                    <span><span className="font-mono font-medium text-primary">{p.codigo}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{new Date(p.criado_em).toLocaleDateString("pt-BR")}</span></span>
+                    <span className="flex items-center gap-1 text-xs text-primary">Acompanhar <ChevronRight className="h-3.5 w-3.5" /></span>
+                  </Link>
+                ))}
+              </section>
+            )}
+
             <div>
               <h1 className="text-2xl font-bold">Peça um orçamento</h1>
               <p className="text-sm text-muted-foreground">Conte o que você precisa. Leva 2 minutos e não precisa de cadastro. Campos com * são obrigatórios.</p>

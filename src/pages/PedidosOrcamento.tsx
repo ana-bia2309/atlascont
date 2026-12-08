@@ -294,6 +294,24 @@ export default function PedidosOrcamento() {
                   <p className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3">{aberto.descricao}</p>
                 </div>
 
+                {aberto.acompanhamento_token && (() => {
+                  const linkCliente = buildPublicAppUrl(`/acompanhar-pedido/${aberto.acompanhamento_token}`);
+                  return (
+                    <div className="rounded-md border p-3 space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Link de acompanhamento do cliente (sem login)</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => copiar(linkCliente)}><Copy className="h-4 w-4" /> Copiar</Button>
+                        <Button size="sm" variant="outline" className="gap-1.5" asChild>
+                          <a href={`https://wa.me/${telefoneWhatsApp(aberto.telefone)}?text=${encodeURIComponent(`Olá, ${aberto.nome.split(" ")[0]}! Acompanhe o seu pedido de orçamento ${aberto.codigo} por aqui: ${linkCliente}`)}`} target="_blank" rel="noopener">
+                            <MessageCircle className="h-4 w-4" /> Mandar ao cliente
+                          </a>
+                        </Button>
+                        <Button size="sm" variant="ghost" asChild><a href={linkCliente} target="_blank" rel="noopener" title="Ver como o cliente vê"><ExternalLink className="h-4 w-4" /></a></Button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {aberto.fotos.length > 0 && (
                   <div className="flex flex-wrap gap-2">{aberto.fotos.map((f) => <FotoPedido key={f} path={f} />)}</div>
                 )}

@@ -142,12 +142,13 @@ function emailPedidoOrcamentoCliente(empresa: string, f: Fila): Email {
   const d = f.dados;
   const primeiro = String(d.nome || "").trim().split(/\s+/)[0];
   const assunto = `Recebemos o seu pedido de orçamento ${d.codigo || ""}`;
-  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}A ${esc(empresa)} recebeu o seu pedido e vai preparar o orçamento. Você vai receber um link para ver os valores e aprovar ou recusar, sem precisar de cadastro.</p>` +
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}A ${esc(empresa)} recebeu o seu pedido e vai preparar o orçamento. Pelo botão abaixo você acompanha o pedido e, quando o orçamento ficar pronto, aprova ou recusa ali mesmo, sem precisar de cadastro.</p>` +
     tabela(linha("Pedido", esc(d.codigo)) + linha("O que você pediu", esc(d.descricao)));
   return {
     tipo: "pedido_orcamento_cliente", referencia: f.referencia, assunto, itens: [f.id],
     para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
-    html: modelo(empresa, assunto, corpo, undefined, "Você recebe este e-mail porque pediu um orçamento pelo site da empresa."),
+    html: modelo(empresa, assunto, corpo, d.acompanhar ? { texto: "Acompanhar meu pedido", url: `${SITE}${d.acompanhar}` } : undefined,
+      "Você recebe este e-mail porque pediu um orçamento pelo site da empresa."),
   };
 }
 

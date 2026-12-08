@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FORM_VAZIO, enderecoEmLinha, prioridadeDaUrgencia, telefoneWhatsApp, validarPedido, type FormPedido,
+  FORM_VAZIO, enderecoEmLinha, etapasDoPedido, type AcompanhamentoPedido, prioridadeDaUrgencia, telefoneWhatsApp, validarPedido, type FormPedido,
 } from "@/lib/pedidoOrcamento";
 import { cnpjValido, cpfValido, mascaraCep, mascaraCnpj, mascaraCpf, mascaraTelefone } from "@/lib/formatosBR";
 
@@ -73,5 +73,46 @@ describe("formatos brasileiros", () => {
     expect(cpfValido("111.111.111-11")).toBe(false);
     expect(cnpjValido("11.222.333/0001-81")).toBe(true);
     expect(cnpjValido("11.222.333/0001-80")).toBe(false);
+  });
+});
+
+
+describe("acompanhamento do pedido", () => {
+  const agora = new Date("2026-12-10T12:00:00Z");
+  const base: AcompanhamentoPedido = {
+    codigo: "PO-0001", status: "novo", criado_em: "2026-12-08T12:00:00Z", atualizado_em: "2026-12-08T12:00:00Z",
+    nome: "Carlos", descricao: "x", tipo_servico: null, local: null, motivo_descarte: null,
+    empresa: { nome: "APA", logo_url: null, telefone: null }, os: null, orcamento: null,
+  };
+  const orc = { caminho: "/orcamento/t", total: 1000, enviado_em: "2026-12-09T12:00:00Z", expira_em: "2026-12-30T12:00:00Z", respondido_em: null, decisao: null };
+  const atual = (a: AcompanhamentoPedido) => etapasDoPedido(a, agora).filter((e) => e.atual).map((e) => e.titulo);
+
+  it("começa preparando o orçamento", () => {
+    expect(atual(base)).toEqual(["Preparando o orçamento"]);
+  });
+  it("mostra orçamento pronto para responder", () => {
+    expect(atual({ ...base, status: "enviado", orcamento: orc })).toEqual(["Orçamento pronto"]);
+  });
+  it("aprovado e em execução", () => {
+    const a = { ...base, status: "aprovado" as const, orcamento: { ...orc, respondido_em: "2026-12-09T15:00:00Z", decisao: "aprovado" as const },
+      os: { codigo: "OS-1", status: "Em execução", inicio: null, prazo: null, concluida_em: null } };
+    const e = etapasDoPedido(a, agora);
+    expect(e.find((x) => x.titulo === "Orçamento aprovado")?.feita).toBe(true);
+    expect(atual(a)).toEqual(["Serviço em andamento"]);
+  });
+  it("concluído", () => {
+    const a = { ...base, status: "aprovado" as const, orcamento: { ...orc, respondido_em: "2026-12-09T15:00:00Z", decisao: "aprovado" as const },
+      os: { codigo: "OS-1", status: "Concluída", inicio: null, prazo: null, concluida_em: "2026-12-10T10:00:00Z" } };
+    expect(etapasDoPedido(a, agora).every((x) => x.feita)).toBe(true);
+  });
+  it("recusado e descartado encerram a linha do tempo", () => {
+    const r = etapasDoPedido({ ...base, status: "recusado", orcamento: { ...orc, respondido_em: "2026-12-09T15:00:00Z", decisao: "reprovado" } }, agora);
+    expect(r[r.length - 1]).toMatchObject({ titulo: "Orçamento recusado", problema: true });
+    const d = etapasDoPedido({ ...base, status: "descartado", motivo_descarte: "Fora da área" }, agora);
+    expect(d[d.length - 1]).toMatchObject({ titulo: "Pedido não atendido", detalhe: "Fora da área" });
+  });
+  it("avisa quando o prazo de resposta passou", () => {
+    const v = etapasDoPedido({ ...base, status: "enviado", orcamento: { ...orc, expira_em: "2026-12-09T13:00:00Z" } }, agora);
+    expect(v.find((x) => x.titulo === "Orçamento pronto")?.problema).toBe(true);
   });
 });
