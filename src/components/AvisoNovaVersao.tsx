@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, Sparkles } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
+import { atualizarParaVersaoNova } from "@/lib/versaoNova";
 
 const INTERVALO = 5 * 60 * 1000; // confere a cada 5 minutos (e quando a pessoa volta para a aba)
 
@@ -30,17 +31,9 @@ export function AvisoNovaVersao() {
     return () => { ativo = false; clearInterval(t); clearTimeout(primeira); document.removeEventListener("visibilitychange", aoVoltar); };
   }, []);
 
-  const atualizar = async () => {
+  const atualizar = () => {
     setAtualizando(true);
-    let recarregou = false;
-    const recarregar = () => { if (!recarregou) { recarregou = true; window.location.reload(); } };
-    try {
-      // Pede para o "modo aplicativo" baixar a versão nova antes de recarregar
-      navigator.serviceWorker?.addEventListener("controllerchange", recarregar);
-      const reg = await navigator.serviceWorker?.getRegistration();
-      await reg?.update();
-    } catch { /* sem modo aplicativo: só recarrega */ }
-    setTimeout(recarregar, 3000);
+    void atualizarParaVersaoNova();
   };
 
   if (!nova) return null;

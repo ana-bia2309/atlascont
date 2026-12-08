@@ -20,6 +20,9 @@ const IGNORAR = [
   // O navegador (modo anônimo, antivírus, política da empresa, robôs) recusou instalar o
   // modo offline. O site funciona normalmente, só não fica disponível sem internet.
   /serviceWorker\.register|registerSW\.js/i,
+  // Site atualizado com a aba aberta: o arquivo antigo da tela não existe mais.
+  // O sistema recarrega sozinho na versão nova (lib/versaoNova.ts), não é defeito.
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i,
 ];
 
 /** Robôs de busca (Google, Bing…) visitam o site com versões antigas guardadas e geram erros que nenhum usuário vê */
