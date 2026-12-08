@@ -77,6 +77,17 @@ export function PainelGestor({ contratos }: { contratos: ContratoGestor[] }) {
 
   useEffect(() => { carregar(); }, [carregar]);
 
+  // Relatório do mês e plantas (chamadas extras ao portal, como gestor logado)
+  const buscar = useCallback(async (query: string) => {
+    const { data: s } = await supabase.auth.getSession();
+    const r = await fetch(`${FUNCAO}?contrato=${encodeURIComponent(contratoId || "")}&${query}`, {
+      headers: { Authorization: `Bearer ${s.session?.access_token || ""}` },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Não foi possível carregar.");
+    return j;
+  }, [contratoId]);
+
   // Agenda: confirmar acesso ou pedir outro horário (como gestor logado)
   const responderAcesso = async (r: RespostaAcesso) => {
     const { data: s } = await supabase.auth.getSession();
@@ -171,6 +182,7 @@ export function PainelGestor({ contratos }: { contratos: ContratoGestor[] }) {
           aba={aba}
           onAbaChange={setAba}
           onResponderAcesso={responderAcesso}
+          buscar={buscar}
           abasExtras={[{
             valor: "pessoas",
             rotulo: `Pessoas (${dados.solicitantes?.length || 0})`,

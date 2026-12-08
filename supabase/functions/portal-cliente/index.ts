@@ -4,6 +4,8 @@
 // o gestor do contrato (logado, ?contrato=<id>) vê também nomes, orçamentos pendentes e quem abre chamados.
 // Agenda: preventivas e visitas programadas nos próximos 45 dias; o cliente confirma o acesso
 // ou pede outro horário (POST { acao: "acesso", tipo, id, situacao, sugestao, observacao, nome }).
+// ?resumo=AAAA-MM: relatório do mês do contrato (e o mês anterior, para comparar).
+// ?plantas=1: plantas baixas das unidades, com a situação de cada equipamento (só para ver).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const FINALIZADAS = ["concluída", "concluida", "cancelada"];
@@ -88,11 +90,50 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    // Relatório do mês do contrato
+    const resumoParam = url.searchParams.get("resumo") || "";
+    if (resumoParam) {
+      if (!/^\d{4}-\d{2}$/.test(resumoParam)) return json({ error: "Mês inválido." }, 400);
+      const ini = new Date(`${resumoParam}-01T12:00:00Z`);
+      const ant = new Date(ini); ant.setUTCMonth(ant.getUTCMonth() - 1);
+      const [a, b] = await Promise.all([
+        db.rpc("resumo_mes_contrato", { p_company: link.company_id, p_blocos: ids, p_mes: `${resumoParam}-01` }),
+        db.rpc("resumo_mes_contrato", { p_company: link.company_id, p_blocos: ids, p_mes: ant.toISOString().slice(0, 10) }),
+      ]);
+      if (a.error) { console.error(a.error); return json({ error: "Não foi possível montar o relatório." }, 500); }
+      return json({ atual: a.data, anterior: b.data || null });
+    }
+
+    // Plantas baixas das unidades (só para ver)
+    if (url.searchParams.get("plantas") === "1") {
+      const { data: pl } = await db.from("plantas").select("id, nome, bloco_id, andar, arquivo_path, imagem_url, largura, altura, ordem")
+        .eq("company_id", link.company_id).order("ordem").order("nome");
+      const plantas = [];
+      for (const p of (pl || []) as Record<string, any>[]) {
+        if (!(p.bloco_id ? ids.includes(p.bloco_id) : todasUnidades)) continue;
+        let src: string | null = p.imagem_url || null;
+        if (!src && p.arquivo_path) {
+          const { data: s } = await db.storage.from("plantas").createSignedUrl(p.arquivo_path, 3600);
+          src = s?.signedUrl || null;
+        }
+        if (!src) continue;
+        const { data: pts } = await db.rpc("planta_situacao_empresa", { p_company: link.company_id, p_planta: p.id });
+        plantas.push({
+          id: p.id, nome: p.nome, unidade: nomeUnidade(p.bloco_id), andar: p.andar, src, largura: p.largura, altura: p.altura,
+          pontos: ((pts || []) as Record<string, any>[]).map((x) => ({
+            id: x.ponto_id, x: Number(x.x), y: Number(x.y), nome: x.nome, codigo: x.codigo, sala: x.sala, situacao: x.situacao,
+            ordens: ((x.ordens || []) as Record<string, any>[]).map((o) => ({ codigo: o.codigo_os, titulo: o.titulo, status: o.status, prazo: o.prazo, atrasada: o.atrasada })),
+          })),
+        });
+      }
+      return json({ plantas });
+    }
+
     const desde = new Date(); desde.setDate(desde.getDate() - 90);
     const desdeIso = desde.toISOString();
 
     const hojeAg = hojeSP(), fimAg = somarDias(hojeAg, DIAS_AGENDA);
-    const [chamadosRes, osAbertasRes, osFeitasRes, medRes, docsRes, prevAgRes, osAgRes] = await Promise.all([
+    const [chamadosRes, osAbertasRes, osFeitasRes, medRes, docsRes, prevAgRes, osAgRes, plantasRes] = await Promise.all([
       db.from("chamados").select("codigo, created_at, bloco_id, bloco_nome, andar, sala, ativo_nome, descricao_problema, status, os_id, solicitante_nome, cancelado_em")
         .eq("company_id", link.company_id).in("bloco_id", ids).gte("created_at", desdeIso).order("created_at", { ascending: false }).limit(200),
       db.from("ordens_servico").select("codigo_os, titulo, bloco_id, andar, sala, status, prazo, data_inicio, finalizado_em, created_at")
@@ -110,7 +151,9 @@ Deno.serve(async (req) => {
       db.from("ordens_servico").select("id, codigo_os, titulo, bloco_id, andar, sala, status, data_inicio")
         .eq("company_id", link.company_id).eq("arquivada", false).in("bloco_id", ids).not("status", "in", '("Concluída","Cancelada")')
         .gte("data_inicio", hojeAg).lte("data_inicio", fimAg).limit(300),
+      db.from("plantas").select("bloco_id").eq("company_id", link.company_id).limit(500),
     ]);
+    const temPlantas = ((plantasRes.data || []) as { bloco_id: string | null }[]).some((p) => (p.bloco_id ? ids.includes(p.bloco_id) : todasUnidades));
 
     // Agenda dos próximos dias, com a resposta de acesso de cada item
     const agendaBase = [
@@ -216,7 +259,7 @@ Deno.serve(async (req) => {
         os_concluidas_90: osFeitas.length,
         pct_prazo_90: comPrazo.length ? Math.round((noPrazo.length / comPrazo.length) * 1000) / 10 : null,
       },
-      chamados, os_abertas: osAbertas, os_concluidas: osFeitas, agenda,
+      chamados, os_abertas: osAbertas, os_concluidas: osFeitas, agenda, tem_plantas: temPlantas,
       medicoes: medRes.data || [],
       documentos,
       ...(gestor ? { gestor: true, orcamentos_pendentes: orcamentosPendentes, solicitantes } : {}),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +26,14 @@ export default function PortalDoCliente() {
     document.title = "Portal do cliente";
     carregar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  // Relatório do mês e plantas (chamadas extras ao portal)
+  const buscar = useCallback(async (query: string) => {
+    const r = await fetch(`${FUNCAO}?t=${encodeURIComponent(token || "")}&${query}`);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Não foi possível carregar.");
+    return j;
   }, [token]);
 
   // Agenda: confirmar acesso ou pedir outro horário
@@ -68,7 +76,7 @@ export default function PortalDoCliente() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4">
-        <PainelContrato dados={dados} onResponderAcesso={responderAcesso} />
+        <PainelContrato dados={dados} onResponderAcesso={responderAcesso} buscar={buscar} />
 
         <p className="pb-6 text-center text-xs text-muted-foreground">
           Atualizado em {format(new Date(dados.gerado_em), "dd/MM/yyyy 'às' HH:mm")}
