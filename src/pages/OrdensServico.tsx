@@ -15,6 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import MemorialMateriaisSection from "@/components/os/MemorialMateriaisSection";
 import { PlantaMiniMapa } from "@/components/planta/PlantaMiniMapa";
+import { AvisoManutencaoDialog } from "@/components/AvisoManutencaoDialog";
+import { mensagemPadrao } from "@/lib/avisoManutencao";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
@@ -32,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare, Flag, PenLine, FileStack, ListChecks, Loader2 } from "@/lib/icons";
+import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare, Flag, PenLine, FileStack, ListChecks, Loader2, Megaphone } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -781,10 +783,16 @@ export default function OrdensServico() {
   // Garantia do serviço: "" = padrão da empresa; "0" = sem garantia
   const [garantiaDias, setGarantiaDias] = useState("");
   const [garantiaPadrao, setGarantiaPadrao] = useState(90);
+  const [empresaInfo, setEmpresaInfo] = useState<{ nome: string; logo: string | null; telefone: string }>({ nome: "", logo: null, telefone: "" });
+  // "Aviso para moradores" (cartaz A4 / imagem para WhatsApp)
+  const [avisoAberto, setAvisoAberto] = useState(false);
   useEffect(() => {
     if (!companyId) return;
-    (supabase as any).from("companies").select("garantia_padrao_dias").eq("id", companyId).maybeSingle()
-      .then(({ data }: any) => { if (data?.garantia_padrao_dias != null) setGarantiaPadrao(data.garantia_padrao_dias); });
+    (supabase as any).from("companies").select("garantia_padrao_dias, name, logo_url, telefone").eq("id", companyId).maybeSingle()
+      .then(({ data }: any) => {
+        if (data?.garantia_padrao_dias != null) setGarantiaPadrao(data.garantia_padrao_dias);
+        if (data) setEmpresaInfo({ nome: data.name || "", logo: data.logo_url || null, telefone: data.telefone || "" });
+      });
   }, [companyId]);
   // O equipamento escolhido ainda está na garantia de outro serviço?
   const [garantiaAtivo, setGarantiaAtivo] = useState<GarantiaOS | null>(null);
@@ -2998,6 +3006,11 @@ export default function OrdensServico() {
             <div className="flex items-center justify-between gap-3 pr-6">
               <DialogTitle>Detalhes da O.S. {viewing?.codigo_os ? `— ${viewing.codigo_os}` : ""}</DialogTitle>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {viewing && !isFinishedStatus(viewing.status) && (can("painel_os.editar") || can("painel_os.criar")) && (
+                <Button size="sm" variant="outline" className="gap-1.5 shrink-0" title="Cartaz A4 e imagem para o WhatsApp do prédio" onClick={() => setAvisoAberto(true)}>
+                  <Megaphone className="h-3.5 w-3.5" /> Aviso para moradores
+                </Button>
+              )}
               {viewing && can("modelos_os.editar") && (
                 <Button size="sm" variant="outline" className="gap-1.5 shrink-0" title="Guardar tipo, prioridade, prazo, descrição, atividades e materiais desta O.S. para usar de novo"
                   onClick={() => setSalvarModeloDe({ os: viewing, nome: [(viewing as any).tipo_servico, (viewing.observacoes || "").split(/[.\n]/)[0]].filter(Boolean).join(" — ").slice(0, 80) })}>
@@ -3258,6 +3271,25 @@ export default function OrdensServico() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {viewing && (
+        <AvisoManutencaoDialog
+          open={avisoAberto}
+          onOpenChange={setAvisoAberto}
+          logoUrl={empresaInfo.logo}
+          inicial={{
+            titulo: `Manutenção: ${ativoLabel(viewingAtivoIds[0]) || (viewing as any).titulo || (viewing as any).tipo_servico || "serviço programado"}`.slice(0, 90),
+            data: (viewing.data_inicio || viewing.prazo || format(new Date(), "yyyy-MM-dd")).slice(0, 10),
+            inicio: "08:00",
+            fim: "12:00",
+            local: [viewing.bloco_id ? blocosMap[viewing.bloco_id] : "", viewing.andar, viewing.sala].filter(Boolean).join(" — "),
+            mensagem: mensagemPadrao((viewing as any).tipo_servico, ativoLabel(viewingAtivoIds[0])),
+            contato: empresaInfo.telefone,
+            organizacao: viewing.bloco_id ? `Administração — ${blocosMap[viewing.bloco_id]}` : empresaInfo.nome,
+            prestadora: empresaInfo.nome,
+          }}
+        />
+      )}
 
       <Dialog open={!!salvarModeloDe} onOpenChange={(open) => !open && setSalvarModeloDe(null)}>
         <DialogContent className="max-w-md">

@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, FileText, Loader2 } from "@/lib/icons";
+import { Download, FileText, Loader2, Megaphone } from "@/lib/icons";
+import { AvisoManutencaoDialog } from "@/components/AvisoManutencaoDialog";
+import { mensagemPadrao } from "@/lib/avisoManutencao";
 import { gerarBoletimMedicaoPDF, moeda, rotuloCompetencia, type Contrato, type Medicao } from "@/lib/medicao";
 
 /** Painel de um contrato: usado no link sem login (/cliente/:token) e pelo gestor dentro do portal de chamados. */
@@ -51,6 +53,8 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { d
   const abaAtual = aba ?? abaInterna;
   const mudarAba = onAbaChange ?? setAbaInterna;
   const [baixando, setBaixando] = useState<string | null>(null);
+  // "Aviso para moradores" de uma O.S. em andamento
+  const [avisoDe, setAvisoDe] = useState<ItemOs | null>(null);
   const baixarMedicao = async (m: Medicao) => {
     setBaixando(m.competencia);
     try {
@@ -90,7 +94,8 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { d
           <TabsContent value="servicos" className="space-y-5">
             <Lista titulo="Em andamento" vazio="Nenhuma O.S. em andamento.">
               {dados.os_abertas.map((o) => (
-                <Linha key={o.codigo} titulo={`${o.codigo} — ${o.titulo || ""}`} sub={[o.unidade, o.local, o.prazo ? `prazo ${dataBr(o.prazo)}` : ""].filter(Boolean).join(" · ")} status={o.status} />
+                <Linha key={o.codigo} titulo={`${o.codigo} — ${o.titulo || ""}`} sub={[o.unidade, o.local, o.prazo ? `prazo ${dataBr(o.prazo)}` : ""].filter(Boolean).join(" · ")} status={o.status}
+                  acao={<Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs" title="Cartaz e imagem para avisar os moradores" onClick={() => setAvisoDe(o)}><Megaphone className="h-3.5 w-3.5" /> Avisar moradores</Button>} />
               ))}
             </Lista>
             <Lista titulo="Chamados recentes" vazio="Nenhum chamado nos últimos 90 dias.">
@@ -147,7 +152,24 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { d
           </TabsContent>
           {abasExtras.map((a) => <TabsContent key={a.valor} value={a.valor}>{a.conteudo}</TabsContent>)}
         </Tabs>
-
+        {avisoDe && (
+          <AvisoManutencaoDialog
+            open={!!avisoDe}
+            onOpenChange={(v) => { if (!v) setAvisoDe(null); }}
+            logoUrl={dados.empresa.logo_url}
+            inicial={{
+              titulo: `Manutenção: ${avisoDe.titulo || "serviço programado"}`.slice(0, 90),
+              data: (avisoDe.inicio || avisoDe.prazo || new Date().toISOString()).slice(0, 10),
+              inicio: "08:00",
+              fim: "12:00",
+              local: [avisoDe.unidade, avisoDe.local].filter(Boolean).join(" — "),
+              mensagem: mensagemPadrao(null, avisoDe.titulo),
+              contato: "",
+              organizacao: contrato.cliente_nome,
+              prestadora: dados.empresa.nome,
+            }}
+          />
+        )}
     </>
   );
 }
@@ -162,14 +184,17 @@ export function Lista({ titulo, vazio, children }: { titulo: string; vazio: stri
   );
 }
 
-function Linha({ titulo, sub, status }: { titulo: string; sub: string; status: string }) {
+function Linha({ titulo, sub, status, acao }: { titulo: string; sub: string; status: string; acao?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-3">
       <div className="min-w-0">
         <div className="line-clamp-2 font-medium">{titulo}</div>
         <div className="text-xs text-muted-foreground">{sub}</div>
       </div>
-      <StatusDot tone={toneStatus(status)} className="shrink-0 text-xs">{status}</StatusDot>
+      <div className="flex shrink-0 items-center gap-2">
+        {acao}
+        <StatusDot tone={toneStatus(status)} className="shrink-0 text-xs">{status}</StatusDot>
+      </div>
     </div>
   );
 }
