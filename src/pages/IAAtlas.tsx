@@ -11,6 +11,7 @@ import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import ReactMarkdown from "react-markdown";
+import { LINK_QUERO_O_ATLAS } from "@/lib/demo";
 
 type Message = {
   id: string;
@@ -311,12 +312,14 @@ export default function IAAtlas() {
         ? `${content}\n\n[DADOS DO SISTEMA:${ctx}]${isRelatorio ? "\n[INSTRUÇÃO: Use as tags <excel> ou <pdf> para gerar o relatório com os dados acima]" : ""}`
         : content;
 
+      // A IA só atende quem está logado: vai o token da sessão, não a chave pública
+      const { data: { session } } = await supabase.auth.getSession();
       const response = await fetch("https://tayxbbpyxbomiatbiirx.supabase.co/functions/v1/claude-proxy", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          "Authorization": `Bearer ${session?.access_token ?? ""}`,
         },
         body: JSON.stringify({
           system: SYSTEM_PROMPT,
@@ -329,6 +332,17 @@ export default function IAAtlas() {
       });
 
       const data = await response.json();
+      // Sem login, limite do dia atingido ou IA fora do ar: mostra o motivo na conversa
+      if (!response.ok) {
+        const demo = String(data?.codigo || "").startsWith("demo");
+        setMessages(prev => [...prev, {
+          id: (Date.now() + 1).toString(),
+          role: "assistant",
+          content: (data?.error || "Não foi possível falar com a IA agora. Tente de novo em instantes.")
+            + (demo ? `\n\n[Quero o Atlas Control na minha empresa](${LINK_QUERO_O_ATLAS})` : ""),
+        }]);
+        return;
+      }
       // A claude-proxy retorna a resposta nativa da API da Anthropic
       // (data.content: [{type:"text", text:"..."}]), não o formato da OpenAI
       // (data.choices[0].message.content) que o código lia antes -- por isso

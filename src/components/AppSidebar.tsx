@@ -530,6 +530,7 @@ export function AppSidebar() {
                   <SidebarTopItem item={{ title: "Gerenciar Empresas", url: "/gerenciar-empresas", icon: Building2, iconColor: "#6366F1" }} collapsed={collapsed} />
                   <SidebarTopItem item={{ title: "Erros do sistema", url: "/erros-sistema", icon: Bug, iconColor: "#6366F1" }} collapsed={collapsed} />
                   <SidebarTopItem item={{ title: "Novidades", url: "/novidades-admin", icon: Sparkles, iconColor: "#6366F1" }} collapsed={collapsed} />
+                  <SidebarTopItem item={{ title: "Uso da IA", url: "/uso-ia", icon: Bot, iconColor: "#6366F1" }} collapsed={collapsed} />
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
