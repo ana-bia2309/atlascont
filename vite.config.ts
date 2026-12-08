@@ -3,6 +3,10 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Identifica cada publicação do site. O sistema compara com /version.json para
+// avisar quem está com uma versão antiga aberta ("Nova versão disponível").
+const VERSAO_APP = (process.env.VERCEL_GIT_COMMIT_SHA || Date.now().toString(36)).slice(0, 12);
+
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
@@ -11,8 +15,18 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  define: {
+    __APP_VERSION__: JSON.stringify(VERSAO_APP),
+  },
   plugins: [
     react(),
+    {
+      name: "atlas-versao",
+      apply: "build" as const,
+      generateBundle(this: any) {
+        this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ versao: VERSAO_APP }) });
+      },
+    },
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "icons/*.png"],

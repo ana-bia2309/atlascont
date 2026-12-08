@@ -17,7 +17,8 @@ type OsPhoto = {
   momento?: "antes" | "depois" | null;
 };
 
-type Momento = "antes" | "depois";
+/** "antes" e "depois" são opcionais: a foto pode ser só uma foto da O.S. (sem marcação) */
+type Momento = "antes" | "depois" | null;
 const ROTULO_MOMENTO: Record<string, string> = { antes: "Antes", depois: "Depois" };
 
 type LocalPhoto = {
@@ -233,8 +234,8 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
           </div>
           {!readOnly && (
             <div className="flex flex-wrap gap-2">
-              {(["antes", "depois"] as Momento[]).map((m) => (
-                <label key={m}>
+              {([null, "antes", "depois"] as Momento[]).map((m) => (
+                <label key={m ?? "geral"}>
                   <input
                     type="file"
                     className="hidden"
@@ -247,7 +248,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
                       {uploading ? (
                         <><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Enviando...</>
                       ) : (
-                        <><Camera className="mr-1 h-3 w-3" /> Foto de {m}</>
+                        <><Camera className="mr-1 h-3 w-3" /> {m ? `Foto de ${m}` : "Adicionar foto"}</>
                       )}
                     </span>
                   </Button>
@@ -306,7 +307,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
                   </Button>
                 )}
                 <p className="text-[10px] text-muted-foreground p-1 truncate">
-                  <span className="font-semibold text-foreground">{ROTULO_MOMENTO[item.momento]} · </span>Pendente · será enviada ao salvar
+                  {item.momento ? <span className="font-semibold text-foreground">{ROTULO_MOMENTO[item.momento]} · </span> : null}Pendente · será enviada ao salvar
                 </p>
               </div>
             ))}

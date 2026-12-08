@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { BoasVindasDialog } from "@/components/BoasVindasDialog";
 import { Novidades } from "@/components/Novidades";
+import { AvisoNovaVersao } from "@/components/AvisoNovaVersao";
 import { LINK_QUERO_O_ATLAS, definirModoDemo, ehVisitanteDemo } from "@/lib/demo";
 import { useUserRole } from "@/hooks/use-user-role";
 import { useCompany } from "@/hooks/use-company";
@@ -321,6 +322,7 @@ return (
           </main>
           {/* Painel de boas-vindas: só no primeiro acesso de cada usuário */}
           <BoasVindasDialog />
+          <AvisoNovaVersao />
         </div>
       </div>
     </SidebarProvider>
