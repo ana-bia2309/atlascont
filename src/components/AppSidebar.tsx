@@ -57,6 +57,7 @@ const osGroup: MenuGroup = {
   items: [
     { title: "Painel de O.S.", url: "/ordens-servico", icon: ClipboardList, requiredPermission: "painel_os.visualizar" },
     { title: "Minhas Ordens de Serviço", url: "/minhas-ordens-servico", icon: User, requiredPermission: "minhas_os.visualizar" },
+    { title: "Programação da semana", url: "/programacao-semana", icon: CalendarRange, requiredPermission: "painel_os.visualizar" },
     { title: "Modo TV", url: "/modo-tv", icon: Tv, requiredPermission: "painel_os.visualizar" },
     { title: "Cronogramas", url: "/cronogramas", icon: CalendarRange, iconColor: "#64748B", requiredPermission: "cronogramas.visualizar" },
     { title: "Chamados Externos", url: "/chamados-externos", icon: MessagesSquare, iconColor: "#F97316", requiredPermission: "chamados_externos.visualizar" },
