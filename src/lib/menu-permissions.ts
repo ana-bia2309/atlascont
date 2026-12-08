@@ -18,6 +18,7 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
     children: [
       { key: "menu.os.painel", label: "Painel de O.S." },
       { key: "menu.os.minhas", label: "Minhas Ordens de Serviço" },
+      { key: "menu.os.modelos", label: "Modelos de O.S." },
       { key: "menu.os.cronogramas", label: "Cronogramas" },
       { key: "menu.os.chamados-os", label: "Chamados (O.S.)" },
       { key: "menu.os.chamados-externos", label: "Chamados Externos" },
@@ -96,6 +97,7 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/ordens-preventivas": "menu.os.ordens-preventivas",
   "/chamados": "menu.os.chamados",
   "/chamados-os": "menu.os.chamados-os",
+  "/modelos-os": "menu.os.modelos",
   "/chamados-externos": "menu.os.chamados-externos",
   "/relatorios": "menu.os.relatorios",
   "/relatorio-homem-hora": "menu.os.relatorio-homem-hora",

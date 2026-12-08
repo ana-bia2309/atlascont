@@ -42,6 +42,11 @@ export const PERMISSION_SCREENS = [
   label: "Modelos de Checklist",
   actions: ["visualizar", "criar", "editar", "excluir"],
 },
+{
+  screen: "modelos_os",
+  label: "Modelos de O.S.",
+  actions: ["visualizar", "editar"],
+},
 
 {
   screen: "ordens_preventivas",
@@ -239,6 +244,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/pedidos-orcamento": "pedidos_orcamento",
   "/modo-tv": "painel_os",
   "/programacao-semana": "painel_os",
+  "/modelos-os": "modelos_os",
   "/certificacoes": "certificacoes",
   "/fornecedores": "fornecedores",
   "/resumo-mes": "relatorios",

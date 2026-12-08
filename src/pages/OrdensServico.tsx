@@ -3,7 +3,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useCompany } from "@/hooks/use-company";
 import { useUserRole } from "@/hooks/use-user-role";
 import { useAuth } from "@/hooks/useAuth";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useRealtime } from "@/hooks/use-realtime";
 import { supabase } from "@/integrations/supabase/client";
 import { ConversaDaOS } from "@/components/ConversaChamado";
@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare, Flag, PenLine } from "@/lib/icons";
+import { Plus, Pencil, Trash2, CalendarIcon, RefreshCw, Search, X, Eye, CheckCircle2, Paperclip, Download as DownloadIcon, SlidersHorizontal, Star, StarOff, Wrench, Package, FileText, MoreVertical, ClipboardList, SearchX, Archive, ArchiveRestore, MessageSquare, Flag, PenLine, FileStack, ListChecks, Loader2 } from "@/lib/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +54,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
+import { aplicarModelo, modeloDaOS, normalizarMateriais, resumoModelo, type MaterialModelo, type ModeloOS } from "@/lib/modelosOs";
 import { exportarExcel } from "@/lib/docStyle";
 import SignatureCanvas from "react-signature-canvas";
 import { cn } from "@/lib/utils";
@@ -366,9 +367,12 @@ export default function OrdensServico() {
     // Clear the param
     const next = new URLSearchParams(searchParams);
     next.delete("criar");
+    const modeloParam = next.get("modelo");
+    next.delete("modelo");
     setSearchParams(next, { replace: true });
     // Pre-fill from chamado data if available
     resetForm();
+    if (modeloParam) setModeloPendenteId(modeloParam);
     try {
       const raw = sessionStorage.getItem("chamado_prefill");
       if (raw) {
@@ -786,6 +790,19 @@ export default function OrdensServico() {
     [formResponsaveis, formColaboradores, certVencidas, tecnicosOptions],
   );
   const [formFiscais, setFormFiscais] = useState<string[]>([]);
+  // Modelos de O.S. ("Usar modelo"): preenchem o formulário; atividades e materiais entram ao salvar
+  const [modelosOs, setModelosOs] = useState<ModeloOS[]>([]);
+  const [modeloAplicado, setModeloAplicado] = useState<ModeloOS | null>(null);
+  const [modeloMateriais, setModeloMateriais] = useState<MaterialModelo[]>([]);
+  const [modeloAtividades, setModeloAtividades] = useState<string[]>([]);
+  const [modeloPendenteId, setModeloPendenteId] = useState<string | null>(null);
+  const [salvarModeloDe, setSalvarModeloDe] = useState<{ os: any; nome: string } | null>(null);
+  const [salvandoModelo, setSalvandoModelo] = useState(false);
+  const carregarModelosOs = useCallback(() => {
+    (supabase as any).rpc("modelos_os_opcoes").then(({ data }: any) =>
+      setModelosOs(((data as any[]) || []).map((m) => ({ ...m, atividades: m.atividades || [], materiais: normalizarMateriais(m.materiais) }))));
+  }, []);
+  useEffect(() => { if (companyId) carregarModelosOs(); }, [companyId, carregarModelosOs]);
   const materiaisRef = useRef<MateriaisSectionHandle>(null);
   const ativoDisponibilidadeRefs = useRef<Map<string, AtivoDisponibilidadeHandle>>(new Map());
   const anexosRef = useRef<AnexosSectionHandle>(null);
@@ -814,7 +831,24 @@ export default function OrdensServico() {
     setPedidoOrcamentoId(null);
     setNumeroOsExterno("");
     setFornecedorId("");
+    setModeloAplicado(null); setModeloMateriais([]); setModeloAtividades([]);
   };
+
+  const usarModelo = (m: ModeloOS) => {
+    const r = aplicarModelo(m, { tipoServico, naturezaServico, prioridade, observacoes, prazo }, new Date());
+    setTipoServico(r.tipoServico); setNaturezaServico(r.naturezaServico); setPrioridade(r.prioridade);
+    setObservacoes(r.observacoes); setPrazo(r.prazo);
+    setModeloAplicado(m); setModeloMateriais(m.materiais); setModeloAtividades(m.atividades);
+    toast({ title: `Modelo "${m.nome}" aplicado`, description: "Confira os campos. Atividades e materiais do modelo entram ao salvar a O.S." });
+  };
+  // Aberto pelo botão "Abrir O.S." da tela Modelos de O.S. (?criar=true&modelo=…)
+  useEffect(() => {
+    if (!modeloPendenteId || modelosOs.length === 0) return;
+    const m = modelosOs.find((x) => x.id === modeloPendenteId);
+    setModeloPendenteId(null);
+    if (m) usarModelo(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeloPendenteId, modelosOs]);
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
 
@@ -907,6 +941,27 @@ export default function OrdensServico() {
   const abrirAlterarStatus = (os: OrdemServico) => {
     setStatusChangeOS(os);
     setNovoStatusSelecionado(os.status);
+  };
+
+  // "Salvar como modelo": guarda esta O.S. (com atividades e materiais) em Modelos de O.S.
+  const confirmarSalvarModelo = async () => {
+    if (!salvarModeloDe) return;
+    const nome = salvarModeloDe.nome.trim();
+    if (nome.length < 2) { toast({ title: "Dê um nome ao modelo", variant: "destructive" }); return; }
+    setSalvandoModelo(true);
+    const db = supabase as any;
+    const osId = salvarModeloDe.os.id;
+    const [mats, atvs] = await Promise.all([
+      db.from("materiais_os").select("material_id, nome_material, unidade, quantidade, custo_unitario").eq("os_id", osId).order("created_at"),
+      db.from("atividades_os").select("nome").eq("os_id", osId).order("data_inicio").order("created_at"),
+    ]);
+    const dados = modeloDaOS(salvarModeloDe.os, mats.data || [], atvs.data || []);
+    const { error } = await db.from("modelos_os").insert({ ...dados, nome, company_id: companyId });
+    setSalvandoModelo(false);
+    if (error) { toast({ title: "Não foi possível salvar o modelo", description: error.message, variant: "destructive" }); return; }
+    setSalvarModeloDe(null);
+    carregarModelosOs();
+    toast({ title: "Modelo salvo", description: `"${nome}" já aparece em "Usar modelo" ao abrir uma O.S. (${dados.atividades.length} atividades, ${dados.materiais.length} materiais).` });
   };
 
   const abrirArquivar = (os: OrdemServico) => {
@@ -1191,6 +1246,33 @@ export default function OrdensServico() {
         await supabase.from("materiais_os").insert(rows);
       }
       materiaisRef.current?.clearLocal();
+
+      // Atividades e materiais do modelo usado ("Usar modelo")
+      if (modeloAplicado) {
+        const hojeTxt = format(new Date(), "yyyy-MM-dd");
+        const inicioTxt = dataInicio ? format(dataInicio, "yyyy-MM-dd") : hojeTxt;
+        const fimTxt = prazo ? format(prazo, "yyyy-MM-dd") : dataTermino ? format(dataTermino, "yyyy-MM-dd") : inicioTxt;
+        try {
+          if (modeloMateriais.length > 0) {
+            const { error: eMat } = await (supabase as any).from("materiais_os").insert(modeloMateriais.map((m) => ({
+              os_id: inserted.id, company_id: companyId, material_id: m.material_id, nome_material: m.nome_material,
+              quantidade: m.quantidade, unidade: m.unidade, custo_unitario: m.custo_unitario,
+            })));
+            if (eMat) throw eMat;
+          }
+          if (modeloAtividades.length > 0) {
+            const { error: eAtv } = await (supabase as any).from("atividades_os").insert(modeloAtividades.map((nome) => ({
+              os_id: inserted.id, company_id: companyId, nome, status: "Não iniciado",
+              data_inicio: inicioTxt, data_termino: fimTxt < inicioTxt ? inicioTxt : fimTxt,
+            })));
+            if (eAtv) throw eAtv;
+          }
+        } catch (e) {
+          console.error("itens do modelo", e);
+          toast({ title: "Atividades/materiais do modelo não foram salvos", description: "Abra a O.S. e adicione manualmente.", variant: "destructive" });
+        }
+        (supabase as any).rpc("registrar_uso_modelo_os", { p_modelo: modeloAplicado.id }).then(() => carregarModelosOs());
+      }
 
       // Save the availability choice made for each linked ativo before the OS existed
       for (const id of ativoIds) {
@@ -2316,9 +2398,34 @@ export default function OrdensServico() {
               <h2 className="text-2xl font-bold">{editing ? "Editar Ordem de Serviço" : "Nova Ordem de Serviço"}</h2>
               <p className="text-sm text-muted-foreground mt-0.5">{editing ? "Atualize as informações desta O.S." : "Preencha as informações para criar uma nova O.S."}</p>
             </div>
-            <Button variant="ghost" size="sm" className="gap-1.5 mt-1" onClick={() => { setDialogOpen(false); resetForm(); }}>
+            <div className="flex items-start gap-2">
+              {!editing && can("painel_os.criar") && (
+                modelosOs.length > 0 ? (
+                  <Select value="" onValueChange={(id) => { const m = modelosOs.find((x) => x.id === id); if (m) usarModelo(m); }}>
+                    <SelectTrigger className="mt-1 h-9 w-auto gap-1.5 border-primary/40 text-primary" aria-label="Usar modelo">
+                      <FileStack className="h-4 w-4" /><SelectValue placeholder="Usar modelo" />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {modelosOs.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          <div className="flex flex-col">
+                            <span>{m.nome}</span>
+                            <span className="text-xs text-muted-foreground">{resumoModelo(m) || "Sem classificação"}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : can("modelos_os.editar") ? (
+                  <Button variant="outline" size="sm" className="mt-1 gap-1.5" asChild>
+                    <Link to="/modelos-os"><FileStack className="h-4 w-4" /> Criar modelos de O.S.</Link>
+                  </Button>
+                ) : null
+              )}
+              <Button variant="ghost" size="sm" className="gap-1.5 mt-1" onClick={() => { setDialogOpen(false); resetForm(); }}>
 
-            </Button>
+              </Button>
+            </div>
           </div>
 
           {/* Body: form + sidebar */}
@@ -2330,6 +2437,55 @@ export default function OrdensServico() {
                 <p className="text-xs text-warning bg-warning/10 border border-warning/20 rounded-md p-2">
                   Técnico: você pode alterar apenas o status e adicionar fotos.
                 </p>
+              )}
+
+              {!editing && modeloAplicado && (
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <FileStack className="h-4 w-4 text-primary" />
+                      <span className="text-sm font-semibold">Modelo: {modeloAplicado.nome}</span>
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => { setModeloAplicado(null); setModeloMateriais([]); setModeloAtividades([]); }}>
+                      <X className="h-3.5 w-3.5" /> Não usar atividades e materiais do modelo
+                    </Button>
+                  </div>
+                  {modeloAtividades.length === 0 && modeloMateriais.length === 0 ? (
+                    <p className="mt-1 text-xs text-muted-foreground">Os campos foram preenchidos. Este modelo não tem atividades nem materiais.</p>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-xs text-muted-foreground">Ao salvar a O.S., estes itens entram nas abas Atividades e Materiais. Tire o que não for usar.</p>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {modeloAtividades.length > 0 && (
+                          <div>
+                            <div className="mb-1 flex items-center gap-1.5 text-xs font-medium"><ListChecks className="h-3.5 w-3.5" /> Atividades</div>
+                            <ul className="space-y-1">
+                              {modeloAtividades.map((a, i) => (
+                                <li key={i} className="flex items-center justify-between gap-2 rounded-md bg-background px-2 py-1 text-xs">
+                                  <span className="truncate">{i + 1}. {a}</span>
+                                  <button type="button" aria-label="Tirar" className="text-muted-foreground hover:text-destructive" onClick={() => setModeloAtividades((l) => l.filter((_, j) => j !== i))}><X className="h-3.5 w-3.5" /></button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {modeloMateriais.length > 0 && (
+                          <div>
+                            <div className="mb-1 flex items-center gap-1.5 text-xs font-medium"><Package className="h-3.5 w-3.5" /> Materiais</div>
+                            <ul className="space-y-1">
+                              {modeloMateriais.map((m, i) => (
+                                <li key={i} className="flex items-center justify-between gap-2 rounded-md bg-background px-2 py-1 text-xs">
+                                  <span className="truncate">{m.quantidade} {m.unidade} · {m.nome_material}</span>
+                                  <button type="button" aria-label="Tirar" className="text-muted-foreground hover:text-destructive" onClick={() => setModeloMateriais((l) => l.filter((_, j) => j !== i))}><X className="h-3.5 w-3.5" /></button>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
 
               {/* Bloco OS Interna / Externa */}
@@ -2776,6 +2932,13 @@ export default function OrdensServico() {
           <DialogHeader>
             <div className="flex items-center justify-between gap-3 pr-6">
               <DialogTitle>Detalhes da O.S. {viewing?.codigo_os ? `— ${viewing.codigo_os}` : ""}</DialogTitle>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {viewing && can("modelos_os.editar") && (
+                <Button size="sm" variant="outline" className="gap-1.5 shrink-0" title="Guardar tipo, prioridade, prazo, descrição, atividades e materiais desta O.S. para usar de novo"
+                  onClick={() => setSalvarModeloDe({ os: viewing, nome: [(viewing as any).tipo_servico, (viewing.observacoes || "").split(/[.\n]/)[0]].filter(Boolean).join(" — ").slice(0, 80) })}>
+                  <FileStack className="h-3.5 w-3.5" /> Salvar como modelo
+                </Button>
+              )}
               {viewing && (can("painel_os.editar") || isTecnicoAssigned(viewing)) && (
                 viewing.arquivada ? (
                   <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => setDesarquivarConfirmOS(viewing)}>
@@ -2787,6 +2950,7 @@ export default function OrdensServico() {
                   </Button>
                 )
               )}
+              </div>
             </div>
           </DialogHeader>
           {viewing && (
@@ -3010,6 +3174,30 @@ export default function OrdensServico() {
             <Button variant="outline" onClick={() => setStatusChangeOS(null)}>Cancelar</Button>
             <Button onClick={confirmarAlterarStatus} disabled={alterandoStatus}>
               {alterandoStatus ? "Salvando..." : "Salvar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!salvarModeloDe} onOpenChange={(open) => !open && setSalvarModeloDe(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Salvar como modelo</DialogTitle>
+            <DialogDescription>
+              Tipo, prioridade, prazo, descrição, atividades e materiais desta O.S. viram um modelo. Na próxima vez, é só clicar em "Usar modelo" ao abrir uma O.S.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Nome do modelo</label>
+            <Input autoFocus maxLength={120} value={salvarModeloDe?.nome || ""} placeholder="Ex.: Limpeza de ar-condicionado split"
+              onChange={(e) => setSalvarModeloDe((v) => (v ? { ...v, nome: e.target.value } : v))}
+              onKeyDown={(e) => { if (e.key === "Enter") confirmarSalvarModelo(); }} />
+            <p className="text-xs text-muted-foreground">Dá para ajustar depois em Ordens de Serviço › Modelos de O.S.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSalvarModeloDe(null)}>Cancelar</Button>
+            <Button onClick={confirmarSalvarModelo} disabled={salvandoModelo} className="gap-1.5">
+              {salvandoModelo ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileStack className="h-4 w-4" />} Salvar modelo
             </Button>
           </DialogFooter>
         </DialogContent>
