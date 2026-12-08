@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import DigitalTwinNetwork from "@/pages/DigitalTwinNetwork";
+import { BotaoDemonstracao } from "@/components/BotaoDemonstracao";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusDot } from "@/components/ui/status-dot";
 import { cn } from "@/lib/utils";
@@ -243,6 +244,12 @@ export default function Apresentacao() {
               a sua equipe trabalhar organizada e o seu cliente receber relatórios claros.
             </p>
             <BotoesContato className="mt-8" />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <BotaoDemonstracao className="h-11 rounded-lg border border-primary/30 bg-primary/5 px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10">
+                Ver demonstração ao vivo
+              </BotaoDemonstracao>
+              <span className="text-sm text-muted-foreground">Sem cadastro: entre e explore o sistema com dados de exemplo.</span>
+            </div>
             <p className="mt-4 text-sm text-muted-foreground">
               Já é cliente?{" "}
               <Link to="/login" className="font-semibold text-primary hover:underline">

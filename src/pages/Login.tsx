@@ -8,6 +8,7 @@ import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, getFirstAccessibleRoute } from "@/hooks/use-permissions";
 import DigitalTwinNetwork from "./DigitalTwinNetwork";
+import { BotaoDemonstracao } from "@/components/BotaoDemonstracao";
 
 // ── Saudação dinâmica por horário ─────────────────────────────────────────────
 function getGreeting() {
@@ -302,6 +303,13 @@ export default function Login() {
                   )}
                 </button>
               </form>
+            )}
+
+            {!forgotMode && (
+              <p className="mt-6 text-center text-sm text-slate-500">
+                Ainda não é cliente?{" "}
+                <BotaoDemonstracao className="font-semibold text-primary hover:underline">Ver demonstração</BotaoDemonstracao>
+              </p>
             )}
 
             {/* Rodapé com termos */}

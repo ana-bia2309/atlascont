@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
+import { MENSAGEM_DEMO, traduzirErroDemo } from "@/lib/demo";
 
 const TOAST_LIMIT = 1;
 const TOAST_REMOVE_DELAY = 1000000;
@@ -136,6 +137,10 @@ type Toast = Omit<ToasterToast, "id">;
 
 function toast({ ...props }: Toast) {
   const id = genId();
+  // Visitante da demonstração: troca o erro técnico do banco por uma explicação simples
+  if (traduzirErroDemo(props.description) !== props.description || traduzirErroDemo(props.title) !== props.title) {
+    props = { ...props, title: "Modo demonstração", description: MENSAGEM_DEMO, variant: "default" };
+  }
 
   const update = (props: ToasterToast) =>
     dispatch({
