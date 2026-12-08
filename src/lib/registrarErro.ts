@@ -17,7 +17,13 @@ const IGNORAR = [
   /moz-extension:\/\//i,
   /Non-Error promise rejection captured/i,
   /AbortError/i,
+  // O navegador (modo anônimo, antivírus, política da empresa, robôs) recusou instalar o
+  // modo offline. O site funciona normalmente, só não fica disponível sem internet.
+  /serviceWorker\.register|registerSW\.js/i,
 ];
+
+/** Robôs de busca (Google, Bing…) visitam o site com versões antigas guardadas e geram erros que nenhum usuário vê */
+const ROBO = /bot|crawler|spider|crawling|HeadlessChrome|Lighthouse|Google-InspectionTool/i;
 
 let contexto: { companyId: string | null; userId: string | null; email: string | null } = {
   companyId: null,
@@ -36,6 +42,7 @@ export async function registrarErro(erro: unknown, origem = "tela", extra?: stri
     const mensagem = (e.message || "Erro desconhecido").slice(0, 1000);
     const detalhes = [e.stack, extra].filter(Boolean).join("\n\n").slice(0, 8000);
     if (IGNORAR.some((r) => r.test(mensagem) || r.test(detalhes))) return;
+    if (ROBO.test(navigator.userAgent)) return;
 
     const chave = `${origem}|${mensagem}|${location.pathname}`;
     if (enviados.has(chave) || total >= LIMITE_SESSAO) return;

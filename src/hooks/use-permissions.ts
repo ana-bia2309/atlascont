@@ -127,7 +127,7 @@ export const PERMISSION_SCREENS = [
   {
     screen: "orcamentos_enviados",
     label: "Comercial — Orçamentos enviados",
-    actions: ["visualizar"],
+    actions: ["visualizar", "excluir"],
   },
   {
     screen: "clientes",

@@ -104,6 +104,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <ScrollToTop />
+          {/* Rede de segurança: qualquer erro mostra uma mensagem com "Tentar novamente" em vez de tela branca */}
+          <ErrorBoundary fallbackMessage="Algo deu errado ao abrir esta tela">
           <Suspense fallback={<CarregandoTela />}>
           <Routes>
             <Route path="/" element={<Apresentacao />} />
@@ -194,6 +196,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
+          </ErrorBoundary>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

@@ -24,7 +24,17 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
     camera.position.set(0, 30, 40);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    // Alguns computadores não têm WebGL (placa de vídeo antiga, aceleração de hardware
+    // desligada, máquina virtual ou política da empresa). Sem isso o Three.js dá erro e
+    // derrubava a tela inteira (login e página inicial ficavam em branco).
+    // Nesse caso o fundo animado simplesmente não aparece.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    } catch {
+      canvas.style.display = "none";
+      return;
+    }
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 

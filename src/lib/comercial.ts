@@ -35,15 +35,17 @@ export function situacaoOrcamento(l: Pick<LinkOrcamento, "respondido_em" | "deci
   return new Date(l.expira_em).getTime() < agora.getTime() ? "vencido" : "aguardando";
 }
 
-/** Só o envio mais recente de cada O.S. conta (um link novo substitui o anterior); links cancelados ficam de fora. */
+/**
+ * Só o envio mais recente de cada O.S. conta (um link novo substitui o anterior).
+ * Se o mais recente foi cancelado ou excluído, a O.S. sai da lista (um envio antigo não volta a aparecer).
+ */
 export function ultimosEnvios<T extends Pick<LinkOrcamento, "os_id" | "created_at" | "revogado">>(links: T[]): T[] {
   const porOs = new Map<string, T>();
   for (const l of links) {
-    if (l.revogado) continue;
     const atual = porOs.get(l.os_id);
     if (!atual || l.created_at > atual.created_at) porOs.set(l.os_id, l);
   }
-  return Array.from(porOs.values()).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return Array.from(porOs.values()).filter((l) => !l.revogado).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export type ResumoOrcamentos = {

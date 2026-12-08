@@ -27,6 +27,9 @@ describe("orçamentos enviados", () => {
       link({ os_id: "a", created_at: "2026-12-01T00:00:00Z" }),
       link({ os_id: "a", created_at: "2026-12-03T00:00:00Z" }),
       link({ os_id: "b", created_at: "2026-12-04T00:00:00Z", revogado: true }),
+      // excluído: o envio antigo (já respondido) não volta para a lista
+      link({ os_id: "c", created_at: "2026-12-01T00:00:00Z", respondido_em: "2026-12-02T00:00:00Z", decisao: "reprovado" }),
+      link({ os_id: "c", created_at: "2026-12-05T00:00:00Z", revogado: true }),
     ]);
     expect(l).toHaveLength(1);
     expect(l[0].created_at).toBe("2026-12-03T00:00:00Z");

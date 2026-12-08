@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
+import { usePermissions } from "@/hooks/use-permissions";
 import { toast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -14,7 +15,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ClipboardList, Copy, ExternalLink, MessageCircle, RefreshCw, Search, Send } from "@/lib/icons";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ClipboardList, Copy, ExternalLink, MessageCircle, RefreshCw, Search, Send, Trash2 } from "@/lib/icons";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { telefoneWhatsApp } from "@/lib/pedidoOrcamento";
 import {
@@ -43,6 +48,10 @@ const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curr
 export default function OrcamentosEnviados() {
   const { companyId } = useCompany();
   const navigate = useNavigate();
+  const { can } = usePermissions();
+  const podeExcluir = can("orcamentos_enviados.excluir");
+  const [excluindo, setExcluindo] = useState<Linha | null>(null);
+  const [apagando, setApagando] = useState(false);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]["k"]>("aguardando");
@@ -97,6 +106,17 @@ export default function OrcamentosEnviados() {
     catch { toast({ title: "Não foi possível copiar", variant: "destructive" }); }
   };
 
+  const excluir = async () => {
+    if (!excluindo) return;
+    setApagando(true);
+    const { error } = await (supabase as any).rpc("excluir_orcamento_enviado", { p_link_id: excluindo.id });
+    setApagando(false);
+    if (error) { toast({ title: "Não foi possível excluir", description: error.message, variant: "destructive" }); return; }
+    setLinhas((ls) => ls.filter((x) => x.id !== excluindo.id));
+    toast({ title: "Orçamento excluído", description: "O link foi cancelado. A O.S. continua no sistema." });
+    setExcluindo(null);
+  };
+
   const mensagemWhats = (l: Linha) => {
     const primeiro = l.contato?.nome?.trim().split(/\s+/)[0];
     return `Olá${primeiro ? `, ${primeiro}` : ""}! Passando para lembrar do orçamento ${l.codigo_os || ""} que enviamos. `
@@ -145,7 +165,8 @@ export default function OrcamentosEnviados() {
       <div className="space-y-2 md:hidden">
         {loading ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28" />)
           : filtradas.length === 0 ? <EmptyState icon={Send} title="Nada por aqui" description="Os orçamentos enviados pela O.S. (Enviar para aprovação) aparecem nesta tela." />
-          : filtradas.map((l) => <CartaoOrcamento key={l.id} l={l} onCopiar={copiar} mensagem={mensagemWhats(l)} onAbrir={() => navigate(`/ordens-servico?os=${l.os_id}`)} />)}
+          : filtradas.map((l) => <CartaoOrcamento key={l.id} l={l} onCopiar={copiar} mensagem={mensagemWhats(l)} onAbrir={() => navigate(`/ordens-servico?os=${l.os_id}`)}
+              onExcluir={podeExcluir ? () => setExcluindo(l) : undefined} />)}
       </div>
 
       {/* Computador: tabela */}
@@ -158,7 +179,7 @@ export default function OrcamentosEnviados() {
               <TableHead className="w-[130px] text-right">Valor</TableHead>
               <TableHead className="w-[120px]">Enviado</TableHead>
               <TableHead className="w-[200px]">Situação</TableHead>
-              <TableHead className="w-[150px]" />
+              <TableHead className="w-[180px]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -207,6 +228,9 @@ export default function OrcamentosEnviados() {
                         <a href={link} target="_blank" rel="noopener"><ExternalLink className="h-4 w-4" /></a>
                       </Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8" title="Abrir a O.S." onClick={() => navigate(`/ordens-servico?os=${l.os_id}`)}><ClipboardList className="h-4 w-4" /></Button>
+                      {podeExcluir && (
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" title="Excluir orçamento" onClick={() => setExcluindo(l)}><Trash2 className="h-4 w-4" /></Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -215,12 +239,38 @@ export default function OrcamentosEnviados() {
           </TableBody>
         </Table>
       </div>
-      <p className="text-xs text-muted-foreground">Quando a mesma O.S. recebe um link novo, só o envio mais recente aparece aqui. Links cancelados ficam de fora.</p>
+      <p className="text-xs text-muted-foreground">Quando a mesma O.S. recebe um link novo, só o envio mais recente aparece aqui. Links cancelados e orçamentos excluídos ficam de fora.</p>
+
+      <AlertDialog open={!!excluindo} onOpenChange={(o) => { if (!o && !apagando) setExcluindo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir o orçamento {excluindo?.codigo_os || ""}?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  {excluindo?.respondido_em
+                    ? `O cliente já ${excluindo.decisao === "aprovado" ? "aprovou" : "recusou"} este orçamento. Ele sai desta lista e das contas.`
+                    : "O link para de funcionar: se o cliente abrir, vai ver que foi cancelado."}
+                </p>
+                <p>A O.S. e os materiais dela <b>não</b> são apagados. {excluindo?.contato ? `O pedido ${excluindo.contato.codigo} volta para "Montando orçamento".` : ""}</p>
+                <p>Se precisar, é só mandar um orçamento novo pela O.S.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={apagando}>Voltar</AlertDialogCancel>
+            <AlertDialogAction disabled={apagando} onClick={(e) => { e.preventDefault(); excluir(); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {apagando ? "Excluindo…" : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function CartaoOrcamento({ l, onCopiar, mensagem, onAbrir }: { l: Linha; onCopiar: (t: string) => void; mensagem: string; onAbrir: () => void }) {
+function CartaoOrcamento({ l, onCopiar, mensagem, onAbrir, onExcluir }: { l: Linha; onCopiar: (t: string) => void; mensagem: string; onAbrir: () => void; onExcluir?: () => void }) {
   const s = situacaoOrcamento(l);
   const link = buildPublicAppUrl(`/orcamento/${l.token}`);
   const tel = l.contato?.telefone ? telefoneWhatsApp(l.contato.telefone) : "";
@@ -245,6 +295,7 @@ function CartaoOrcamento({ l, onCopiar, mensagem, onAbrir }: { l: Linha; onCopia
             </>
           )}
           <Button size="sm" variant="ghost" className="gap-1.5" onClick={onAbrir}><ClipboardList className="h-4 w-4" /> Abrir O.S.</Button>
+          {onExcluir && <Button size="sm" variant="ghost" className="gap-1.5 text-muted-foreground" onClick={onExcluir}><Trash2 className="h-4 w-4" /> Excluir</Button>}
         </div>
       </CardContent>
     </Card>
