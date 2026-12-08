@@ -124,6 +124,7 @@ const comercialGroup: MenuGroup = {
 const relatoriosGroup: MenuGroup = {
   id: "relatorios", title: "Relatórios", icon: BarChart3, iconColor: "#14B8A6", menuKey: "menu.os",
   items: [
+    { title: "Resumo do mês", url: "/resumo-mes", icon: CalendarRange, iconColor: "#6366F1", requiredPermission: "relatorios.visualizar" },
     { title: "Relatórios", url: "/relatorios", icon: BarChart3, requiredPermission: "relatorios.visualizar" },
     { title: "Relatório Homem-Hora", url: "/relatorio-homem-hora", icon: Clock, iconColor: "#0EA5E9", requiredPermission: "relatorio_hh.visualizar" },
     { title: "Histórico Atividades", url: "/historico-atividades", icon: Activity, iconColor: "#6B7280", requiredPermission: "sla.visualizar" },

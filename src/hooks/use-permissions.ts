@@ -228,6 +228,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/emails-automaticos": "emails_automaticos",
   "/pedidos-orcamento": "pedidos_orcamento",
   "/modo-tv": "painel_os",
+  "/resumo-mes": "relatorios",
   "/orcamentos-enviados": "orcamentos_enviados",
   "/clientes": "clientes",
 };

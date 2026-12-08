@@ -60,6 +60,7 @@ const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
 const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
 const MuralAvisos = lazyPage(() => import("@/pages/MuralAvisos"));
 const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
+const ResumoMes = lazyPage(() => import("@/pages/ResumoMes"));
 const ModoTv = lazyPage(() => import("@/pages/ModoTv"));
 const NovidadesAdmin = lazyPage(() => import("@/pages/NovidadesAdmin"));
 const OrcamentosEnviados = lazyPage(() => import("@/pages/OrcamentosEnviados"));
@@ -168,6 +169,7 @@ const App = () => (
               <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/novidades-admin" element={<NovidadesAdmin />} />
               <Route path="/modo-tv" element={<ModoTv />} />
+              <Route path="/resumo-mes" element={<ResumoMes />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/documentos" element={<Documentos />} />
