@@ -80,6 +80,18 @@ export default function PedirOrcamento() {
       const salvo = localStorage.getItem(chaveRascunho(token));
       if (salvo) setF({ ...FORM_VAZIO, ...JSON.parse(salvo), aceite: false });
     } catch { /* sem rascunho */ }
+    // Veio da calculadora de BTU (ou de outro link pronto): já preenche o serviço e a descrição
+    const url = new URLSearchParams(window.location.search);
+    const tipo = url.get("tipo");
+    const descricao = url.get("descricao");
+    if (tipo || descricao) {
+      setF((atual) => ({
+        ...atual,
+        ...(tipo && TIPOS_SERVICO.includes(tipo) ? { tipo } : {}),
+        ...(descricao ? { descricao: descricao.slice(0, 2000) } : {}),
+      }));
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, [token]);
 
   // Guarda o rascunho enquanto a pessoa preenche

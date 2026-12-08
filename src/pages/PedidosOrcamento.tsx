@@ -19,7 +19,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Ban, ClipboardList, Copy, ExternalLink, FileText, Link2, Mail, MapPin, MessageCircle, Phone, RefreshCw, RotateCcw, Search,
+  Ban, ClipboardList, Copy, ExternalLink, FileText, Link2, Mail, MapPin, MessageCircle, Phone, RefreshCw, RotateCcw, Search, Snowflake,
 } from "@/lib/icons";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import {
@@ -87,6 +87,7 @@ export default function PedidosOrcamento() {
   useEffect(() => { setObs(aberto?.observacao_interna || ""); setDescartando(false); setMotivo(""); }, [aberto?.id]);
 
   const link = token ? buildPublicAppUrl(`/pedir-orcamento/${token}`) : null;
+  const calculadora = token ? buildPublicAppUrl(`/calculadora-btu/${token}`) : null;
 
   const gerarLink = async (trocar = false) => {
     if (trocar && !confirm("Trocar o link? O link antigo deixa de funcionar.")) return;
@@ -177,6 +178,26 @@ export default function PedidosOrcamento() {
           )}
         </CardContent>
       </Card>
+
+      {calculadora && (
+        <Card>
+          <CardContent className="p-4 flex flex-col gap-3 md:flex-row md:items-center">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600"><Snowflake className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-sm">Calculadora de BTU</p>
+              <p className="text-xs text-muted-foreground">A pessoa descobre o tamanho do ar-condicionado e, no final, pede o orçamento de instalação já com a conta pronta.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 md:max-w-[560px]">
+              <Input readOnly value={calculadora} onFocus={(e) => e.currentTarget.select()} className="h-9 w-full font-mono text-xs md:w-72" />
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => copiar(calculadora)}><Copy className="h-4 w-4" /> Copiar</Button>
+              <Button size="sm" variant="outline" className="gap-1.5" asChild>
+                <a href={`https://wa.me/?text=${encodeURIComponent(`Descubra quantos BTUs o seu ambiente precisa: ${calculadora}`)}`} target="_blank" rel="noopener"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+              </Button>
+              <Button size="sm" variant="ghost" asChild><a href={calculadora} target="_blank" rel="noopener" title="Abrir"><ExternalLink className="h-4 w-4" /></a></Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Novos" tone="atencao" destacar={conta(["novo"]) > 0} value={conta(["novo"])} detalhe="Ainda sem O.S." onClick={() => setFiltro("novo")} />

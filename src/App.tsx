@@ -65,6 +65,7 @@ const NovidadesAdmin = lazyPage(() => import("@/pages/NovidadesAdmin"));
 const OrcamentosEnviados = lazyPage(() => import("@/pages/OrcamentosEnviados"));
 const Clientes = lazyPage(() => import("@/pages/Clientes"));
 const PedirOrcamento = lazyPage(() => import("@/pages/PedirOrcamento"));
+const CalculadoraBtu = lazyPage(() => import("@/pages/CalculadoraBtu"));
 const AcompanharPedido = lazyPage(() => import("@/pages/AcompanharPedido"));
 const Estoque = lazyPage(() => import("@/pages/Estoque"));
 const CentralPlanejamento = lazyPage(() => import("@/pages/CentralPlanejamento"));
@@ -195,6 +196,7 @@ const App = () => (
             <Route path="/os/:id" element={<OSPublica />} />
             <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
             <Route path="/pedir-orcamento/:token" element={<PedirOrcamento />} />
+            <Route path="/calculadora-btu/:token" element={<CalculadoraBtu />} />
             <Route path="/acompanhar-pedido/:token" element={<AcompanharPedido />} />
             <Route path="/cliente/:token" element={<PortalDoCliente />} />
             <Route path="*" element={<NotFound />} />
