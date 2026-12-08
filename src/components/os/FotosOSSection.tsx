@@ -3,6 +3,7 @@ import { Camera, Loader2, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { MarcarFoto } from "@/components/os/MarcarFoto";
 
 const MAX_PHOTOS = Infinity;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -130,6 +131,7 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
     }, []);
 
     const totalCount = photos.length + local.length;
+    const [paraMarcar, setParaMarcar] = useState<{ file: File; momento: Momento } | null>(null);
 
     const handlePick = async (e: React.ChangeEvent<HTMLInputElement>, momento: Momento) => {
       if (!e.target.files?.length) return;
@@ -145,14 +147,18 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
         e.target.value = "";
         return;
       }
+      // Antes de enviar, abre "Marcar na foto" (setas, círculos); dá para enviar sem marcar
+      setParaMarcar({ file, momento });
+      e.target.value = "";
+    };
 
+    const enviarFoto = async (file: File, momento: Momento) => {
       // Buffer mode: O.S. ainda não existe
       if (!osId) {
         setLocal((prev) => [
           ...prev,
           { _localId: next_local_id(), file, preview_url: URL.createObjectURL(file), momento },
         ]);
-        e.target.value = "";
         return;
       }
 
@@ -161,7 +167,6 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
       if (!session?.user) {
         toast({ title: "Usuário não autenticado", variant: "destructive" });
         setUploading(false);
-        e.target.value = "";
         return;
       }
       const { data: profile } = await supabase
@@ -172,7 +177,6 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
       if (!profile?.id) {
         toast({ title: "Perfil não encontrado", variant: "destructive" });
         setUploading(false);
-        e.target.value = "";
         return;
       }
       const filePath = `${osId}/photos/${Date.now()}_${file.name}`;
@@ -182,7 +186,6 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
       if (uploadError) {
         toast({ title: "Erro no upload", description: uploadError.message, variant: "destructive" });
         setUploading(false);
-        e.target.value = "";
         return;
       }
       const { error: insertError } = await supabase
@@ -201,7 +204,6 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
         fetchPhotos();
       }
       setUploading(false);
-      e.target.value = "";
     };
 
     const handleDelete = async (photo: OsPhoto) => {
@@ -313,6 +315,11 @@ const FotosOSSection = forwardRef<FotosOSSectionHandle, FotosOSSectionProps>(
             ))}
           </div>
         )}
+        <MarcarFoto
+          arquivo={paraMarcar?.file ?? null}
+          onCancelar={() => setParaMarcar(null)}
+          onConfirmar={(f) => { const m = paraMarcar?.momento ?? null; setParaMarcar(null); enviarFoto(f, m); }}
+        />
       </div>
     );
   },
