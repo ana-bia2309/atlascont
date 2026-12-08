@@ -19,11 +19,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Ban, ClipboardList, Copy, ExternalLink, FileText, Link2, Mail, MessageCircle, Phone, RefreshCw, RotateCcw, Search,
+  Ban, ClipboardList, Copy, ExternalLink, FileText, Link2, Mail, MapPin, MessageCircle, Phone, RefreshCw, RotateCcw, Search,
 } from "@/lib/icons";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import {
-  STATUS_PEDIDO, URGENCIA, prioridadeDaUrgencia, telefoneWhatsApp, type PedidoOrcamento, type StatusPedido,
+  CONTATO, PERIODO, STATUS_PEDIDO, URGENCIA, enderecoEmLinha, linkMapa, prioridadeDaUrgencia, telefoneWhatsApp,
+  type PedidoOrcamento, type StatusPedido,
 } from "@/lib/pedidoOrcamento";
 import { cn } from "@/lib/utils";
 
@@ -126,9 +127,11 @@ export default function PedidosOrcamento() {
     const cabecalho = [
       `Pedido de orçamento ${p.codigo}`,
       `Cliente: ${p.nome}${p.empresa_cliente ? ` — ${p.empresa_cliente}` : ""}${p.documento ? ` (${p.documento})` : ""}`,
-      `Contato: ${p.telefone} · ${p.email}`,
-      `Endereço: ${p.endereco}`,
-    ].join("\n");
+      `Contato: ${p.telefone} · ${p.email}${p.contato_preferido ? ` (prefere ${CONTATO[p.contato_preferido]})` : ""}`,
+      `Endereço: ${enderecoEmLinha(p)}${p.tipo_imovel ? ` · ${p.tipo_imovel}` : ""}`,
+      p.periodo_visita?.length ? `Visita: ${p.periodo_visita.map((x) => PERIODO[x]).join(", ")}` : "",
+      p.prazo_desejado ? `Precisa até: ${p.prazo_desejado.split("-").reverse().join("/")}` : "",
+    ].filter(Boolean).join("\n");
     sessionStorage.setItem("pedido_orcamento_prefill", JSON.stringify({
       pedido_id: p.id,
       descricao: `${cabecalho}\n\n${p.descricao}`,
@@ -221,7 +224,7 @@ export default function PedidosOrcamento() {
                 <TableCell className="font-mono font-medium text-primary">{p.codigo}</TableCell>
                 <TableCell>
                   <div className="font-medium">{p.nome}</div>
-                  <div className="text-xs text-muted-foreground">{p.empresa_cliente || p.telefone}</div>
+                  <div className="text-xs text-muted-foreground">{p.empresa_cliente || p.telefone}{p.cidade ? ` · ${p.bairro ? `${p.bairro}, ` : ""}${p.cidade}/${p.uf}` : ""}</div>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   <div className="line-clamp-2 text-sm">{p.descricao}</div>
@@ -255,8 +258,21 @@ export default function PedidosOrcamento() {
               <div className="space-y-4 text-sm">
                 <div className="rounded-lg border p-3 space-y-1">
                   <p className="font-semibold">{aberto.nome}{aberto.empresa_cliente ? ` — ${aberto.empresa_cliente}` : ""}</p>
-                  {aberto.documento && <p className="text-muted-foreground">CPF/CNPJ: {aberto.documento}</p>}
-                  <p className="text-muted-foreground">{aberto.endereco}</p>
+                  {aberto.documento && <p className="text-muted-foreground">{aberto.tipo_pessoa === "juridica" ? "CNPJ" : aberto.tipo_pessoa === "fisica" ? "CPF" : "CPF/CNPJ"}: {aberto.documento}</p>}
+                  <p className="text-muted-foreground flex items-start gap-1.5">
+                    <MapPin className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>
+                      {enderecoEmLinha(aberto)}{aberto.tipo_imovel ? ` · ${aberto.tipo_imovel}` : ""}{" "}
+                      <a href={linkMapa(enderecoEmLinha(aberto))} target="_blank" rel="noopener" className="text-primary hover:underline whitespace-nowrap">ver no mapa</a>
+                    </span>
+                  </p>
+                  {(aberto.contato_preferido || aberto.periodo_visita?.length || aberto.prazo_desejado) && (
+                    <p className="text-xs text-muted-foreground">
+                      {[aberto.contato_preferido && `Prefere contato por ${CONTATO[aberto.contato_preferido]}`,
+                        aberto.periodo_visita?.length && `Visita: ${aberto.periodo_visita.map((x) => PERIODO[x]).join(", ")}`,
+                        aberto.prazo_desejado && `Precisa até ${aberto.prazo_desejado.split("-").reverse().join("/")}`].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2 pt-1.5">
                     <Button size="sm" variant="outline" className="gap-1.5" asChild>
                       <a href={`https://wa.me/${telefoneWhatsApp(aberto.telefone)}`} target="_blank" rel="noopener"><MessageCircle className="h-4 w-4" /> {aberto.telefone}</a>

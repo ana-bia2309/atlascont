@@ -4,6 +4,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { StatusTone } from "@/components/ui/status-dot";
+import { cnpjValido, cpfValido, soDigitos, UFS } from "@/lib/formatosBR";
 
 export type StatusPedido = "novo" | "em_orcamento" | "enviado" | "aprovado" | "recusado" | "descartado";
 export type Urgencia = "sem_pressa" | "normal" | "urgente";
@@ -25,6 +26,18 @@ export type PedidoOrcamento = {
   os_id: string | null;
   observacao_interna: string | null;
   motivo_descarte: string | null;
+  tipo_pessoa?: "fisica" | "juridica" | null;
+  cep?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+  tipo_imovel?: string | null;
+  contato_preferido?: Contato | null;
+  periodo_visita?: Periodo[];
+  prazo_desejado?: string | null;
   created_at: string;
   atualizado_em: string;
 };
@@ -48,22 +61,70 @@ export const URGENCIA: Record<Urgencia, string> = {
 export const prioridadeDaUrgencia = (u: Urgencia) => (u === "urgente" ? "Alta" : u === "sem_pressa" ? "Baixa" : "Média");
 
 export const TIPOS_SERVICO = ["Climatização", "Elétrica", "Hidráulica", "Civil", "Outros"];
+export const TIPOS_IMOVEL = ["Casa", "Apartamento", "Condomínio", "Comercial", "Indústria", "Órgão público"];
+
+export type Contato = "whatsapp" | "ligacao" | "email";
+export const CONTATO: Record<Contato, string> = { whatsapp: "WhatsApp", ligacao: "Ligação", email: "E-mail" };
+
+export type Periodo = "manha" | "tarde" | "sabado";
+export const PERIODO: Record<Periodo, string> = { manha: "Manhã", tarde: "Tarde", sabado: "Sábado" };
 
 export type FormPedido = {
+  tipo_pessoa: "fisica" | "juridica";
   nome: string; empresa: string; documento: string; email: string; telefone: string;
-  endereco: string; tipo: string; urgencia: Urgencia; descricao: string; aceite: boolean;
+  contato_preferido: Contato;
+  cep: string; logradouro: string; numero: string; sem_numero: boolean; complemento: string;
+  bairro: string; cidade: string; uf: string; tipo_imovel: string;
+  tipo: string; urgencia: Urgencia; descricao: string;
+  periodo_visita: Periodo[]; prazo_desejado: string;
+  aceite: boolean;
 };
 
-/** Confere o formulário antes de enviar. Devolve a primeira mensagem de erro (ou null). */
-export function validarPedido(f: FormPedido): string | null {
-  if (f.nome.trim().length < 2) return "Informe o seu nome.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return "Informe um e-mail válido.";
-  if (f.telefone.replace(/\D/g, "").length < 10) return "Informe um telefone com DDD.";
-  if (f.endereco.trim().length < 5) return "Informe o endereço onde o serviço será feito.";
-  if (f.descricao.trim().length < 10) return "Conte com um pouco mais de detalhe o que você precisa.";
-  if (!f.aceite) return "Confirme que a empresa pode usar seus dados para responder ao pedido.";
-  return null;
+export const FORM_VAZIO: FormPedido = {
+  tipo_pessoa: "fisica", nome: "", empresa: "", documento: "", email: "", telefone: "", contato_preferido: "whatsapp",
+  cep: "", logradouro: "", numero: "", sem_numero: false, complemento: "", bairro: "", cidade: "", uf: "", tipo_imovel: "",
+  tipo: "", urgencia: "normal", descricao: "", periodo_visita: [], prazo_desejado: "", aceite: false,
+};
+
+export type ErrosPedido = Partial<Record<keyof FormPedido, string>>;
+
+/** Confere o formulário antes de enviar. Devolve os erros por campo (vazio = tudo certo). */
+export function validarPedido(f: FormPedido, hoje: Date = new Date()): ErrosPedido {
+  const e: ErrosPedido = {};
+  if (f.nome.trim().length < 2) e.nome = "Informe o seu nome.";
+  if (f.tipo_pessoa === "juridica" && f.empresa.trim().length < 2) e.empresa = "Informe o nome da empresa ou do condomínio.";
+  const doc = soDigitos(f.documento);
+  if (doc) {
+    if (f.tipo_pessoa === "fisica" && !cpfValido(doc)) e.documento = "CPF inválido. Confira os números.";
+    if (f.tipo_pessoa === "juridica" && !cnpjValido(doc)) e.documento = "CNPJ inválido. Confira os números.";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = "Informe um e-mail válido.";
+  const tel = soDigitos(f.telefone);
+  if (tel.length < 10 || tel.length > 11) e.telefone = "Informe o telefone com DDD.";
+  if (soDigitos(f.cep).length !== 8) e.cep = "Informe o CEP com 8 números.";
+  if (f.logradouro.trim().length < 3) e.logradouro = "Informe a rua.";
+  if (!f.sem_numero && !f.numero.trim()) e.numero = "Informe o número.";
+  if (f.bairro.trim().length < 2) e.bairro = "Informe o bairro.";
+  if (f.cidade.trim().length < 2) e.cidade = "Informe a cidade.";
+  if (!UFS.includes(f.uf.trim().toUpperCase())) e.uf = "Escolha a UF.";
+  if (f.descricao.trim().length < 10) e.descricao = "Conte com um pouco mais de detalhe o que você precisa.";
+  if (f.prazo_desejado) {
+    const d = new Date(`${f.prazo_desejado}T23:59:59`);
+    if (isNaN(d.getTime()) || d < hoje) e.prazo_desejado = "Escolha uma data a partir de hoje.";
+  }
+  if (!f.aceite) e.aceite = "Confirme que a empresa pode usar seus dados para responder ao pedido.";
+  return e;
 }
+
+/** Endereço numa linha, como aparece na O.S. */
+export function enderecoEmLinha(p: Pick<PedidoOrcamento, "endereco" | "logradouro" | "numero" | "complemento" | "bairro" | "cidade" | "uf" | "cep">): string {
+  if (!p.logradouro) return p.endereco;
+  const cep = soDigitos(p.cep || "");
+  return `${[p.logradouro, p.numero, p.complemento].filter(Boolean).join(", ")} — ${p.bairro}, ${p.cidade}/${p.uf}${cep.length === 8 ? ` — CEP ${cep.slice(0, 5)}-${cep.slice(5)}` : ""}`;
+}
+
+/** Link do Google Maps para o endereço */
+export const linkMapa = (endereco: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`;
 
 /** (61) 99999-0000 → 5561999990000, para abrir o WhatsApp */
 export function telefoneWhatsApp(tel: string): string {
@@ -79,10 +140,11 @@ export const empresaDoLink = async (token: string) => {
 };
 
 export async function enviarPedido(token: string, f: FormPedido, fotos: string[]) {
-  const { data, error } = await (supabase as any).rpc("enviar_pedido_orcamento", {
-    p_token: token, p_nome: f.nome, p_empresa: f.empresa, p_documento: f.documento, p_email: f.email,
-    p_telefone: f.telefone, p_endereco: f.endereco, p_tipo: f.tipo || null, p_urgencia: f.urgencia,
-    p_descricao: f.descricao, p_fotos: fotos,
+  const { aceite: _a, sem_numero, ...dados } = f;
+  const { data, error } = await (supabase as any).rpc("enviar_pedido_orcamento_v2", {
+    p_token: token,
+    p_dados: { ...dados, numero: sem_numero ? "S/N" : f.numero, empresa: f.tipo_pessoa === "juridica" ? f.empresa : "", uf: f.uf.toUpperCase() },
+    p_fotos: fotos,
   });
   if (error) throw new Error(error.message || "Não foi possível enviar. Tente de novo.");
   return data as { codigo: string };
