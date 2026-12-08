@@ -55,6 +55,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
+import { OPCOES_GARANTIA, avisoGarantia, textoDias, textoGarantia, type GarantiaOS } from "@/lib/garantias";
 import { aplicarModelo, modeloDaOS, normalizarMateriais, resumoModelo, type MaterialModelo, type ModeloOS } from "@/lib/modelosOs";
 import { exportarExcel } from "@/lib/docStyle";
 import SignatureCanvas from "react-signature-canvas";
@@ -777,6 +778,43 @@ export default function OrdensServico() {
   const [formColaboradores, setFormColaboradores] = useState<string[]>([]);
   // Empresa terceirizada que executa a O.S. (Cadastros › Fornecedores)
   const [fornecedorId, setFornecedorId] = useState("");
+  // Garantia do serviço: "" = padrão da empresa; "0" = sem garantia
+  const [garantiaDias, setGarantiaDias] = useState("");
+  const [garantiaPadrao, setGarantiaPadrao] = useState(90);
+  useEffect(() => {
+    if (!companyId) return;
+    (supabase as any).from("companies").select("garantia_padrao_dias").eq("id", companyId).maybeSingle()
+      .then(({ data }: any) => { if (data?.garantia_padrao_dias != null) setGarantiaPadrao(data.garantia_padrao_dias); });
+  }, [companyId]);
+  // O equipamento escolhido ainda está na garantia de outro serviço?
+  const [garantiaAtivo, setGarantiaAtivo] = useState<GarantiaOS | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setGarantiaAtivo(null);
+    if (!dialogOpen || editing || !ativoIds[0]) return;
+    (supabase as any).rpc("garantia_do_ativo", { p_ativo: ativoIds[0] })
+      .then(({ data }: any) => { if (vivo) setGarantiaAtivo((data as GarantiaOS[] | null)?.[0] || null); });
+    return () => { vivo = false; };
+  }, [dialogOpen, editing, ativoIds]);
+  // Detalhes: esta O.S. é retrabalho de outra (voltou na garantia)?
+  const [origemRetrabalho, setOrigemRetrabalho] = useState<GarantiaOS | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setOrigemRetrabalho(null);
+    if (!viewing || !(viewing as any).retrabalho_de) return;
+    (supabase as any).rpc("origem_retrabalho", { p_os: viewing.id })
+      .then(({ data }: any) => { if (vivo) setOrigemRetrabalho((data as GarantiaOS[] | null)?.[0] || null); });
+    return () => { vivo = false; };
+  }, [viewing?.id, (viewing as any)?.retrabalho_de]);
+  const naoERetrabalho = async () => {
+    if (!viewing) return;
+    const { error } = await (supabase as any).from("ordens_servico").update({ retrabalho_de: null }).eq("id", viewing.id);
+    if (error) { toast({ title: "Não foi possível desmarcar", description: error.message, variant: "destructive" }); return; }
+    setViewing({ ...(viewing as any), retrabalho_de: null });
+    setOrigemRetrabalho(null);
+    toast({ title: "Desmarcado", description: "Esta O.S. não conta mais como retrabalho." });
+    fetchData();
+  };
   const [fornecedoresOpcoes, setFornecedoresOpcoes] = useState<{ id: string; nome: string; categorias: string[] }[]>([]);
   useEffect(() => {
     (supabase as any).rpc("fornecedores_opcoes").then(({ data }: any) => setFornecedoresOpcoes(data || []));
@@ -832,6 +870,7 @@ export default function OrdensServico() {
     setPedidoOrcamentoId(null);
     setNumeroOsExterno("");
     setFornecedorId("");
+    setGarantiaDias("");
     setModeloAplicado(null); setModeloMateriais([]); setModeloAtividades([]);
   };
 
@@ -865,6 +904,7 @@ export default function OrdensServico() {
     setTipoServico((os as any).tipo_servico || "");
     setNaturezaServico((os as any).natureza_servico || "");
     setFornecedorId((os as any).fornecedor_id || "");
+    setGarantiaDias((os as any).garantia_dias != null ? String((os as any).garantia_dias) : "");
     // Load responsáveis and colaboradores for this OS
     setNumeroOsExterno((os as any).numero_os_externo || "");
     Promise.all([
@@ -1157,6 +1197,7 @@ export default function OrdensServico() {
       responsible_user_id: formResponsaveis.length > 0 ? formResponsaveis[0] : null,
       numero_os_externo: numeroOsExterno.trim() || null,
       fornecedor_id: fornecedorId || null,
+      garantia_dias: garantiaDias === "" ? null : Number(garantiaDias),
     };
 
     // Auto-calculate SLA deadline
@@ -2440,6 +2481,14 @@ export default function OrdensServico() {
                 </p>
               )}
 
+              {!editing && garantiaAtivo && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                  <p className="font-semibold">Este equipamento está na garantia</p>
+                  <p className="mt-0.5">{avisoGarantia(garantiaAtivo)} Antes de gastar de novo, acione quem fez o serviço.</p>
+                  <p className="mt-1 text-xs opacity-80">Ao salvar, esta O.S. fica marcada como retrabalho da {garantiaAtivo.codigo_os || "anterior"} (dá para desmarcar nos detalhes).</p>
+                </div>
+              )}
+
               {!editing && modeloAplicado && (
                 <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -2636,8 +2685,9 @@ export default function OrdensServico() {
                       />
                     )}
                   </div>
-                  {fornecedoresOpcoes.length > 0 && (
-                    <div className="mt-4 space-y-1.5 sm:max-w-[50%] sm:pr-2">
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {fornecedoresOpcoes.length > 0 && (
+                      <div className="space-y-1.5">
                       <label className="text-sm font-medium">Empresa terceirizada <span className="font-normal text-muted-foreground">(opcional)</span></label>
                       <Select value={fornecedorId || "__none__"} onValueChange={(v) => setFornecedorId(v === "__none__" ? "" : v)} disabled={isTecnico && !!editing}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
@@ -2646,8 +2696,22 @@ export default function OrdensServico() {
                           {fornecedoresOpcoes.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}{f.categorias?.length ? ` · ${f.categorias[0]}` : ""}</SelectItem>)}
                         </SelectContent>
                       </Select>
+                      </div>
+                    )}
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium">Garantia do serviço</label>
+                      <Select value={garantiaDias === "" ? "__padrao__" : garantiaDias} onValueChange={(v) => setGarantiaDias(v === "__padrao__" ? "" : v)} disabled={isTecnico && !!editing}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__padrao__">Padrão da empresa ({textoDias(garantiaPadrao)})</SelectItem>
+                          {OPCOES_GARANTIA.map((d) => <SelectItem key={d} value={String(d)}>{d === 0 ? "Sem garantia" : textoDias(d)}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {editing?.status === "Concluída" && (editing as any).garantia_ate && (
+                        <p className="text-xs text-muted-foreground">Na garantia até {fmtDate((editing as any).garantia_ate)}.</p>
+                      )}
                     </div>
-                  )}
+                  </div>
                   {avisosCertificacao.length > 0 && (
                     <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                       <p className="font-medium">Certificação vencida na equipe escolhida</p>
@@ -2954,6 +3018,17 @@ export default function OrdensServico() {
               </div>
             </div>
           </DialogHeader>
+          {viewing && origemRetrabalho && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-semibold">Retrabalho: o equipamento voltou dentro da garantia</p>
+                {can("painel_os.editar") && (
+                  <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={naoERetrabalho}>Não é retrabalho</Button>
+                )}
+              </div>
+              <p className="mt-0.5">{avisoGarantia(origemRetrabalho)}</p>
+            </div>
+          )}
           {viewing && (
             <div className="space-y-3 py-2 text-sm">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
@@ -2987,6 +3062,9 @@ export default function OrdensServico() {
                 <div><span className="text-muted-foreground">Prazo:</span> <span className="font-medium">{fmtDate(viewing.prazo)}</span></div>
                 <div><span className="text-muted-foreground">Início:</span> <span className="font-medium">{fmtDate(viewing.data_inicio)}</span></div>
                 <div><span className="text-muted-foreground">Término:</span> <span className="font-medium">{fmtDate(viewing.data_termino)}</span></div>
+                {viewing.status === "Concluída" && (
+                  <div><span className="text-muted-foreground">Garantia:</span> <span className="font-medium">{textoGarantia((viewing as any).garantia_ate)}</span></div>
+                )}
                 <div><span className="text-muted-foreground">Custo Total:</span> <span className="font-semibold text-primary">{viewing.custo_total ? `R$ ${Number(viewing.custo_total).toFixed(2)}` : "—"}</span></div>
                 <div className="flex items-start gap-2">
                   <span className="text-muted-foreground shrink-0">Ativo(s):</span>

@@ -43,6 +43,11 @@ export const PERMISSION_SCREENS = [
   actions: ["visualizar", "criar", "editar", "excluir"],
 },
 {
+  screen: "garantias",
+  label: "Garantias e reincidência",
+  actions: ["visualizar", "editar"],
+},
+{
   screen: "modelos_os",
   label: "Modelos de O.S.",
   actions: ["visualizar", "editar"],
@@ -250,6 +255,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/modo-tv": "painel_os",
   "/programacao-semana": "painel_os",
   "/modelos-os": "modelos_os",
+  "/garantias": "garantias",
   "/plantas": "plantas",
   "/certificacoes": "certificacoes",
   "/fornecedores": "fornecedores",

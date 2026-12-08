@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, Clock, CalendarClock, Bell } from "@/lib/icons";
+import { AlertTriangle, Clock, CalendarClock, Bell, Repeat } from "@/lib/icons";
 import { isToday, isBefore, startOfDay, format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { isFinishedStatus } from "@/lib/os-status";
@@ -51,6 +51,7 @@ export default function AlertsPanel({
   blocoMap,
   documentos = [],
   certificacoes = [],
+  reincidentes = [],
 }: {
   osRows: OsRow[];
   atividades: AtividadeRow[];
@@ -59,6 +60,8 @@ export default function AlertsPanel({
   documentos?: { tipo: string; data_validade: string | null; alertar_dias: number | null; bloco_id: string | null }[];
   /** Certificações da equipe (só a mais recente de cada tipo por pessoa), com o nome da pessoa */
   certificacoes?: { nome: string; tipo: string; data_validade: string | null; alertar_dias: number | null }[];
+  /** Equipamentos com 3+ O.S. em 60 dias (Garantias e reincidência) */
+  reincidentes?: { nome: string; qtd: number }[];
 }) {
   const navigate = useNavigate();
 
@@ -226,8 +229,19 @@ export default function AlertsPanel({
       });
     }
 
+    // Equipamentos que quebram sempre: 3 ou mais O.S. em 60 dias
+    if (reincidentes.length > 0) {
+      result.push({
+        type: "warning",
+        icon: Repeat,
+        title: `${reincidentes.length} equipamento${reincidentes.length === 1 ? "" : "s"} com O.S. repetidas`,
+        detail: reincidentes.slice(0, 3).map((r) => `${r.nome}: ${r.qtd} O.S. em 60 dias`).join(" • ") + (reincidentes.length > 3 ? ` e mais ${reincidentes.length - 3}` : "") + " — vale avaliar a causa ou a troca",
+        to: "/garantias",
+      });
+    }
+
     return result;
-  }, [osRows, atividades, cronogramas, blocoMap, documentos, certificacoes]);
+  }, [osRows, atividades, cronogramas, blocoMap, documentos, certificacoes, reincidentes]);
 
   if (alerts.length === 0) {
     return (

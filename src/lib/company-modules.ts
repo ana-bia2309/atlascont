@@ -20,7 +20,7 @@ export const COMPANY_MODULES: CompanyModule[] = [
     description: "Painel de O.S., cronogramas, preventivas, chamados, relatórios, SLA e histórico",
     menuKey: "menu.os",
     screens: [
-      "painel_os", "minhas_os", "modelos_os", "cronogramas", "preventivas", "checklist_templates",
+      "painel_os", "minhas_os", "modelos_os", "garantias", "cronogramas", "preventivas", "checklist_templates",
       "ordens_preventivas", "relatorios", "relatorio_hh", "sla", "chamados_os",
       "chamados_externos", "avaliacoes", "documentos", "pmoc",
     ],

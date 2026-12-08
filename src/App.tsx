@@ -63,6 +63,7 @@ const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
 const ProgramacaoSemana = lazyPage(() => import("@/pages/ProgramacaoSemana"));
 const ModelosOS = lazyPage(() => import("@/pages/ModelosOS"));
 const PlantaBaixa = lazyPage(() => import("@/pages/PlantaBaixa"));
+const Garantias = lazyPage(() => import("@/pages/Garantias"));
 const Fornecedores = lazyPage(() => import("@/pages/Fornecedores"));
 const Certificacoes = lazyPage(() => import("@/pages/Certificacoes"));
 const UsoIA = lazyPage(() => import("@/pages/UsoIA"));
@@ -182,6 +183,7 @@ const App = () => (
               <Route path="/programacao-semana" element={<ProgramacaoSemana />} />
               <Route path="/modelos-os" element={<ModelosOS />} />
               <Route path="/plantas" element={<PlantaBaixa />} />
+              <Route path="/garantias" element={<Garantias />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/documentos" element={<Documentos />} />

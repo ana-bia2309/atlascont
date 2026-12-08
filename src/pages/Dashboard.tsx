@@ -156,6 +156,7 @@ export default function Dashboard() {
   const [cronogramasList, setCronogramasList] = useState<any[]>([]);
   const [documentosAlerta, setDocumentosAlerta] = useState<any[]>([]);
   const [certificacoesAlerta, setCertificacoesAlerta] = useState<any[]>([]);
+  const [reincidentesAlerta, setReincidentesAlerta] = useState<{ nome: string; qtd: number }[]>([]);
   const [gastosPorOs, setGastosPorOs] = useState<{ osId: string; codigoOs: string; equipamentos: string; total: number }[]>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, string>>(new Map());
   const [ordensPreventivasCount, setOrdensPreventivasCount] = useState(0);
@@ -172,6 +173,9 @@ export default function Dashboard() {
       .then(({ data }: any) => setCertificacoesAlerta(
         atuaisPorPessoa(data || []).map((c: any) => ({ nome: c.profiles?.nome || "Técnico", tipo: c.tipo, data_validade: c.data_validade, alertar_dias: c.alertar_dias })),
       ));
+    // Equipamentos com O.S. repetidas (3+ em 60 dias)
+    (supabase as any).rpc("equipamentos_reincidentes", { p_dias: 60, p_minimo: 3 })
+      .then(({ data }: any) => setReincidentesAlerta((data || []).map((r: any) => ({ nome: r.nome, qtd: r.qtd }))));
   }, [companyId]);
 
   const fetchStats = useCallback(async () => {
@@ -635,7 +639,7 @@ useRealtime(
             </div>
           )}
 
-          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} certificacoes={certificacoesAlerta} />
+          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} certificacoes={certificacoesAlerta} reincidentes={reincidentesAlerta} />
           <InsightsPanel rows={rawRows} blocoMap={blocoMap} />
           <InvestigadorAutomatico />
 
