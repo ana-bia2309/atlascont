@@ -11,6 +11,7 @@ import { logActivity } from "@/lib/activity-log";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { BoasVindasDialog } from "@/components/BoasVindasDialog";
+import { Novidades } from "@/components/Novidades";
 import { useUserRole } from "@/hooks/use-user-role";
 import { useCompany } from "@/hooks/use-company";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -287,6 +288,7 @@ return (
           <header className="sticky top-0 z-40 h-12 flex items-center border-b border-border px-2 gap-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
             <SidebarTrigger />
             <div className="flex-1" />
+            <Novidades />
             <GlobalSearch />
             <button
               onClick={() => setDark(d => !d)}

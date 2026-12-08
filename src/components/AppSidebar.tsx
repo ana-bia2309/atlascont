@@ -2,7 +2,7 @@ import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
-  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox,
+  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles,
 } from "@/lib/icons";
 
 import { usePendingCounts } from "@/hooks/use-pending-counts";
@@ -527,6 +527,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                   <SidebarTopItem item={{ title: "Gerenciar Empresas", url: "/gerenciar-empresas", icon: Building2, iconColor: "#6366F1" }} collapsed={collapsed} />
                   <SidebarTopItem item={{ title: "Erros do sistema", url: "/erros-sistema", icon: Bug, iconColor: "#6366F1" }} collapsed={collapsed} />
+                  <SidebarTopItem item={{ title: "Novidades", url: "/novidades-admin", icon: Sparkles, iconColor: "#6366F1" }} collapsed={collapsed} />
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
