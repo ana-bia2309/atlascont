@@ -60,6 +60,7 @@ const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
 const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
 const MuralAvisos = lazyPage(() => import("@/pages/MuralAvisos"));
 const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
+const Fornecedores = lazyPage(() => import("@/pages/Fornecedores"));
 const Certificacoes = lazyPage(() => import("@/pages/Certificacoes"));
 const UsoIA = lazyPage(() => import("@/pages/UsoIA"));
 const ResumoMes = lazyPage(() => import("@/pages/ResumoMes"));
@@ -174,6 +175,7 @@ const App = () => (
               <Route path="/resumo-mes" element={<ResumoMes />} />
               <Route path="/uso-ia" element={<UsoIA />} />
               <Route path="/certificacoes" element={<Certificacoes />} />
+              <Route path="/fornecedores" element={<Fornecedores />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/documentos" element={<Documentos />} />

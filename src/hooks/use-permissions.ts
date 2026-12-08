@@ -120,6 +120,11 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "analisar"],
   },
   {
+    screen: "fornecedores",
+    label: "Cadastros — Fornecedores",
+    actions: ["visualizar", "editar"],
+  },
+  {
     screen: "certificacoes",
     label: "Cadastros — Certificações da equipe",
     actions: ["visualizar", "editar"],
@@ -234,6 +239,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/pedidos-orcamento": "pedidos_orcamento",
   "/modo-tv": "painel_os",
   "/certificacoes": "certificacoes",
+  "/fornecedores": "fornecedores",
   "/resumo-mes": "relatorios",
   "/orcamentos-enviados": "orcamentos_enviados",
   "/clientes": "clientes",

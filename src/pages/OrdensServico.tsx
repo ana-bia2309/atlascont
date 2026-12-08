@@ -770,6 +770,12 @@ export default function OrdensServico() {
   const [camposObrigatorios, setCamposObrigatorios] = useState<string[]>([]);
   const [formResponsaveis, setFormResponsaveis] = useState<string[]>([]);
   const [formColaboradores, setFormColaboradores] = useState<string[]>([]);
+  // Empresa terceirizada que executa a O.S. (Cadastros › Fornecedores)
+  const [fornecedorId, setFornecedorId] = useState("");
+  const [fornecedoresOpcoes, setFornecedoresOpcoes] = useState<{ id: string; nome: string; categorias: string[] }[]>([]);
+  useEffect(() => {
+    (supabase as any).rpc("fornecedores_opcoes").then(({ data }: any) => setFornecedoresOpcoes(data || []));
+  }, [companyId]);
   // Certificações vencidas da equipe (NR-10, NR-35, ASO…): aviso ao designar o técnico
   const [certVencidas, setCertVencidas] = useState<{ profile_id: string; tipo: string; data_validade: string }[]>([]);
   useEffect(() => {
@@ -807,6 +813,7 @@ export default function OrdensServico() {
     setChamadoExternoId(null);
     setPedidoOrcamentoId(null);
     setNumeroOsExterno("");
+    setFornecedorId("");
   };
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
@@ -822,6 +829,7 @@ export default function OrdensServico() {
     setAtivoIds((os as any).ativo_id ? [(os as any).ativo_id] : []);
     setTipoServico((os as any).tipo_servico || "");
     setNaturezaServico((os as any).natureza_servico || "");
+    setFornecedorId((os as any).fornecedor_id || "");
     // Load responsáveis and colaboradores for this OS
     setNumeroOsExterno((os as any).numero_os_externo || "");
     Promise.all([
@@ -1092,6 +1100,7 @@ export default function OrdensServico() {
       natureza_servico: naturezaServico || null,
       responsible_user_id: formResponsaveis.length > 0 ? formResponsaveis[0] : null,
       numero_os_externo: numeroOsExterno.trim() || null,
+      fornecedor_id: fornecedorId || null,
     };
 
     // Auto-calculate SLA deadline
@@ -2470,6 +2479,18 @@ export default function OrdensServico() {
                       />
                     )}
                   </div>
+                  {fornecedoresOpcoes.length > 0 && (
+                    <div className="mt-4 space-y-1.5 sm:max-w-[50%] sm:pr-2">
+                      <label className="text-sm font-medium">Empresa terceirizada <span className="font-normal text-muted-foreground">(opcional)</span></label>
+                      <Select value={fornecedorId || "__none__"} onValueChange={(v) => setFornecedorId(v === "__none__" ? "" : v)} disabled={isTecnico && !!editing}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">Equipe própria</SelectItem>
+                          {fornecedoresOpcoes.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}{f.categorias?.length ? ` · ${f.categorias[0]}` : ""}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   {avisosCertificacao.length > 0 && (
                     <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                       <p className="font-medium">Certificação vencida na equipe escolhida</p>
@@ -2697,6 +2718,9 @@ export default function OrdensServico() {
                         ? formResponsaveis.map(id => tecnicosOptions.find(t => t.id === id)?.nome || id).join(", ")
                         : "—"}
                     </div>
+                    {fornecedorId && (
+                      <div className="mt-1 text-xs text-muted-foreground">Empresa terceirizada: <span className="font-medium text-foreground">{fornecedoresOpcoes.find((f) => f.id === fornecedorId)?.nome || "—"}</span></div>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-2">

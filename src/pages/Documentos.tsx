@@ -31,6 +31,8 @@ type Documento = {
   id: string;
   bloco_id: string | null;
   ativo_id: string | null;
+  /** Documento de um fornecedor (contrato, seguro, certidão) */
+  fornecedores?: { nome: string } | null;
   tipo: string;
   titulo: string | null;
   numero: string | null;
@@ -75,7 +77,7 @@ export default function Documentos() {
     setLoading(true);
     const db = supabase as any;
     const [d, b, a] = await Promise.all([
-      db.from("documentos_prediais").select("*").eq("company_id", companyId).order("data_validade", { ascending: true, nullsFirst: false }),
+      db.from("documentos_prediais").select("*, fornecedores(nome)").eq("company_id", companyId).order("data_validade", { ascending: true, nullsFirst: false }),
       db.from("blocos").select("id, nome").eq("company_id", companyId).order("nome"),
       db.from("ativos").select("id, nome, codigo_identificacao, bloco_id").eq("company_id", companyId).neq("status", "excluído").order("nome"),
     ]);
@@ -302,7 +304,7 @@ export default function Documentos() {
                       <TableCell className="max-w-[340px]">
                         <div className="truncate font-medium">{d.tipo}</div>
                         <div className="truncate text-xs text-muted-foreground">
-                          {[d.titulo, d.numero && `nº ${d.numero}`, d.orgao_emissor].filter(Boolean).join(" · ") || "—"}
+                          {[d.fornecedores?.nome && `Fornecedor: ${d.fornecedores.nome}`, d.titulo, d.numero && `nº ${d.numero}`, d.orgao_emissor].filter(Boolean).join(" · ") || "—"}
                         </div>
                       </TableCell>
                       <TableCell className="text-sm">{nomeBloco(d.bloco_id)}</TableCell>
