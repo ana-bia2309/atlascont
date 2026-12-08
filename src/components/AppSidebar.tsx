@@ -2,7 +2,7 @@ import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
-  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles,
+  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv,
 } from "@/lib/icons";
 
 import { usePendingCounts } from "@/hooks/use-pending-counts";
@@ -57,6 +57,7 @@ const osGroup: MenuGroup = {
   items: [
     { title: "Painel de O.S.", url: "/ordens-servico", icon: ClipboardList, requiredPermission: "painel_os.visualizar" },
     { title: "Minhas Ordens de Serviço", url: "/minhas-ordens-servico", icon: User, requiredPermission: "minhas_os.visualizar" },
+    { title: "Modo TV", url: "/modo-tv", icon: Tv, requiredPermission: "painel_os.visualizar" },
     { title: "Cronogramas", url: "/cronogramas", icon: CalendarRange, iconColor: "#64748B", requiredPermission: "cronogramas.visualizar" },
     { title: "Chamados Externos", url: "/chamados-externos", icon: MessagesSquare, iconColor: "#F97316", requiredPermission: "chamados_externos.visualizar" },
     { title: "Mural e dicas do portal", url: "/mural-avisos", icon: Megaphone, iconColor: "#F59E0B", requiredPermission: "chamados_externos.visualizar" },
