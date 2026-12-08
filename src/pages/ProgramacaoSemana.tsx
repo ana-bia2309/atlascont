@@ -22,13 +22,21 @@ const COR_PRIORIDADE: Record<string, string> = {
   "Crítica": "border-l-red-500", Alta: "border-l-orange-500", "Média": "border-l-sky-500", Baixa: "border-l-zinc-400",
 };
 
-function Item({ i, onAbrir }: { i: ItemProgramacao; onAbrir: () => void }) {
+type Acesso = { id: string; tipo: string; item_id: string; situacao: "confirmado" | "outro_horario"; sugestao: string | null; observacao: string | null; nome: string | null; respondido_em: string; visto_em: string | null };
+
+function Item({ i, onAbrir, acesso }: { i: ItemProgramacao; onAbrir: () => void; acesso?: Acesso }) {
   return (
     <button type="button" onClick={onAbrir}
       className={cn("w-full rounded-md border border-l-4 bg-card px-2 py-1.5 text-left text-xs hover:bg-muted/50", COR_PRIORIDADE[i.prioridade || ""] || "border-l-zinc-300")}>
       <p className="font-mono text-[11px] text-muted-foreground">{i.codigo}{i.tipo === "preventiva" ? " · preventiva" : ""}</p>
       <p className="line-clamp-2 font-medium">{i.titulo}</p>
       {i.local && <p className="truncate text-muted-foreground">{i.local}</p>}
+      {acesso && (
+        <p className={cn("mt-0.5 truncate font-medium", acesso.situacao === "confirmado" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}
+          title={[acesso.sugestao, acesso.observacao, acesso.nome].filter(Boolean).join(" · ")}>
+          {acesso.situacao === "confirmado" ? "✓ Acesso confirmado" : `↻ Cliente pediu: ${acesso.sugestao || "outro horário"}`}
+        </p>
+      )}
     </button>
   );
 }
@@ -42,6 +50,8 @@ export default function ProgramacaoSemana() {
   const [tecnicos, setTecnicos] = useState<{ id: string; nome: string }[]>([]);
   const [filtro, setFiltro] = useState("__todos__");
   const [carregando, setCarregando] = useState(true);
+  // Respostas do cliente pelo portal (confirmou o acesso / pediu outro horário)
+  const [acessos, setAcessos] = useState<Map<string, Acesso>>(new Map());
 
   const carregar = useCallback(async () => {
     if (!companyId) return;
@@ -77,6 +87,8 @@ export default function ProgramacaoSemana() {
       })),
     ]);
     setTecnicos(((pr.data || []) as { id: string; nome: string }[]).filter((t) => t.nome && t.nome !== "Visitante"));
+    const { data: ac } = await db.from("agenda_acesso").select("id, tipo, item_id, situacao, sugestao, observacao, nome, respondido_em, visto_em").eq("company_id", companyId).limit(1000);
+    setAcessos(new Map(((ac || []) as Acesso[]).map((a) => [`${a.tipo}:${a.item_id}`, a])));
     setCarregando(false);
   }, [companyId]);
 
@@ -90,6 +102,17 @@ export default function ProgramacaoSemana() {
   const seg = new Date(`${semana}T12:00:00`);
   const rotuloSemana = `${format(seg, "dd/MM")} a ${format(addDays(seg, 6), "dd/MM/yyyy")}`;
   const mudarSemana = (dias: number) => setSemana(format(addDays(seg, dias), "yyyy-MM-dd"));
+
+  // Pedidos de outro horário ainda não vistos pela equipe
+  const pedidosHorario = useMemo(() => [...acessos.values()]
+    .filter((a) => a.situacao === "outro_horario" && !a.visto_em)
+    .map((a) => ({ a, item: itens.find((i) => i.id === a.item_id && i.tipo === a.tipo) }))
+    .filter((x) => x.item), [acessos, itens]);
+  const marcarVisto = async (a: Acesso) => {
+    const { error } = await (supabase as any).rpc("agenda_acesso_visto", { p_id: a.id });
+    if (error) { toast({ title: "Não foi possível marcar", description: error.message, variant: "destructive" }); return; }
+    setAcessos((m) => new Map(m).set(`${a.tipo}:${a.item_id}`, { ...a, visto_em: new Date().toISOString() }));
+  };
 
   const abrir = (i: ItemProgramacao) => navigate(i.tipo === "os" ? `/ordens-servico?os=${i.id}` : "/ordens-preventivas");
 
@@ -128,6 +151,22 @@ export default function ProgramacaoSemana() {
         description="O que cada técnico tem para fazer de segunda a domingo. Imprima ou mande pelo WhatsApp."
         actions={<Button className="gap-1.5" onClick={() => pdf(programacao)} disabled={!programacao.length}><Download className="h-4 w-4" /> PDF {filtro === "__todos__" ? "de todos" : ""}</Button>}
       />
+
+      {pedidosHorario.length > 0 && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Clientes pediram outro horário ({pedidosHorario.length})</p>
+          <p className="text-xs text-amber-800/80 dark:text-amber-200/70">Pelo portal do cliente. Remarque a data na O.S./preventiva: o cliente recebe a nova data na agenda dele.</p>
+          <div className="mt-2 space-y-1.5">
+            {pedidosHorario.map(({ a, item }) => (
+              <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-background px-3 py-2 text-sm">
+                <button type="button" className="font-medium hover:underline" onClick={() => abrir(item!)}>{item!.codigo} · {item!.titulo}</button>
+                <span className="text-muted-foreground">sugeriu <b className="text-foreground">{a.sugestao}</b>{a.nome ? ` (${a.nome})` : ""}{a.observacao ? ` — ${a.observacao}` : ""}</span>
+                <Button size="sm" variant="ghost" className="ml-auto h-7 text-xs" onClick={() => marcarVisto(a)}>Ok, visto</Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-1 rounded-lg border bg-card p-1">
@@ -169,13 +208,13 @@ export default function ProgramacaoSemana() {
                     {p.atrasadas.length > 0 && (
                       <div className="space-y-1.5 rounded-lg bg-red-500/5 p-2">
                         <p className="text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">Atrasadas</p>
-                        {p.atrasadas.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} />)}
+                        {p.atrasadas.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} acesso={acessos.get(`${i.tipo}:${i.id}`)} />)}
                       </div>
                     )}
                     {p.semData.length > 0 && (
                       <div className="space-y-1.5 rounded-lg bg-muted/50 p-2">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sem data definida</p>
-                        {p.semData.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} />)}
+                        {p.semData.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} acesso={acessos.get(`${i.tipo}:${i.id}`)} />)}
                       </div>
                     )}
                   </div>
@@ -185,7 +224,7 @@ export default function ProgramacaoSemana() {
                   {p.dias.map((d) => (
                     <div key={d.data} className={cn("min-h-[64px] space-y-1.5 rounded-lg border p-2", d.data === format(new Date(), "yyyy-MM-dd") && "border-primary/50 bg-primary/5")}>
                       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{d.rotulo}</p>
-                      {d.itens.length === 0 ? <p className="text-xs text-muted-foreground/60">—</p> : d.itens.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} />)}
+                      {d.itens.length === 0 ? <p className="text-xs text-muted-foreground/60">—</p> : d.itens.map((i) => <Item key={i.id} i={i} onAbrir={() => abrir(i)} acesso={acessos.get(`${i.tipo}:${i.id}`)} />)}
                     </div>
                   ))}
                 </div>

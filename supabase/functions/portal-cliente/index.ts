@@ -2,10 +2,16 @@
 // O link leva um código secreto (?t=...) criado na tela Medição Mensal › Portal do cliente.
 // Só devolve o que é das unidades do contrato. Dados pessoais de quem abriu chamado não saem pelo link;
 // o gestor do contrato (logado, ?contrato=<id>) vê também nomes, orçamentos pendentes e quem abre chamados.
+// Agenda: preventivas e visitas programadas nos próximos 45 dias; o cliente confirma o acesso
+// ou pede outro horário (POST { acao: "acesso", tipo, id, situacao, sugestao, observacao, nome }).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const FINALIZADAS = ["concluída", "concluida", "cancelada"];
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+const DIAS_AGENDA = 45;
+const hojeSP = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+const somarDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "") || null;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -61,10 +67,32 @@ Deno.serve(async (req) => {
     const nomeUnidade = (id: string | null) => blocos.find((b: { id: string }) => b.id === id)?.nome || "";
     if (!ids.length) return json({ error: "Nenhuma unidade vinculada a este contrato." }, 404);
 
+    // Resposta da agenda: confirmar acesso ou pedir outro horário
+    if (req.method === "POST") {
+      const corpo = await req.json().catch(() => ({}));
+      if (corpo?.acao !== "acesso") return json({ error: "Ação inválida." }, 400);
+      const tipo = corpo.tipo === "preventiva" ? "preventiva" : corpo.tipo === "os" ? "os" : null;
+      const situacao = corpo.situacao === "confirmado" || corpo.situacao === "outro_horario" ? corpo.situacao : null;
+      if (!tipo || !situacao || !/^[0-9a-f-]{36}$/.test(String(corpo.id || ""))) return json({ error: "Dados inválidos." }, 400);
+      const tabela = tipo === "preventiva" ? "ordens_preventivas" : "ordens_servico";
+      const { data: item } = await db.from(tabela).select("id, bloco_id, status").eq("id", corpo.id).eq("company_id", link.company_id).maybeSingle();
+      if (!item || !ids.includes(item.bloco_id) || FINALIZADAS.includes(String(item.status || "").toLowerCase())) return json({ error: "Este serviço não está mais na agenda." }, 404);
+      const sugestao = texto(corpo.sugestao, 200);
+      if (situacao === "outro_horario" && !sugestao) return json({ error: "Diga qual dia ou horário fica melhor." }, 400);
+      const { error } = await db.from("agenda_acesso").upsert({
+        company_id: link.company_id, contrato_id: contrato.id, tipo, item_id: item.id, situacao,
+        sugestao: situacao === "outro_horario" ? sugestao : null, observacao: texto(corpo.observacao, 500), nome: texto(corpo.nome, 120),
+        via: gestor ? "gestor" : "link", respondido_em: new Date().toISOString(), visto_em: null, visto_por: null,
+      }, { onConflict: "tipo,item_id" });
+      if (error) { console.error(error); return json({ error: "Não foi possível registrar a resposta." }, 500); }
+      return json({ ok: true });
+    }
+
     const desde = new Date(); desde.setDate(desde.getDate() - 90);
     const desdeIso = desde.toISOString();
 
-    const [chamadosRes, osAbertasRes, osFeitasRes, medRes, docsRes] = await Promise.all([
+    const hojeAg = hojeSP(), fimAg = somarDias(hojeAg, DIAS_AGENDA);
+    const [chamadosRes, osAbertasRes, osFeitasRes, medRes, docsRes, prevAgRes, osAgRes] = await Promise.all([
       db.from("chamados").select("codigo, created_at, bloco_id, bloco_nome, andar, sala, ativo_nome, descricao_problema, status, os_id, solicitante_nome, cancelado_em")
         .eq("company_id", link.company_id).in("bloco_id", ids).gte("created_at", desdeIso).order("created_at", { ascending: false }).limit(200),
       db.from("ordens_servico").select("codigo_os, titulo, bloco_id, andar, sala, status, prazo, data_inicio, finalizado_em, created_at")
@@ -76,7 +104,28 @@ Deno.serve(async (req) => {
       db.from("medicoes").select("*").eq("contrato_id", contrato.id).eq("status", "fechada").order("competencia", { ascending: false }).limit(24),
       db.from("documentos_prediais").select("id, tipo, titulo, numero, bloco_id, data_emissao, data_validade, alertar_dias, arquivo_path, arquivo_nome")
         .eq("company_id", link.company_id).order("data_validade", { ascending: true, nullsFirst: false }),
+      db.from("ordens_preventivas").select("id, codigo_op, titulo, bloco_id, andar, sala, status, data_inicio, prazo")
+        .eq("company_id", link.company_id).in("bloco_id", ids).not("status", "in", '("Concluída","Cancelada")')
+        .or(`and(data_inicio.gte.${hojeAg},data_inicio.lte.${fimAg}),and(data_inicio.is.null,prazo.gte.${hojeAg},prazo.lte.${fimAg})`).limit(300),
+      db.from("ordens_servico").select("id, codigo_os, titulo, bloco_id, andar, sala, status, data_inicio")
+        .eq("company_id", link.company_id).eq("arquivada", false).in("bloco_id", ids).not("status", "in", '("Concluída","Cancelada")')
+        .gte("data_inicio", hojeAg).lte("data_inicio", fimAg).limit(300),
     ]);
+
+    // Agenda dos próximos dias, com a resposta de acesso de cada item
+    const agendaBase = [
+      ...(prevAgRes.data || []).map((p: Record<string, any>) => ({ tipo: "preventiva", id: p.id, codigo: p.codigo_op, titulo: p.titulo, data: p.data_inicio || p.prazo,
+        unidade: nomeUnidade(p.bloco_id), local: [p.andar, p.sala].filter(Boolean).join(" · "), status: p.status })),
+      ...(osAgRes.data || []).map((o: Record<string, any>) => ({ tipo: "os", id: o.id, codigo: o.codigo_os, titulo: o.titulo, data: o.data_inicio,
+        unidade: nomeUnidade(o.bloco_id), local: [o.andar, o.sala].filter(Boolean).join(" · "), status: o.status })),
+    ].filter((a) => a.data).sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const { data: respostas } = agendaBase.length
+      ? await db.from("agenda_acesso").select("tipo, item_id, situacao, sugestao, observacao, nome, respondido_em").in("item_id", agendaBase.map((a) => a.id))
+      : { data: [] };
+    const agenda = agendaBase.map((a) => {
+      const r = (respostas || []).find((x: { tipo: string; item_id: string }) => x.tipo === a.tipo && x.item_id === a.id) as Record<string, any> | undefined;
+      return { ...a, acesso: r ? { situacao: r.situacao, sugestao: r.sugestao, observacao: r.observacao, nome: r.nome, respondido_em: r.respondido_em } : null };
+    });
 
     const os = (o: Record<string, any>) => ({
       codigo: o.codigo_os, titulo: o.titulo, unidade: nomeUnidade(o.bloco_id), local: [o.andar, o.sala].filter(Boolean).join(" · "),
@@ -167,7 +216,7 @@ Deno.serve(async (req) => {
         os_concluidas_90: osFeitas.length,
         pct_prazo_90: comPrazo.length ? Math.round((noPrazo.length / comPrazo.length) * 1000) / 10 : null,
       },
-      chamados, os_abertas: osAbertas, os_concluidas: osFeitas,
+      chamados, os_abertas: osAbertas, os_concluidas: osFeitas, agenda,
       medicoes: medRes.data || [],
       documentos,
       ...(gestor ? { gestor: true, orcamentos_pendentes: orcamentosPendentes, solicitantes } : {}),

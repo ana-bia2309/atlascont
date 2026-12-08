@@ -11,6 +11,7 @@ import {
   AlertTriangle, CheckCircle2, ChevronRight, FileText, Loader2, Receipt, RefreshCw, UserPlus, Users, Inbox,
 } from "@/lib/icons";
 import { PainelContrato, dataBr, type Portal, type Solicitante } from "@/components/portal/PainelContrato";
+import type { RespostaAcesso } from "@/components/portal/AgendaCliente";
 import { quandoCurto } from "@/lib/portalSolicitante";
 
 const FUNCAO = "https://tayxbbpyxbomiatbiirx.supabase.co/functions/v1/portal-cliente";
@@ -75,6 +76,19 @@ export function PainelGestor({ contratos }: { contratos: ContratoGestor[] }) {
   }, [contratoId]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  // Agenda: confirmar acesso ou pedir outro horário (como gestor logado)
+  const responderAcesso = async (r: RespostaAcesso) => {
+    const { data: s } = await supabase.auth.getSession();
+    const resp = await fetch(`${FUNCAO}?contrato=${encodeURIComponent(contratoId || "")}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.session?.access_token || ""}` },
+      body: JSON.stringify({ acao: "acesso", ...r }),
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(j.error || "Não foi possível enviar.");
+    await carregar();
+  };
 
   const irPara = (a: string) => {
     setAba(a);
@@ -156,6 +170,7 @@ export function PainelGestor({ contratos }: { contratos: ContratoGestor[] }) {
           dados={dados}
           aba={aba}
           onAbaChange={setAba}
+          onResponderAcesso={responderAcesso}
           abasExtras={[{
             valor: "pessoas",
             rotulo: `Pessoas (${dados.solicitantes?.length || 0})`,

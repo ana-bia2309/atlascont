@@ -157,6 +157,7 @@ export default function Dashboard() {
   const [documentosAlerta, setDocumentosAlerta] = useState<any[]>([]);
   const [certificacoesAlerta, setCertificacoesAlerta] = useState<any[]>([]);
   const [reincidentesAlerta, setReincidentesAlerta] = useState<{ nome: string; qtd: number }[]>([]);
+  const [pedidosHorario, setPedidosHorario] = useState(0);
   const [gastosPorOs, setGastosPorOs] = useState<{ osId: string; codigoOs: string; equipamentos: string; total: number }[]>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, string>>(new Map());
   const [ordensPreventivasCount, setOrdensPreventivasCount] = useState(0);
@@ -176,6 +177,10 @@ export default function Dashboard() {
     // Equipamentos com O.S. repetidas (3+ em 60 dias)
     (supabase as any).rpc("equipamentos_reincidentes", { p_dias: 60, p_minimo: 3 })
       .then(({ data }: any) => setReincidentesAlerta((data || []).map((r: any) => ({ nome: r.nome, qtd: r.qtd }))));
+    // Clientes que pediram outro horário pelo portal (ainda não vistos)
+    (supabase as any).from("agenda_acesso").select("id", { count: "exact", head: true })
+      .eq("company_id", companyId).eq("situacao", "outro_horario").is("visto_em", null)
+      .then(({ count }: any) => setPedidosHorario(count || 0));
   }, [companyId]);
 
   const fetchStats = useCallback(async () => {
@@ -639,7 +644,7 @@ useRealtime(
             </div>
           )}
 
-          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} certificacoes={certificacoesAlerta} reincidentes={reincidentesAlerta} />
+          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} certificacoes={certificacoesAlerta} reincidentes={reincidentesAlerta} pedidosHorario={pedidosHorario} />
           <InsightsPanel rows={rawRows} blocoMap={blocoMap} />
           <InvestigadorAutomatico />
 

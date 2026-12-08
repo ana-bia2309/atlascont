@@ -7,6 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, FileText, Loader2, Megaphone } from "@/lib/icons";
 import { AvisoManutencaoDialog } from "@/components/AvisoManutencaoDialog";
 import { mensagemPadrao } from "@/lib/avisoManutencao";
+import { AgendaCliente, type RespostaAcesso } from "@/components/portal/AgendaCliente";
+import type { ItemAgenda } from "@/lib/agendaCliente";
 import { gerarBoletimMedicaoPDF, moeda, rotuloCompetencia, type Contrato, type Medicao } from "@/lib/medicao";
 
 /** Painel de um contrato: usado no link sem login (/cliente/:token) e pelo gestor dentro do portal de chamados. */
@@ -23,6 +25,8 @@ export type Portal = {
   chamados: Chamado[];
   os_abertas: ItemOs[];
   os_concluidas: ItemOs[];
+  /** Preventivas e visitas dos próximos 45 dias */
+  agenda?: ItemAgenda[];
   medicoes: Medicao[];
   documentos: Documento[];
   gerado_em: string;
@@ -48,7 +52,11 @@ const toneStatus = (s: string): StatusTone => {
 
 export type AbaExtra = { valor: string; rotulo: string; conteudo: React.ReactNode };
 
-export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { dados: Portal; abasExtras?: AbaExtra[]; aba?: string; onAbaChange?: (v: string) => void }) {
+export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange, onResponderAcesso }: {
+  dados: Portal; abasExtras?: AbaExtra[]; aba?: string; onAbaChange?: (v: string) => void;
+  /** Confirmar acesso / pedir outro horário na agenda (sem isso, a agenda só mostra) */
+  onResponderAcesso?: (r: RespostaAcesso) => Promise<void>;
+}) {
   const [abaInterna, setAbaInterna] = useState("servicos");
   const abaAtual = aba ?? abaInterna;
   const mudarAba = onAbaChange ?? setAbaInterna;
@@ -86,6 +94,7 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { d
         <Tabs value={abaAtual} onValueChange={mudarAba}>
           <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="servicos">Serviços</TabsTrigger>
+            {dados.agenda && <TabsTrigger value="agenda">Agenda ({dados.agenda.length})</TabsTrigger>}
             <TabsTrigger value="medicoes">Medições ({dados.medicoes.length})</TabsTrigger>
             <TabsTrigger value="documentos">Documentos ({dados.documentos.length})</TabsTrigger>
             {abasExtras.map((a) => <TabsTrigger key={a.valor} value={a.valor}>{a.rotulo}</TabsTrigger>)}
@@ -111,6 +120,12 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange }: { d
               ))}
             </Lista>
           </TabsContent>
+
+          {dados.agenda && (
+            <TabsContent value="agenda">
+              <AgendaCliente itens={dados.agenda} onResponder={onResponderAcesso} />
+            </TabsContent>
+          )}
 
           <TabsContent value="medicoes">
             <Lista titulo="Boletins de medição" vazio="Nenhuma medição fechada ainda.">

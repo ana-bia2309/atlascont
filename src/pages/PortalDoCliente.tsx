@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle } from "@/lib/icons";
 import { PainelContrato, type Portal } from "@/components/portal/PainelContrato";
+import type { RespostaAcesso } from "@/components/portal/AgendaCliente";
 
 const FUNCAO = "https://tayxbbpyxbomiatbiirx.supabase.co/functions/v1/portal-cliente";
 
@@ -12,8 +13,7 @@ export default function PortalDoCliente() {
   const [dados, setDados] = useState<Portal | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
-    document.title = "Portal do cliente";
+  const carregar = () =>
     fetch(`${FUNCAO}?t=${encodeURIComponent(token || "")}`)
       .then(async (r) => {
         const j = await r.json().catch(() => ({}));
@@ -21,7 +21,22 @@ export default function PortalDoCliente() {
         setDados(j);
       })
       .catch((e) => setErro(e.message));
+
+  useEffect(() => {
+    document.title = "Portal do cliente";
+    carregar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  // Agenda: confirmar acesso ou pedir outro horário
+  const responderAcesso = async (r: RespostaAcesso) => {
+    const resp = await fetch(`${FUNCAO}?t=${encodeURIComponent(token || "")}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "acesso", ...r }),
+    });
+    const j = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(j.error || "Não foi possível enviar.");
+    await carregar();
+  };
 
   if (erro) {
     return (
@@ -53,7 +68,7 @@ export default function PortalDoCliente() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4">
-        <PainelContrato dados={dados} />
+        <PainelContrato dados={dados} onResponderAcesso={responderAcesso} />
 
         <p className="pb-6 text-center text-xs text-muted-foreground">
           Atualizado em {format(new Date(dados.gerado_em), "dd/MM/yyyy 'às' HH:mm")}

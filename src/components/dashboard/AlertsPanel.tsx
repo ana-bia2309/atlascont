@@ -52,6 +52,7 @@ export default function AlertsPanel({
   documentos = [],
   certificacoes = [],
   reincidentes = [],
+  pedidosHorario = 0,
 }: {
   osRows: OsRow[];
   atividades: AtividadeRow[];
@@ -62,6 +63,8 @@ export default function AlertsPanel({
   certificacoes?: { nome: string; tipo: string; data_validade: string | null; alertar_dias: number | null }[];
   /** Equipamentos com 3+ O.S. em 60 dias (Garantias e reincidência) */
   reincidentes?: { nome: string; qtd: number }[];
+  /** Clientes que pediram outro horário pelo portal e a equipe ainda não viu */
+  pedidosHorario?: number;
 }) {
   const navigate = useNavigate();
 
@@ -240,8 +243,18 @@ export default function AlertsPanel({
       });
     }
 
+    if (pedidosHorario > 0) {
+      result.push({
+        type: "warning",
+        icon: CalendarClock,
+        title: `${pedidosHorario} cliente${pedidosHorario === 1 ? "" : "s"} pediu outro horário`,
+        detail: "Pelo portal do cliente. Veja a sugestão e remarque a visita.",
+        to: "/programacao-semana",
+      });
+    }
+
     return result;
-  }, [osRows, atividades, cronogramas, blocoMap, documentos, certificacoes, reincidentes]);
+  }, [osRows, atividades, cronogramas, blocoMap, documentos, certificacoes, reincidentes, pedidosHorario]);
 
   if (alerts.length === 0) {
     return (
