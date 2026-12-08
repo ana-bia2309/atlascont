@@ -51,8 +51,9 @@ export default function PedidosOrcamento() {
   const { companyId } = useCompany();
   const { can } = usePermissions();
   const navigate = useNavigate();
-  const podeGerarLink = can("chamados_externos.analisar");
-  const podeCriarOS = can("painel_os.criar");
+  const podeGerarLink = can("pedidos_orcamento.gerenciar_link");
+  const podeAtender = can("pedidos_orcamento.atender");
+  const podeCriarOS = podeAtender && can("painel_os.criar");
   const [pedidos, setPedidos] = useState<PedidoOrcamento[]>([]);
   const [codigosOS, setCodigosOS] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -146,7 +147,7 @@ export default function PedidosOrcamento() {
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb={["Ordens de Serviço", "Pedidos de orçamento"]}
+        breadcrumb={["Comercial", "Pedidos de orçamento"]}
         title="Pedidos de orçamento"
         description="Pedidos feitos pelo link público. Vire O.S., monte o orçamento e mande para o cliente aprovar."
         actions={<Button variant="outline" size="icon" onClick={carregar}><RefreshCw className="h-4 w-4" /></Button>}
@@ -318,7 +319,7 @@ export default function PedidosOrcamento() {
 
                 <div>
                   <label className="text-xs font-medium text-muted-foreground">Anotação interna (o cliente não vê)</label>
-                  <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} className="mt-1"
+                  <Textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={2} className="mt-1" disabled={!podeAtender}
                     onBlur={() => { if (obs !== (aberto.observacao_interna || "")) atualizar(aberto.id, { observacao_interna: obs || null }); }} />
                 </div>
 
@@ -347,7 +348,7 @@ export default function PedidosOrcamento() {
 
               <DialogFooter className="flex-wrap gap-2 sm:justify-between">
                 <div className="flex gap-2">
-                  {aberto.status === "descartado" ? (
+                  {!podeAtender ? null : aberto.status === "descartado" ? (
                     <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => atualizar(aberto.id, { status: aberto.os_id ? "em_orcamento" : "novo", motivo_descarte: null })}>
                       <RotateCcw className="h-4 w-4" /> Reabrir
                     </Button>

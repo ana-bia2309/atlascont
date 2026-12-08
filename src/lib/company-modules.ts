@@ -40,6 +40,13 @@ export const COMPANY_MODULES: CompanyModule[] = [
     screens: ["materiais", "estoque", "pedidos_compra"],
   },
   {
+    key: "comercial",
+    label: "Comercial",
+    description: "Link público de pedido de orçamento, orçamentos enviados e lista de clientes",
+    menuKey: "menu.comercial",
+    screens: ["pedidos_orcamento", "orcamentos_enviados", "clientes"],
+  },
+  {
     key: "cadastros",
     label: "Cadastros",
     description: "Unidades de manutenção, ativos, mapa, controle e perfis de acesso",

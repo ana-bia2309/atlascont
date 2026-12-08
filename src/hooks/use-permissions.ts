@@ -120,6 +120,21 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "analisar"],
   },
   {
+    screen: "pedidos_orcamento",
+    label: "Comercial — Pedidos de orçamento",
+    actions: ["visualizar", "atender", "gerenciar_link"],
+  },
+  {
+    screen: "orcamentos_enviados",
+    label: "Comercial — Orçamentos enviados",
+    actions: ["visualizar"],
+  },
+  {
+    screen: "clientes",
+    label: "Comercial — Clientes",
+    actions: ["visualizar", "exportar"],
+  },
+  {
     screen: "materiais",
     label: "Almoxarifado — Materiais",
     actions: ["visualizar", "criar", "editar", "excluir", "exportar", "reajustar"],
@@ -173,6 +188,8 @@ export const ACTION_LABELS: Record<string, string> = {
   visualizar_historico: "Visualizar histórico",
   analisar: "Analisar",
   reajustar: "Reajustar valores em lote",
+  atender: "Atender (virar O.S. / descartar)",
+  gerenciar_link: "Gerar e trocar o link público",
 };
 
 export type PermissionKey = string;
@@ -209,6 +226,9 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/pmoc": "pmoc",
   "/medicao": "medicao",
   "/emails-automaticos": "emails_automaticos",
+  "/pedidos-orcamento": "pedidos_orcamento",
+  "/orcamentos-enviados": "orcamentos_enviados",
+  "/clientes": "clientes",
 };
 
 export const ROUTE_PRIORITY: string[] = [
@@ -228,6 +248,9 @@ export const ROUTE_PRIORITY: string[] = [
   "/relatorio-mensal",
   "/medicao",
   "/tipos-gasto",
+  "/pedidos-orcamento",
+  "/orcamentos-enviados",
+  "/clientes",
   "/blocos",
   "/ativos",
   "/controle-acesso",

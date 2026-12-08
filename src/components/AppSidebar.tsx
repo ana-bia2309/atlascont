@@ -2,7 +2,7 @@ import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
-  Users, TrendingUp, Star, ArrowLeftRight, Megaphone,
+  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox,
 } from "@/lib/icons";
 
 import { usePendingCounts } from "@/hooks/use-pending-counts";
@@ -60,7 +60,6 @@ const osGroup: MenuGroup = {
     { title: "Cronogramas", url: "/cronogramas", icon: CalendarRange, iconColor: "#64748B", requiredPermission: "cronogramas.visualizar" },
     { title: "Chamados Externos", url: "/chamados-externos", icon: MessagesSquare, iconColor: "#F97316", requiredPermission: "chamados_externos.visualizar" },
     { title: "Mural e dicas do portal", url: "/mural-avisos", icon: Megaphone, iconColor: "#F59E0B", requiredPermission: "chamados_externos.visualizar" },
-    { title: "Pedidos de orçamento", url: "/pedidos-orcamento", icon: FileText, iconColor: "#0EA5E9", requiredPermission: "chamados_externos.visualizar" },
     { title: "Aprovações", url: "/aprovacoes", icon: CheckCircle2, iconColor: "#22C55E" },
     { title: "Avaliações", url: "/avaliacoes", icon: Star, iconColor: "#F59E0B", requiredPermission: "avaliacoes.visualizar" },
     { title: "Diagnóstico de Falhas", url: "/diagnostico", icon: Wrench, iconColor: "#F59E0B" },
@@ -107,6 +106,16 @@ const preventivaGroup: MenuGroup = {
       icon: Wind,
       requiredPermission: "pmoc.visualizar"
     },
+  ],
+};
+
+/* ── Section: Comercial ── */
+const comercialGroup: MenuGroup = {
+  id: "comercial", title: "Comercial", icon: Handshake, iconColor: "#0EA5E9", menuKey: "menu.comercial",
+  items: [
+    { title: "Pedidos de orçamento", url: "/pedidos-orcamento", icon: Inbox, requiredPermission: "pedidos_orcamento.visualizar" },
+    { title: "Orçamentos enviados", url: "/orcamentos-enviados", icon: Send, requiredPermission: "orcamentos_enviados.visualizar" },
+    { title: "Clientes", url: "/clientes", icon: Users, requiredPermission: "clientes.visualizar" },
   ],
 };
 
@@ -333,7 +342,7 @@ export function AppSidebar() {
     "/cronogramas": cronogramasPendentes,
   };
 
-  const allGroups = [osGroup, preventivaGroup, relatoriosGroup, custosGroup, almoxarifadoGroup, configGroup, cadastrosGroup]; const initialOpen = allGroups.find((g) =>
+  const allGroups = [osGroup, preventivaGroup, comercialGroup, relatoriosGroup, custosGroup, almoxarifadoGroup, configGroup, cadastrosGroup]; const initialOpen = allGroups.find((g) =>
     g.items.some((i) => location.pathname === i.url || location.pathname.startsWith(i.url + "/"))
   )?.id ?? null;
 
@@ -424,6 +433,25 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <Separator className="mx-3 my-1 w-auto" />
+
+        {/* Comercial */}
+        {filterItems(comercialGroup.items).length > 0 && (
+          <>
+            <SidebarGroup>
+              {!collapsed && (
+                <SidebarGroupLabel className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  Comercial
+                </SidebarGroupLabel>
+              )}
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <CollapsibleGroup {...groupProps(comercialGroup)} />
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <Separator className="mx-3 my-1 w-auto" />
+          </>
+        )}
 
         {/* Gestão */}
         <SidebarGroup>

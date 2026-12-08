@@ -56,6 +56,15 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
     ],
   },
   {
+    key: "menu.comercial",
+    label: "Comercial",
+    children: [
+      { key: "menu.comercial.pedidos", label: "Pedidos de orçamento" },
+      { key: "menu.comercial.orcamentos", label: "Orçamentos enviados" },
+      { key: "menu.comercial.clientes", label: "Clientes" },
+    ],
+  },
+  {
     key: "menu.cadastros",
     label: "Cadastros",
     children: [
@@ -108,6 +117,9 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/sla": "menu.os.sla",
   "/documentos": "menu.os.documentos",
   "/pmoc": "menu.os.pmoc",
+  "/pedidos-orcamento": "menu.comercial.pedidos",
+  "/orcamentos-enviados": "menu.comercial.orcamentos",
+  "/clientes": "menu.comercial.clientes",
 };
 
 /** Map sidebar item URLs → menu keys (same as ROUTE_TO_MENU_KEY but keyed for sidebar use) */

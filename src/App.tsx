@@ -60,6 +60,8 @@ const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
 const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
 const MuralAvisos = lazyPage(() => import("@/pages/MuralAvisos"));
 const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
+const OrcamentosEnviados = lazyPage(() => import("@/pages/OrcamentosEnviados"));
+const Clientes = lazyPage(() => import("@/pages/Clientes"));
 const PedirOrcamento = lazyPage(() => import("@/pages/PedirOrcamento"));
 const AcompanharPedido = lazyPage(() => import("@/pages/AcompanharPedido"));
 const Estoque = lazyPage(() => import("@/pages/Estoque"));
@@ -155,6 +157,8 @@ const App = () => (
               <Route path="/relatorio-sla" element={<RelatorioSla />} />
               <Route path="/mural-avisos" element={<MuralAvisos />} />
               <Route path="/pedidos-orcamento" element={<PedidosOrcamento />} />
+              <Route path="/orcamentos-enviados" element={<OrcamentosEnviados />} />
+              <Route path="/clientes" element={<Clientes />} />
               <Route path="/gerenciar-empresas" element={<GerenciarEmpresas />} />
               <Route path="/erros-sistema" element={<ErrosSistema />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
