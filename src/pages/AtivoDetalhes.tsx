@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { filtroOsDoAtivo } from "@/lib/os-ativos";
 import { useParams, useNavigate } from "react-router-dom";
+import { PlantaMiniMapa } from "@/components/planta/PlantaMiniMapa";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -231,6 +232,8 @@ export default function AtivoDetalhes() {
           </CardContent>
         </Card>
       </div>
+
+      <PlantaMiniMapa ativoId={ativo.id} titulo="Na planta" />
 
       <Tabs defaultValue="overview">
         <TabsList className="w-full overflow-x-auto justify-start md:justify-center">

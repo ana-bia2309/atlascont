@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
-import { AlertTriangle, CalendarCheck, Clock, Maximize, MessagesSquare, Minimize, Wrench, X } from "@/lib/icons";
+import { AlertTriangle, CalendarCheck, Clock, MapPinned, Maximize, MessagesSquare, Minimize, Wrench, X } from "@/lib/icons";
 import { montarPainelTv, type ChamadoTv, type OsTv, type PreventivaTv } from "@/lib/modoTv";
 import { cn } from "@/lib/utils";
+import { PlantasTv } from "@/components/planta/PlantasTv";
 
 const ATUALIZAR_A_CADA = 60_000;
 
@@ -66,6 +67,14 @@ export default function ModoTv() {
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [telaCheia, setTelaCheia] = useState(false);
+  // "Plantas": troca as colunas pela planta baixa com os equipamentos coloridos (?plantas=1 mantém ao reabrir)
+  const [params, setParams] = useSearchParams();
+  const modoPlanta = params.get("plantas") === "1";
+  const alternarPlanta = () => {
+    const n = new URLSearchParams(params);
+    if (modoPlanta) n.delete("plantas"); else n.set("plantas", "1");
+    setParams(n, { replace: true });
+  };
 
   const carregar = useCallback(async () => {
     if (!companyId) return;
@@ -188,6 +197,7 @@ export default function ModoTv() {
           <button onClick={alternarTelaCheia} className="rounded-md border border-white/20 p-2 hover:bg-white/10" title={telaCheia ? "Sair da tela cheia" : "Tela cheia"}>
             {telaCheia ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
           </button>
+          <button onClick={alternarPlanta} className={cn("rounded-md border border-white/20 p-2 hover:bg-white/10", modoPlanta && "bg-white/15")} title={modoPlanta ? "Voltar para as listas" : "Mostrar a planta baixa"}><MapPinned className="h-5 w-5" /></button>
           <button onClick={sair} className="rounded-md border border-white/20 p-2 hover:bg-white/10" title="Fechar o modo TV"><X className="h-5 w-5" /></button>
         </div>
       </header>
@@ -205,6 +215,7 @@ export default function ModoTv() {
               detalhe={painel.contadores.chamadosAtrasados ? `${painel.contadores.chamadosAtrasados} sem resposta no prazo` : "esperando análise"} />
           </div>
 
+          {modoPlanta ? <PlantasTv companyId={companyId} atualizarEm={atualizadoEm?.getTime() || 0} /> : (
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
             <Coluna titulo="Precisa de atenção" icone={AlertTriangle} total={painel.alertas.length} mostrando={Math.min(MAX_ALERTAS, painel.alertas.length)} vazio="Tudo dentro do prazo 👍">
               {painel.alertas.slice(0, MAX_ALERTAS).map((o) => (
@@ -260,6 +271,7 @@ export default function ModoTv() {
               </Coluna>
             </div>
           </div>
+          )}
         </>
       )}
 

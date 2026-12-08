@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Inter, Arial, sans-serif">
+  <rect width="1200" height="800" fill="#f8fafc"/>
+  <defs>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g)"/>
+  <g fill="#ffffff" stroke="#334155" stroke-width="6">
+    <rect x="96" y="64" width="1008" height="672"/>
+  </g>
+  <g fill="none" stroke="#334155" stroke-width="4">
+    <!-- Portaria | Recepção | Auditório -->
+    <path d="M336 64V320"/>
+    <path d="M696 64V280M696 360V736"/>
+    <path d="M96 320H300M372 320H696"/>
+    <!-- Sanitários e escada -->
+    <path d="M96 560H260V736"/>
+    <path d="M260 640H96"/>
+    <path d="M540 600H696"/>
+    <path d="M540 600V736"/>
+  </g>
+  <!-- Portas -->
+  <g fill="none" stroke="#94a3b8" stroke-width="2">
+    <path d="M300 320A36 36 0 0 1 336 284"/>
+    <path d="M696 280A40 40 0 0 1 736 320"/>
+    <path d="M560 736A40 40 0 0 1 600 696"/>
+  </g>
+  <rect x="520" y="726" width="160" height="20" fill="#f8fafc"/>
+  <g fill="#475569" font-size="22" font-weight="600" text-anchor="middle">
+    <text x="216" y="110">PORTARIA</text>
+    <text x="516" y="110">RECEPÇÃO</text>
+    <text x="900" y="110">AUDITÓRIO</text>
+    <text x="420" y="470">HALL</text>
+    <text x="178" y="610" font-size="16">SANIT. M</text>
+    <text x="178" y="696" font-size="16">SANIT. F</text>
+    <text x="618" y="660" font-size="16">ESCADA</text>
+  </g>
+  <g stroke="#cbd5e1" stroke-width="2">
+    <path d="M552 612H684M552 630H684M552 648H684M552 666H684M552 684H684M552 702H684M552 720H684"/>
+  </g>
+  <!-- Auditório: fileiras -->
+  <g fill="#e2e8f0">
+    <rect x="760" y="420" width="280" height="14" rx="4"/><rect x="760" y="470" width="280" height="14" rx="4"/>
+    <rect x="760" y="520" width="280" height="14" rx="4"/><rect x="760" y="570" width="280" height="14" rx="4"/>
+    <rect x="760" y="620" width="280" height="14" rx="4"/>
+    <rect x="800" y="160" width="200" height="40" rx="6"/>
+  </g>
+  <!-- Balcão recepção -->
+  <rect x="440" y="170" width="150" height="40" rx="8" fill="#e2e8f0"/>
+  <text x="600" y="780" font-size="16" fill="#64748b" text-anchor="middle">Entrada principal</text>
+  <text x="1104" y="40" font-size="16" fill="#64748b" text-anchor="end">Centro Empresarial Ipê — Térreo (exemplo)</text>
+</svg>

@@ -76,6 +76,7 @@ export const MENU_ITEMS_TREE: MenuTreeItem[] = [
       { key: "menu.cadastros.fornecedores", label: "Fornecedores" },
       { key: "menu.cadastros.perfis", label: "Perfis de Acesso" },
       { key: "menu.cadastros.mapa-ativos", label: "Mapa dos Ativos" },
+      { key: "menu.cadastros.plantas", label: "Planta baixa" },
     ],
   },
   
@@ -119,6 +120,7 @@ export const ROUTE_TO_MENU_KEY: Record<string, string> = {
   "/pedidos-compra": "menu.almoxarifado.pedidos-compra",
  "/pedidos-recebidos": "menu.almoxarifado.pedidos-recebidos",
   "/mapa-ativos": "menu.cadastros.mapa-ativos",
+  "/plantas": "menu.cadastros.plantas",
   "/boletos": "menu.custos.boletos",
   "/sla": "menu.os.sla",
   "/documentos": "menu.os.documentos",

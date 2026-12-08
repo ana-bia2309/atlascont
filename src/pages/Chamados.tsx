@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { PlantaMiniMapa } from "@/components/planta/PlantaMiniMapa";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtime } from "@/hooks/use-realtime";
 import { useAuth } from "@/hooks/useAuth";
@@ -586,6 +587,7 @@ export default function Chamados() {
                   <div className="flex flex-col"><span className="text-muted-foreground">Ambiente</span><span className="font-medium">{viewing.ativo_ambiente || "—"}</span></div>
                 </div>
               </div>
+              {viewing.ativo_id && <PlantaMiniMapa ativoId={viewing.ativo_id} />}
 
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">Descrição do problema</p>

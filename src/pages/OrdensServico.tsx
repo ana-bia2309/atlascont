@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import MemorialMateriaisSection from "@/components/os/MemorialMateriaisSection";
+import { PlantaMiniMapa } from "@/components/planta/PlantaMiniMapa";
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
@@ -3011,6 +3012,7 @@ export default function OrdensServico() {
                   (responsaveisMap[viewing.id] || []).length > 0 ? responsaveisMap[viewing.id].join(", ") : "—"
                 }</span></div>
               </div>
+              {viewingAtivoIds.length > 0 && <PlantaMiniMapa ativoId={viewingAtivoIds[0]} />}
               {/* Auxiliares */}
               <div className="border-t pt-3">
                 <ColaboradoresOSSection

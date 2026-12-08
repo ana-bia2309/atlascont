@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DateInput } from "@/components/ui/date-input";
+import { PlantaMiniMapa } from "@/components/planta/PlantaMiniMapa";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { useCompany } from "@/hooks/use-company";
@@ -614,6 +615,7 @@ const fetchData = useCallback(async () => {
                   <div><span className="font-semibold">Ambiente:</span> {analyzing.ambiente || "—"}</div>
                 </CardContent>
               </Card>
+              {analyzing.ativo_id && <PlantaMiniMapa ativoId={analyzing.ativo_id} />}
 
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-sm">Dados do chamado</CardTitle></CardHeader>

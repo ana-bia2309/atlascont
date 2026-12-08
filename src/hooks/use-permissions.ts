@@ -130,6 +130,11 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "editar"],
   },
   {
+    screen: "plantas",
+    label: "Cadastros — Planta baixa",
+    actions: ["visualizar", "editar"],
+  },
+  {
     screen: "certificacoes",
     label: "Cadastros — Certificações da equipe",
     actions: ["visualizar", "editar"],
@@ -245,6 +250,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/modo-tv": "painel_os",
   "/programacao-semana": "painel_os",
   "/modelos-os": "modelos_os",
+  "/plantas": "plantas",
   "/certificacoes": "certificacoes",
   "/fornecedores": "fornecedores",
   "/resumo-mes": "relatorios",

@@ -1,5 +1,5 @@
 import {
-  Gauge, ClipboardList, CalendarRange, FileStack, Wrench, Package, BarChart3, Clock, Activity,
+  Gauge, ClipboardList, CalendarRange, FileStack, MapPinned, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
   Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award, Truck,
@@ -192,6 +192,7 @@ const cadastrosGroup: MenuGroup = {
     { title: "Fornecedores", url: "/fornecedores", icon: Truck, requiredPermission: "fornecedores.visualizar" },
     { title: "Perfis de Acesso", url: "/perfis-acesso", icon: KeyRound, requiredPermission: "perfis_acesso.visualizar" },
     { title: "Mapa dos Ativos", url: "/mapa-ativos", icon: Building2, iconColor: "#3B82F6", requiredPermission: "ativos.visualizar" },
+    { title: "Planta baixa", url: "/plantas", icon: MapPinned, requiredPermission: "plantas.visualizar" },
   ],
 };
 
