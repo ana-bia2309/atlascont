@@ -21,6 +21,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import type { StatusTone } from "@/components/ui/status-dot";
 import { PageHeader } from "@/components/ui/page-header";
 import { PrimeirosPassos } from "@/components/PrimeirosPassos";
+import { atuaisPorPessoa } from "@/lib/certificacoes";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -154,6 +155,7 @@ export default function Dashboard() {
   const [atividades, setAtividades] = useState<AtividadeGlobal[]>([]);
   const [cronogramasList, setCronogramasList] = useState<any[]>([]);
   const [documentosAlerta, setDocumentosAlerta] = useState<any[]>([]);
+  const [certificacoesAlerta, setCertificacoesAlerta] = useState<any[]>([]);
   const [gastosPorOs, setGastosPorOs] = useState<{ osId: string; codigoOs: string; equipamentos: string; total: number }[]>([]);
   const [profilesMap, setProfilesMap] = useState<Map<string, string>>(new Map());
   const [ordensPreventivasCount, setOrdensPreventivasCount] = useState(0);
@@ -164,6 +166,12 @@ export default function Dashboard() {
     (supabase as any).from("documentos_prediais").select("tipo, data_validade, alertar_dias, bloco_id")
       .eq("company_id", companyId).not("data_validade", "is", null)
       .then(({ data }: any) => setDocumentosAlerta(data || []));
+    // Certificações da equipe (só aparece para quem pode ver certificações)
+    (supabase as any).from("certificacoes_equipe").select("profile_id, tipo, data_emissao, data_validade, alertar_dias, profiles(nome)")
+      .eq("company_id", companyId).not("data_validade", "is", null)
+      .then(({ data }: any) => setCertificacoesAlerta(
+        atuaisPorPessoa(data || []).map((c: any) => ({ nome: c.profiles?.nome || "Técnico", tipo: c.tipo, data_validade: c.data_validade, alertar_dias: c.alertar_dias })),
+      ));
   }, [companyId]);
 
   const fetchStats = useCallback(async () => {
@@ -627,7 +635,7 @@ useRealtime(
             </div>
           )}
 
-          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} />
+          <AlertsPanel osRows={rawRows} atividades={atividades} cronogramas={cronogramasList} blocoMap={blocoMap} documentos={documentosAlerta} certificacoes={certificacoesAlerta} />
           <InsightsPanel rows={rawRows} blocoMap={blocoMap} />
           <InvestigadorAutomatico />
 

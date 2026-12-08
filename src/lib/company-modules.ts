@@ -51,7 +51,7 @@ export const COMPANY_MODULES: CompanyModule[] = [
     label: "Cadastros",
     description: "Unidades de manutenção, ativos, mapa, controle e perfis de acesso",
     menuKey: "menu.cadastros",
-    screens: ["blocos", "ativos", "controle_acesso", "perfis_acesso"],
+    screens: ["blocos", "ativos", "controle_acesso", "perfis_acesso", "certificacoes"],
   },
 ];
 

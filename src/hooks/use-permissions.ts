@@ -120,6 +120,11 @@ export const PERMISSION_SCREENS = [
     actions: ["visualizar", "analisar"],
   },
   {
+    screen: "certificacoes",
+    label: "Cadastros — Certificações da equipe",
+    actions: ["visualizar", "editar"],
+  },
+  {
     screen: "pedidos_orcamento",
     label: "Comercial — Pedidos de orçamento",
     actions: ["visualizar", "atender", "gerenciar_link"],
@@ -228,6 +233,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/emails-automaticos": "emails_automaticos",
   "/pedidos-orcamento": "pedidos_orcamento",
   "/modo-tv": "painel_os",
+  "/certificacoes": "certificacoes",
   "/resumo-mes": "relatorios",
   "/orcamentos-enviados": "orcamentos_enviados",
   "/clientes": "clientes",

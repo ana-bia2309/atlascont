@@ -2,7 +2,7 @@ import {
   Gauge, ClipboardList, CalendarRange, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
-  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv,
+  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award,
 } from "@/lib/icons";
 
 import { usePendingCounts } from "@/hooks/use-pending-counts";
@@ -186,6 +186,7 @@ const cadastrosGroup: MenuGroup = {
   items: [
     { title: "Unidades de Manutenção", url: "/blocos", icon: Building2, requiredPermission: "blocos.visualizar" },
     { title: "Controle de Acesso", url: "/controle-acesso", icon: ShieldCheck, requiredPermission: "controle_acesso.visualizar" },
+    { title: "Certificações da equipe", url: "/certificacoes", icon: Award, requiredPermission: "certificacoes.visualizar" },
     { title: "Perfis de Acesso", url: "/perfis-acesso", icon: KeyRound, requiredPermission: "perfis_acesso.visualizar" },
     { title: "Mapa dos Ativos", url: "/mapa-ativos", icon: Building2, iconColor: "#3B82F6", requiredPermission: "ativos.visualizar" },
   ],

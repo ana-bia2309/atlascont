@@ -66,6 +66,7 @@ import { useCompanyModules } from "@/hooks/use-company-modules";
 import { isModuleEnabled } from "@/lib/company-modules";
 import AtivoQuickModal from "@/components/os/AtivoQuickModal";
 import AtivoDisponibilidadeSection, { AtivoDisponibilidadeHandle } from "@/components/os/AtivoDisponibilidadeSection";
+import { avisosDeVencidas } from "@/lib/certificacoes";
 
 type Bloco = { id: string; nome: string | null };
 type CronogramaOption = { id: string; titulo: string };
@@ -769,6 +770,15 @@ export default function OrdensServico() {
   const [camposObrigatorios, setCamposObrigatorios] = useState<string[]>([]);
   const [formResponsaveis, setFormResponsaveis] = useState<string[]>([]);
   const [formColaboradores, setFormColaboradores] = useState<string[]>([]);
+  // Certificações vencidas da equipe (NR-10, NR-35, ASO…): aviso ao designar o técnico
+  const [certVencidas, setCertVencidas] = useState<{ profile_id: string; tipo: string; data_validade: string }[]>([]);
+  useEffect(() => {
+    (supabase as any).rpc("certificacoes_vencidas").then(({ data }: any) => setCertVencidas(data || []));
+  }, [companyId]);
+  const avisosCertificacao = useMemo(
+    () => avisosDeVencidas([...formResponsaveis, ...formColaboradores], certVencidas, new Map(tecnicosOptions.map((t) => [t.id, t.nome]))),
+    [formResponsaveis, formColaboradores, certVencidas, tecnicosOptions],
+  );
   const [formFiscais, setFormFiscais] = useState<string[]>([]);
   const materiaisRef = useRef<MateriaisSectionHandle>(null);
   const ativoDisponibilidadeRefs = useRef<Map<string, AtivoDisponibilidadeHandle>>(new Map());
@@ -1016,6 +1026,11 @@ export default function OrdensServico() {
         observacoes: { valor: observacoes.trim(), label: "Observações" },
         ativo_id: { valor: ativoIds.length > 0, label: "Ativo Vinculado" },
       };
+
+      if (obrigatorios.includes("bloquear_certificacao_vencida") && avisosCertificacao.length > 0) {
+        toast({ title: "Técnico com certificação vencida", description: avisosCertificacao.join(" • "), variant: "destructive" });
+        return;
+      }
 
       for (const campo of obrigatorios) {
         const v = validacoes[campo];
@@ -2455,6 +2470,12 @@ export default function OrdensServico() {
                       />
                     )}
                   </div>
+                  {avisosCertificacao.length > 0 && (
+                    <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      <p className="font-medium">Certificação vencida na equipe escolhida</p>
+                      {avisosCertificacao.map((a) => <p key={a}>{a}</p>)}
+                    </div>
+                  )}
                 </div>
               </div>
 

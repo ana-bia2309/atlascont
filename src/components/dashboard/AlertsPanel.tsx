@@ -50,12 +50,15 @@ export default function AlertsPanel({
   cronogramas,
   blocoMap,
   documentos = [],
+  certificacoes = [],
 }: {
   osRows: OsRow[];
   atividades: AtividadeRow[];
   cronogramas: CronoRow[];
   blocoMap: Map<string, string>;
   documentos?: { tipo: string; data_validade: string | null; alertar_dias: number | null; bloco_id: string | null }[];
+  /** Certificações da equipe (só a mais recente de cada tipo por pessoa), com o nome da pessoa */
+  certificacoes?: { nome: string; tipo: string; data_validade: string | null; alertar_dias: number | null }[];
 }) {
   const navigate = useNavigate();
 
@@ -199,8 +202,32 @@ export default function AlertsPanel({
       });
     }
 
+    // Certificações da equipe (NR-10, NR-35, ASO…) vencidas ou vencendo
+    const certVencidas = certificacoes.filter((c) => situacaoDocumento(c) === "vencido");
+    const certVencendo = certificacoes.filter((c) => situacaoDocumento(c) === "vencendo");
+    const descreverCert = (c: (typeof certificacoes)[number]) =>
+      `${c.nome}: ${c.tipo.split(" — ")[0]}${c.data_validade ? ` (${format(new Date(c.data_validade + "T00:00:00"), "dd/MM/yyyy")})` : ""}`;
+    if (certVencidas.length > 0) {
+      result.push({
+        type: "danger",
+        icon: AlertTriangle,
+        title: `${certVencidas.length} certificação${certVencidas.length === 1 ? "" : "ões"} da equipe vencida${certVencidas.length === 1 ? "" : "s"}`,
+        detail: certVencidas.slice(0, 4).map(descreverCert).join(" • ") + (certVencidas.length > 4 ? ` e mais ${certVencidas.length - 4}` : ""),
+        to: "/certificacoes",
+      });
+    }
+    if (certVencendo.length > 0) {
+      result.push({
+        type: "warning",
+        icon: CalendarClock,
+        title: `${certVencendo.length} certificação${certVencendo.length === 1 ? "" : "ões"} da equipe vence${certVencendo.length === 1 ? "" : "m"} em breve`,
+        detail: certVencendo.slice(0, 4).map(descreverCert).join(" • ") + (certVencendo.length > 4 ? ` e mais ${certVencendo.length - 4}` : ""),
+        to: "/certificacoes",
+      });
+    }
+
     return result;
-  }, [osRows, atividades, cronogramas, blocoMap, documentos]);
+  }, [osRows, atividades, cronogramas, blocoMap, documentos, certificacoes]);
 
   if (alerts.length === 0) {
     return (
