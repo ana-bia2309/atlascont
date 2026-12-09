@@ -246,6 +246,7 @@ export const ROUTE_TO_SCREEN: Record<string, string> = {
   "/historico-reajustes": "materiais",
   "/estoque": "estoque",
   "/pedidos-compra": "pedidos_compra",
+  "/lista-compras": "pedidos_compra",
   "/pedidos-recebidos": "pedidos_compra",
   "/documentos": "documentos",
   "/pmoc": "pmoc",
