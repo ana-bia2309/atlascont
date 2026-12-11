@@ -18,6 +18,8 @@ import { useUserRole } from "@/hooks/use-user-role";
 import { useCompany } from "@/hooks/use-company";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { definirContextoErros } from "@/lib/registrarErro";
+import { useSegundaEtapa } from "@/hooks/use-segunda-etapa";
+import { TelaSegundaEtapa } from "@/components/seguranca/SegundaEtapa";
 
 type ProfileStatus = "loading" | "active" | "inactive" | "no_profile" | "error";
 
@@ -35,6 +37,8 @@ export default function Layout() {
   }, [session?.user?.id, session?.user?.email, companyIdErros]);
   const { can, canMenu, permissions, menuPermissions, loading: permLoading, refetch: refetchPerms } = usePermissions();
   const { role, loading: roleLoading } = useUserRole();
+  // Confirmação em duas etapas: falta o código do app ou o cadastro (administradores)?
+  const segundaEtapa = useSegundaEtapa(session?.user?.id, session?.user?.email);
   const location = useLocation();
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>("loading");
   const profileStatusRef = useRef<ProfileStatus>("loading");
@@ -65,6 +69,9 @@ export default function Layout() {
       setProfileStatus("no_profile");
       return;
     }
+
+    // Enquanto falta o código do app, o banco não libera os dados: espera
+    if (segundaEtapa.estado !== "ok") return;
 
     let cancelled = false;
 
@@ -138,7 +145,7 @@ export default function Layout() {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [session?.user?.id, loading]);
+  }, [session?.user?.id, loading, segundaEtapa.estado]);
 
   // Subscribe to profile changes (e.g. admin changed perfil_acesso_id) → re-fetch permissions
   useEffect(() => {
@@ -191,6 +198,10 @@ export default function Layout() {
   const isLoading = loading || (session && (profileStatus === "loading" || profileStale)) || (session && profileStatus === "active" && permLoading);
   const firstAccessibleRoute = getFirstAccessibleRoute(permissions, menuPermissions);
   const fallbackRoute = firstAccessibleRoute ?? "/solicitar-acesso";
+
+  if (session && !isRecovery && (segundaEtapa.estado === "codigo" || segundaEtapa.estado === "cadastrar")) {
+    return <TelaSegundaEtapa modo={segundaEtapa.estado} fatorId={segundaEtapa.fatorId} email={session.user.email} />;
+  }
 
   if (isLoading) {
     return (

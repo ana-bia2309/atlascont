@@ -553,6 +553,12 @@ export function AppSidebar() {
             </div>
           </SidebarMenuItem>
           <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => navigate("/seguranca")} className="text-muted-foreground" isActive={location.pathname === "/seguranca"}>
+              <ShieldCheck className="mr-2 h-4 w-4" strokeWidth={1.75} />
+              {!collapsed && <span>Segurança da conta</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
             <SidebarMenuButton onClick={handleLogout} className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
               <LogOut className="mr-2 h-4 w-4" strokeWidth={1.75} />
               {!collapsed && <span>Sair</span>}

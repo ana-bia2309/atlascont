@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, Eye, EyeOff, AlertCircle, CheckCircle2, ArrowRight } from "@/lib/icons";
 import { Progress } from "@/components/ui/progress";
+import { MedidorSenha, PedirCodigo } from "@/components/seguranca/SegundaEtapa";
+import { SENHA_MINIMA, forcaSenha, senhaAceita } from "@/lib/segundaEtapa";
 
 type RecoveryStatus = "checking" | "ready" | "invalid" | "success";
 
@@ -54,6 +56,24 @@ export default function ResetPassword() {
   const [isInvite, setIsInvite] = useState(false);
   const [userName, setUserName] = useState("");
   const [redirectProgress, setRedirectProgress] = useState(0);
+  // Quem tem confirmação em duas etapas digita o código antes de trocar a senha
+  const [fatorPendente, setFatorPendente] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    let vivo = true;
+    (async () => {
+      try {
+        const [{ data: nivel }, { data: fatores }] = await Promise.all([
+          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+          supabase.auth.mfa.listFactors(),
+        ]);
+        const f = (fatores?.totp || []).find((x: any) => x.status === "verified");
+        if (vivo && f && nivel?.currentLevel !== "aal2") setFatorPendente(f.id);
+      } catch { /* sem confirmação em duas etapas */ }
+    })();
+    return () => { vivo = false; };
+  }, [status]);
 
   useEffect(() => {
     let active = true;
@@ -141,8 +161,8 @@ export default function ResetPassword() {
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      toast({ title: "Senha muito curta", description: "A senha deve ter no mínimo 6 caracteres.", variant: "destructive" });
+    if (!senhaAceita(password)) {
+      toast({ title: "Senha fraca", description: `Use ${forcaSenha(password).faltando.join(", ")}.`, variant: "destructive" });
       return;
     }
     if (password !== confirmPassword) {
@@ -272,6 +292,12 @@ export default function ResetPassword() {
           </p>
         </CardHeader>
         <CardContent>
+          {fatorPendente ? (
+            <div className="space-y-3">
+              <p className="text-center text-sm text-muted-foreground">Sua conta usa confirmação em duas etapas. Digite o código do app autenticador para continuar.</p>
+              <PedirCodigo fatorId={fatorPendente} onConcluido={() => setFatorPendente(null)} />
+            </div>
+          ) : (
           <form onSubmit={handleReset} className="space-y-4">
             <div>
               <label className="text-sm font-medium mb-1 block">Nova senha</label>
@@ -280,7 +306,7 @@ export default function ResetPassword() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder={`Mínimo ${SENHA_MINIMA} caracteres, com letras e números`}
                   autoComplete="new-password"
                   className="pr-10"
                 />
@@ -295,6 +321,7 @@ export default function ResetPassword() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
               </div>
+              <div className="mt-2"><MedidorSenha senha={password} /></div>
             </div>
             <div>
               <label className="text-sm font-medium mb-1 block">Confirmar senha</label>
@@ -310,6 +337,7 @@ export default function ResetPassword() {
               {loading ? "Salvando..." : isInvite ? "Ativar Conta" : "Redefinir Senha"}
             </Button>
           </form>
+          )}
         </CardContent>
       </Card>
     </div>
