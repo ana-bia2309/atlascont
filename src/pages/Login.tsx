@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles } from "@/lib/icons";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles, Loader2 } from "@/lib/icons";
 import { logActivity } from "@/lib/activity-log";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,8 +36,16 @@ const gradientTextStyle: React.CSSProperties = {
 export default function Login() {
   const [saiuPorInatividade] = useState(() => new URLSearchParams(window.location.search).get("motivo") === "inatividade");
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   const { permissions, menuPermissions, loading: permissionsLoading } = usePermissions();
+  // Quem já está conectado não vê o formulário: antes, a tela de login aparecia por
+  // um instante, a pessoa entrava de novo e o sistema pedia o código do celular outra vez.
+  const [esperouDemais, setEsperouDemais] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setEsperouDemais(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  const abrindoSistema = (authLoading || !!session) && !esperouDemais;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -114,6 +122,15 @@ export default function Login() {
     }
     setResetSent(true);
   };
+
+  if (abrindoSistema) {
+    return (
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 bg-[#F8FAFC] text-slate-500">
+        <Loader2 className="h-7 w-7 animate-spin text-[#5B4FE0]" aria-hidden="true" />
+        <p className="text-sm">{session ? "Abrindo o Atlas Control..." : "Carregando..."}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#F8FAFC] antialiased">
