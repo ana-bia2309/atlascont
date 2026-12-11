@@ -123,6 +123,26 @@ function emailSolicitante(empresa: string, f: Fila): Email {
   };
 }
 
+// Segurança: a conta entrou por um aparelho novo (vai só para o dono da conta, sempre)
+function emailAcessoNovo(empresa: string, f: Fila): Email {
+  const d = f.dados;
+  const primeiro = String(d.nome || "").trim().split(/\s+/)[0];
+  const quando = d.quando
+    ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(d.quando))
+    : "—";
+  const assunto = "Novo acesso à sua conta do Atlas Control";
+  const corpo = `<p style="margin:0 0 14px">${primeiro ? `Olá, ${esc(primeiro)}. ` : ""}A sua conta entrou no Atlas Control por um aparelho que ainda não conhecíamos.</p>` +
+    tabela(linha("Conta", esc(d.para || "—")) + linha("Aparelho", esc(d.descricao || "Aparelho")) + linha("Quando", esc(`${quando} (horário de Brasília)`))) +
+    `<p style="margin:16px 0 0"><b>Foi você?</b> Então está tudo certo, não precisa fazer nada.</p>` +
+    `<p style="margin:8px 0 0"><b>Não foi você?</b> Troque a sua senha agora e use "Sair de todos os aparelhos" na tela Segurança da conta. Se precisar, peça ajuda ao administrador da sua empresa.</p>`;
+  return {
+    tipo: "acesso_novo", referencia: f.referencia, assunto, itens: [f.id],
+    para: [String(d.para || "").trim().toLowerCase()].filter(emailValido),
+    html: modelo(empresa, assunto, corpo, { texto: "Revisar a segurança da conta", url: `${SITE}/seguranca` },
+      "Aviso de segurança do Atlas Control. Ele é enviado sempre que a sua conta entra por um aparelho novo."),
+  };
+}
+
 const URGENCIA: Record<string, string> = { sem_pressa: "Sem pressa", normal: "Normal", urgente: "Urgente" };
 
 // Pedido de orçamento pelo link público: aviso para a equipe
@@ -267,7 +287,8 @@ async function processar(admin: SupabaseClient) {
   for (const [companyId, itens] of porEmpresa) {
     const cfg = { ...PADRAO, ...((cfgs || []).find((c: { company_id: string }) => c.company_id === companyId) || {}) };
     const empresa = (empresas || []).find((e: { id: string }) => e.id === companyId)?.name || "Atlas Control";
-    const ativos = itens.filter((i) => cfg.ativo && cfg.alertas?.[ALERTA_DO_TIPO[i.tipo]] !== false);
+    // Aviso de segurança (aparelho novo) sai sempre, mesmo com os avisos da empresa desligados
+    const ativos = itens.filter((i) => i.tipo === "acesso_novo" || (cfg.ativo && cfg.alertas?.[ALERTA_DO_TIPO[i.tipo]] !== false));
     const ignorados = itens.filter((i) => !ativos.includes(i)).map((i) => i.id);
     if (ignorados.length) await admin.from("email_fila").update({ processado_em: new Date().toISOString() }).in("id", ignorados);
     if (!ativos.length) continue;
@@ -280,6 +301,7 @@ async function processar(admin: SupabaseClient) {
       else if (f.tipo === "solicitante") lote.push(emailSolicitante(empresa, f));
       else if (f.tipo === "pedido_orcamento") lote.push(emailPedidoOrcamento(empresa, f));
       else if (f.tipo === "pedido_orcamento_cliente") lote.push(emailPedidoOrcamentoCliente(empresa, f));
+      else if (f.tipo === "acesso_novo") lote.push(emailAcessoNovo(empresa, f));
     }
     const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada" || f.tipo === "estoque");
     if (diarios.length) lote.push(emailAvisosDoDia(empresa, diarios));
