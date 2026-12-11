@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles, Loader2 } from "@/lib/icons";
+import { Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles, Loader2, Check, ShieldCheck, AlertCircle } from "@/lib/icons";
 import { logActivity } from "@/lib/activity-log";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { useAuth } from "@/hooks/useAuth";
@@ -26,7 +26,10 @@ function getGreeting() {
 // design system principal. O ponto de chegada do gradiente (--primary) e o
 // --navy-mid abaixo são os mesmos tokens usados no resto do app.
 const gradientTextStyle: React.CSSProperties = {
-  background: "linear-gradient(135deg, #5B4FE0 0%, hsl(var(--primary)) 100%)",
+  // Um brilho passa devagar pelo degradê (ver @keyframes brilhoTitulo)
+  background: "linear-gradient(110deg, #5B4FE0 0%, hsl(var(--primary)) 35%, #8B7CF6 50%, hsl(var(--primary)) 65%, #5B4FE0 100%)",
+  backgroundSize: "250% 100%",
+  animation: "brilhoTitulo 8s ease-in-out infinite",
   WebkitBackgroundClip: "text",
   WebkitTextFillColor: "transparent",
   backgroundClip: "text",
@@ -37,6 +40,8 @@ export default function Login() {
   const [saiuPorInatividade] = useState(() => new URLSearchParams(window.location.search).get("motivo") === "inatividade");
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuth();
+  // Logo depois de entrar: botão "Pronto" e a tela some suavemente antes de abrir o sistema
+  const [entrou, setEntrou] = useState(false);
   const { permissions, menuPermissions, loading: permissionsLoading } = usePermissions();
   // Quem já está conectado não vê o formulário: antes, a tela de login aparecia por
   // um instante, a pessoa entrava de novo e o sistema pedia o código do celular outra vez.
@@ -45,7 +50,8 @@ export default function Login() {
     const t = setTimeout(() => setEsperouDemais(true), 8000);
     return () => clearTimeout(t);
   }, []);
-  const abrindoSistema = (authLoading || !!session) && !esperouDemais;
+  // Logo depois de entrar, a própria tela faz a saída suave (não troca pela tela de carregamento)
+  const abrindoSistema = (authLoading || (!!session && !entrou)) && !esperouDemais;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,6 +59,31 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  // Erro mostrado dentro do cartão (com uma "tremidinha"), Caps Lock e saída suave depois de entrar
+  const [erroLogin, setErroLogin] = useState<string | null>(null);
+  const [capsLigado, setCapsLigado] = useState(false);
+  const cartaoRef = useRef<HTMLDivElement>(null);
+  const mostrarErro = (msg: string) => {
+    setErroLogin(msg);
+    const semAnimacao = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!semAnimacao) {
+      cartaoRef.current?.animate(
+        [0, -8, 7, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 450, easing: "ease-in-out" },
+      );
+    }
+  };
+  const verCaps = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    try { setCapsLigado(e.getModifierState("CapsLock")); } catch { /* navegador sem suporte */ }
+  };
+  // Brilho que acompanha o mouse pela borda do cartão (sem redesenhar a tela)
+  const moverBrilho = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = cartaoRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
 
   // Voltar para o Modo campo depois de entrar (único destino aceito)
   const [voltarCampo] = useState(() => new URLSearchParams(window.location.search).get("voltar") === "/campo");
@@ -83,24 +114,26 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      toast({ title: "E-mail inválido", description: "Informe um e-mail válido.", variant: "destructive" });
+      mostrarErro("Informe um e-mail válido.");
       return;
     }
     if (!password) {
-      toast({ title: "Senha obrigatória", variant: "destructive" });
+      mostrarErro("Digite a sua senha.");
       return;
     }
+    setErroLogin(null);
     setLoading(true);
     const { error: authErr } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
     if (authErr) {
-      toast({ title: "Erro ao autenticar", description: "E-mail ou senha incorretos.", variant: "destructive" });
+      const semRede = /fetch|network/i.test(authErr.message || "");
+      mostrarErro(semRede ? "Sem conexão com a internet. Confira o sinal e tente de novo." : "E-mail ou senha incorretos.");
       setLoading(false);
       return;
     }
-    toast({ title: "Login realizado com sucesso" });
+    setEntrou(true);
     logActivity({ actionType: "login", module: "Autenticação", description: `Login realizado por ${email.trim()}` });
     setLoading(false);
   };
@@ -133,7 +166,7 @@ export default function Login() {
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#F8FAFC] antialiased">
+    <div className={`login-tela relative h-screen w-screen overflow-hidden bg-[#F8FAFC] antialiased transition-all duration-700 ease-out ${entrou ? "scale-[1.02] opacity-0 blur-[2px]" : ""}`}>
       {/* ── Fundo: rede viva (Digital Twin) ── */}
       <DigitalTwinNetwork className="absolute inset-0 z-0 h-full w-full" />
 
@@ -168,7 +201,10 @@ export default function Login() {
             </p>
 
             <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100/80 px-3 py-1 text-xs font-semibold tracking-wide text-slate-600">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
               SISTEMAS OPERACIONAIS
             </div>
           </div>
@@ -180,9 +216,10 @@ export default function Login() {
           style={{ animationDelay: "0.4s" }}
         >
           <div
-            className="w-full rounded-[2rem] p-8 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.05),0_0_40px_rgba(255,255,255,0.4),inset_0_0_0_1px_rgba(255,255,255,0.5)] transition-transform duration-300 ease-out hover:-translate-y-0.5 sm:w-[420px] sm:p-10"
+            ref={cartaoRef}
+            onMouseMove={moverBrilho}
+            className={`cartao-login relative w-full rounded-[2rem] bg-white/80 p-8 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.05),0_0_40px_rgba(255,255,255,0.4),inset_0_0_0_1px_rgba(255,255,255,0.5)] transition-transform duration-300 ease-out hover:-translate-y-0.5 sm:w-[420px] sm:p-10 lg:bg-white/45`}
             style={{
-              background: "rgba(255, 255, 255, 0.45)",
               backdropFilter: "blur(24px)",
               WebkitBackdropFilter: "blur(24px)",
               border: "1px solid rgba(255, 255, 255, 0.6)",
@@ -228,8 +265,8 @@ export default function Login() {
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
                       E-mail Corporativo
                     </label>
-                    <div className="relative">
-                      <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                    <div className="group relative">
+                      <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#5B4FE0]" />
                       <input
                         type="email"
                         value={email}
@@ -282,12 +319,12 @@ export default function Login() {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
                     E-mail Corporativo
                   </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <div className="group relative">
+                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#5B4FE0]" />
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => { setEmail(e.target.value); setErroLogin(null); }}
                       placeholder="engenharia@empresa.com"
                       autoComplete="email"
                       required
@@ -310,12 +347,15 @@ export default function Login() {
                       Recuperar
                     </button>
                   </div>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <div className="group relative">
+                    <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#5B4FE0]" />
                     <input
                       type={showPassword ? "text" : "password"}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => { setPassword(e.target.value); setErroLogin(null); }}
+                      onKeyDown={verCaps}
+                      onKeyUp={verCaps}
+                      onBlur={() => setCapsLigado(false)}
                       placeholder="••••••••"
                       autoComplete="current-password"
                       required
@@ -331,16 +371,37 @@ export default function Login() {
                       {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
                   </div>
+                  {capsLigado && (
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                      <span className="rounded border border-amber-300 bg-amber-50 px-1 text-[10px] font-semibold">⇪</span>
+                      Caps Lock ligado
+                    </p>
+                  )}
                 </div>
+
+                {erroLogin && (
+                  <div role="alert" className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {erroLogin}
+                  </div>
+                )}
 
                 {/* CTA */}
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="btn-gradient mt-4 flex w-full items-center justify-center space-x-2 rounded-2xl px-6 py-4 text-sm font-medium tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-70"
+                  disabled={loading || entrou}
+                  className="btn-gradient mt-4 flex w-full items-center justify-center space-x-2 rounded-2xl px-6 py-4 text-sm font-medium tracking-wide text-white disabled:cursor-not-allowed disabled:opacity-90"
                 >
-                  {loading ? (
-                    <span className="spinner" />
+                  {entrou ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span>Pronto</span>
+                    </>
+                  ) : loading ? (
+                    <>
+                      <span className="spinner" />
+                      <span>Entrando...</span>
+                    </>
                   ) : (
                     <>
                       <span>Iniciar Sessão Segura</span>
@@ -358,8 +419,12 @@ export default function Login() {
               </p>
             )}
 
-            {/* Rodapé com termos */}
-            <p className="mt-8 text-center text-xs font-medium text-slate-400">
+            {/* Rodapé: segurança e termos */}
+            <p className="mt-7 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              Conexão protegida · confirmação em duas etapas
+            </p>
+            <p className="mt-3 text-center text-xs font-medium text-slate-400">
               Ao entrar, você concorda com os{" "}
               <Link to="/termos" target="_blank" rel="noopener" className="text-slate-600 hover:underline">Termos de Uso</Link> e{" "}
               <Link to="/privacidade" target="_blank" rel="noopener" className="text-slate-600 hover:underline">Política de Privacidade</Link>.
@@ -373,6 +438,45 @@ export default function Login() {
       <style>{`
         @keyframes fadeInUp {
           to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes brilhoTitulo {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        /* Brilho que acompanha o mouse pela borda do cartão */
+        .cartao-login::before {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          border-radius: inherit;
+          padding: 1px;
+          background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(91, 79, 224, 0.55), transparent 70%);
+          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          pointer-events: none;
+        }
+        .cartao-login:hover::before { opacity: 1; }
+        .cartao-login::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(91, 79, 224, 0.06), transparent 70%);
+          opacity: 0;
+          transition: opacity 0.3s ease;
+          pointer-events: none;
+        }
+        .cartao-login:hover::after { opacity: 1; }
+        /* Quem desativou animações no aparelho vê tudo parado (e já visível) */
+        @media (prefers-reduced-motion: reduce) {
+          .login-tela *, .login-tela *::before, .login-tela *::after {
+            animation: none !important;
+            transition: none !important;
+          }
+          .login-tela .opacity-0 { opacity: 1 !important; }
         }
         .input-elegant {
           background: rgba(255, 255, 255, 0.6);

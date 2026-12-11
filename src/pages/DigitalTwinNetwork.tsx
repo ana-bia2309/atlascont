@@ -3,10 +3,15 @@ import * as THREE from "three";
 
 /**
  * Fundo animado "Digital Twin": rede de partículas conectadas por linhas,
- * com "pacotes de dados" trafegando entre os nós e leve parallax do mouse.
+ * com "pacotes de dados" trafegando entre os nós.
+ *
+ * - Perto do mouse (ou do dedo), pontos e linhas acendem em roxo, como uma lanterna.
+ * - De vez em quando um ponto "pulsa" com um anel suave: um equipamento dando sinal.
+ * - A câmera balança devagar sozinha, então a rede fica viva mesmo sem mexer o mouse.
+ * - Leve: menos pontos no celular, pausa com a aba escondida e fica parada para quem
+ *   desativou animações no aparelho.
  *
  * Uso: <DigitalTwinNetwork className="absolute inset-0 z-0" />
- * Requer o pacote "three" instalado (npm install three @types/three).
  */
 export default function DigitalTwinNetwork({ className = "" }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -17,8 +22,11 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
 
     let width = window.innerWidth;
     let height = window.innerHeight;
+    const pequeno = width < 768;
+    const semMovimento = typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // ── Scene / Camera / Renderer ──────────────────────────────────────────
+    // ── Cena / câmera / renderizador ───────────────────────────────────────
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
     camera.position.set(0, 30, 40);
@@ -36,17 +44,18 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
       return;
     }
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, pequeno ? 1.5 : 2));
 
     // Cores alinhadas à identidade visual do Atlas Control
     // (mesma paleta "Ardósia com toque violeta" usada nos relatórios PDF e no restante do app)
     const colorBlue = new THREE.Color("#5B4FE0"); // indigo primário
     const colorPurple = new THREE.Color("#6C6498"); // navy-mid
     const colorLight = new THREE.Color("#9A93C4"); // navy-mid clareado, pra manter contraste no fundo claro do login
+    const colorGlow = new THREE.Color("#5B4FE0");
 
     // ── Nós (infraestrutura) ────────────────────────────────────────────────
-    const nodeCount = 400;
-    const gridSize = 60;
+    const nodeCount = pequeno ? 220 : 400;
+    const gridSize = pequeno ? 46 : 60;
     const positions: number[] = [];
     const colors: number[] = [];
     const sizes: number[] = [];
@@ -67,33 +76,47 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
       nodes.push({ x, y, z, id: i, connections: [] });
     }
 
+    // Posição do mouse projetada no "chão" da rede (a lanterna)
+    const uniformesComuns = {
+      uMouse: { value: new THREE.Vector3(0, 0, 0) },
+      uMouseOn: { value: 0 },
+      uGlow: { value: colorGlow },
+    };
+
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geometry.setAttribute("size", new THREE.Float32BufferAttribute(sizes, 1));
 
     const pointMaterial = new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 } },
+      uniforms: { time: { value: 0 }, ...uniformesComuns },
       vertexShader: `
         attribute float size;
         attribute vec3 color;
         varying vec3 vColor;
+        varying float vGlow;
         uniform float time;
+        uniform vec3 uMouse;
+        uniform float uMouseOn;
+        uniform vec3 uGlow;
         void main() {
-          vColor = color;
+          float glow = uMouseOn * (1.0 - smoothstep(0.0, 9.0, distance(position.xz, uMouse.xz)));
+          vGlow = glow;
+          vColor = mix(color, uGlow, glow);
           float pulse = sin(position.x * 1.0 + time * 0.5) * 0.15 + 1.0;
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = size * pulse * (100.0 / -mvPosition.z);
+          gl_PointSize = size * pulse * (1.0 + glow * 1.4) * (100.0 / -mvPosition.z);
           gl_Position = projectionMatrix * mvPosition;
         }
       `,
       fragmentShader: `
         varying vec3 vColor;
+        varying float vGlow;
         void main() {
           float d = distance(gl_PointCoord, vec2(0.5));
           if (d > 0.5) discard;
           float alpha = smoothstep(0.5, 0.1, d);
-          gl_FragColor = vec4(vColor, alpha * 0.8);
+          gl_FragColor = vec4(vColor, alpha * (0.8 + vGlow * 0.2));
         }
       `,
       transparent: true,
@@ -104,11 +127,28 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
     const particles = new THREE.Points(geometry, pointMaterial);
     scene.add(particles);
 
-    // ── Linhas de conexão ────────────────────────────────────────────────────
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: 0x6c6498,
+    // ── Linhas de conexão (acendem perto do mouse) ──────────────────────────
+    const lineMaterial = new THREE.ShaderMaterial({
+      uniforms: { uBase: { value: new THREE.Color("#6C6498") }, ...uniformesComuns },
+      vertexShader: `
+        uniform vec3 uMouse;
+        uniform float uMouseOn;
+        varying float vGlow;
+        void main() {
+          vGlow = uMouseOn * (1.0 - smoothstep(0.0, 8.0, distance(position.xz, uMouse.xz)));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uBase;
+        uniform vec3 uGlow;
+        varying float vGlow;
+        void main() {
+          gl_FragColor = vec4(mix(uBase, uGlow, vGlow), 0.15 + vGlow * 0.55);
+        }
+      `,
       transparent: true,
-      opacity: 0.15,
+      depthWrite: false,
     });
 
     const linePositions: number[] = [];
@@ -135,7 +175,7 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
     scene.add(lines);
 
     // ── Pacotes de dados (luzes viajando pelas conexões) ────────────────────
-    const packetCount = 40;
+    const packetCount = pequeno ? 24 : 40;
     const packetGeo = new THREE.SphereGeometry(0.15, 8, 8);
     const packetMat = new THREE.MeshBasicMaterial({ color: 0x5b4fe0 });
     const packets: {
@@ -158,14 +198,50 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
       });
     }
 
-    // ── Parallax do mouse ────────────────────────────────────────────────────
+    // ── Sinais dos equipamentos (anéis que se abrem e somem) ────────────────
+    const coresSinal = [new THREE.Color("#10b981"), new THREE.Color("#5B4FE0"), new THREE.Color("#10b981"), new THREE.Color("#f59e0b")];
+    const ringGeo = new THREE.RingGeometry(0.78, 1, 48);
+    const sinais = Array.from({ length: 6 }, () => {
+      const mat = new THREE.MeshBasicMaterial({ color: coresSinal[0], transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+      const mesh = new THREE.Mesh(ringGeo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, mat, inicio: -1 };
+    });
+    const DURACAO_SINAL = 2.6;
+    let proximoSinal = 0.6;
+    let corSinal = 0;
+    const dispararSinal = (agora: number) => {
+      const livre = sinais.find((s) => s.inicio < 0);
+      if (!livre) return;
+      // Prefere pontos mais perto do centro (onde a pessoa está olhando)
+      const n = nodes[Math.floor(Math.random() * nodes.length)];
+      if (Math.abs(n.x) > gridSize * 0.38 || Math.abs(n.z) > gridSize * 0.38) return;
+      livre.mesh.position.set(n.x, n.y + 0.02, n.z);
+      livre.mat.color.copy(coresSinal[corSinal++ % coresSinal.length]);
+      livre.inicio = agora;
+      livre.mesh.visible = true;
+    };
+
+    // ── Mouse / dedo: parallax + lanterna ───────────────────────────────────
     let targetCameraX = 0;
     let targetCameraY = 30;
+    const raycaster = new THREE.Raycaster();
+    const chao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const ndc = new THREE.Vector2(9, 9);
+    let mouseAtivo = false;
+    let ultimoMovimento = 0;
+    const alvoMouse = new THREE.Vector3();
 
-    const handleMouseMove = (event: MouseEvent) => {
+    const handlePointerMove = (event: PointerEvent) => {
       targetCameraX = (event.clientX - width / 2) * 0.003;
       targetCameraY = 30 + (event.clientY - height / 2) * 0.003;
+      ndc.set((event.clientX / width) * 2 - 1, -(event.clientY / height) * 2 + 1);
+      mouseAtivo = true;
+      ultimoMovimento = performance.now();
     };
+    const handlePointerLeave = () => { mouseAtivo = false; };
 
     const handleResize = () => {
       width = window.innerWidth;
@@ -173,23 +249,45 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      if (semMovimento) renderer.render(scene, camera);
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("pointermove", handlePointerMove, { passive: true });
+    document.documentElement.addEventListener("mouseleave", handlePointerLeave);
     window.addEventListener("resize", handleResize);
 
     // ── Loop de animação ─────────────────────────────────────────────────────
-    const clock = new THREE.Clock();
-    let frameId: number;
+    // Tempo próprio: não "pula" quando a aba volta a ficar visível
+    let tempo = 0;
+    let ultimoQuadro = 0;
+    let frameId = 0;
+    let rodando = false;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
+      const agoraMs = performance.now();
+      tempo += Math.min(0.05, (agoraMs - ultimoQuadro) / 1000);
+      ultimoQuadro = agoraMs;
+      const t = tempo;
 
-      pointMaterial.uniforms.time.value = clock.getElapsedTime();
+      pointMaterial.uniforms.time.value = t;
 
-      camera.position.x += (targetCameraX - camera.position.x) * 0.03;
+      // Balanço lento da câmera + parallax do mouse
+      const balanco = Math.sin(t * 0.06) * 4;
+      camera.position.x += (targetCameraX + balanco - camera.position.x) * 0.03;
       camera.position.y += (targetCameraY - camera.position.y) * 0.03;
       camera.lookAt(0, 0, 0);
+
+      // Lanterna: acende perto do ponteiro e apaga devagar quando ele para ou sai
+      const parado = performance.now() - ultimoMovimento > 4000;
+      const alvoIntensidade = mouseAtivo && !parado ? 1 : 0;
+      uniformesComuns.uMouseOn.value += (alvoIntensidade - uniformesComuns.uMouseOn.value) * 0.06;
+      if (mouseAtivo) {
+        raycaster.setFromCamera(ndc, camera);
+        if (raycaster.ray.intersectPlane(chao, alvoMouse)) {
+          uniformesComuns.uMouse.value.lerp(alvoMouse, 0.18);
+        }
+      }
 
       packets.forEach((p) => {
         const start = nodes[p.currentNode];
@@ -218,15 +316,45 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
         }
       });
 
+      // Sinais dos equipamentos
+      if (t >= proximoSinal) {
+        dispararSinal(t);
+        proximoSinal = t + 0.9 + Math.random() * 1.4;
+      }
+      for (const s of sinais) {
+        if (s.inicio < 0) continue;
+        const k = (t - s.inicio) / DURACAO_SINAL;
+        if (k >= 1) { s.inicio = -1; s.mesh.visible = false; continue; }
+        const escala = 0.3 + k * 3.2;
+        s.mesh.scale.set(escala, escala, escala);
+        s.mat.opacity = 0.7 * (1 - k) * (1 - k);
+      }
+
       renderer.render(scene, camera);
     };
 
-    animate();
-
-    // ── Cleanup ──────────────────────────────────────────────────────────────
-    return () => {
+    const ligar = () => {
+      if (rodando || semMovimento) return;
+      rodando = true;
+      ultimoQuadro = performance.now();
+      animate();
+    };
+    const desligar = () => {
+      rodando = false;
       cancelAnimationFrame(frameId);
-      document.removeEventListener("mousemove", handleMouseMove);
+    };
+    const handleVisibilidade = () => { if (document.hidden) desligar(); else ligar(); };
+    document.addEventListener("visibilitychange", handleVisibilidade);
+
+    if (semMovimento) renderer.render(scene, camera);
+    else if (!document.hidden) ligar();
+
+    // ── Limpeza ──────────────────────────────────────────────────────────────
+    return () => {
+      desligar();
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.documentElement.removeEventListener("mouseleave", handlePointerLeave);
+      document.removeEventListener("visibilitychange", handleVisibilidade);
       window.removeEventListener("resize", handleResize);
 
       geometry.dispose();
@@ -235,6 +363,8 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
       lineMaterial.dispose();
       packetGeo.dispose();
       packetMat.dispose();
+      ringGeo.dispose();
+      sinais.forEach((s) => s.mat.dispose());
       renderer.dispose();
     };
   }, []);
@@ -243,7 +373,12 @@ export default function DigitalTwinNetwork({ className = "" }: { className?: str
     <canvas
       ref={canvasRef}
       className={className}
-      style={{ pointerEvents: "auto" }}
+      style={{
+        pointerEvents: "auto",
+        // A rede some aos poucos nas bordas da tela
+        maskImage: "radial-gradient(ellipse 85% 80% at 50% 55%, #000 55%, transparent 100%)",
+        WebkitMaskImage: "radial-gradient(ellipse 85% 80% at 50% 55%, #000 55%, transparent 100%)",
+      }}
       aria-hidden="true"
     />
   );
