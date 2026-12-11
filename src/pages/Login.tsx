@@ -32,6 +32,7 @@ const gradientTextStyle: React.CSSProperties = {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function Login() {
+  const [saiuPorInatividade] = useState(() => new URLSearchParams(window.location.search).get("motivo") === "inatividade");
   const navigate = useNavigate();
   const { session } = useAuth();
   const { permissions, menuPermissions, loading: permissionsLoading } = usePermissions();
@@ -231,6 +232,11 @@ export default function Login() {
             ) : (
               /* ── LOGIN MODE ── */
               <form onSubmit={handleLogin} className="space-y-6">
+                {saiuPorInatividade && (
+                  <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900">
+                    Por segurança, sua sessão foi encerrada depois de 8 horas sem uso. Entre de novo para continuar.
+                  </div>
+                )}
                 {/* Email */}
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">

@@ -15,13 +15,16 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { KeyRound, Loader2, ShieldCheck, Smartphone, Users } from "@/lib/icons";
+import { KeyRound, Loader2, LogOut, MonitorSmartphone, ShieldCheck, Smartphone, Users } from "@/lib/icons";
+import { chaveDoAparelho } from "@/lib/aparelho";
 import { CadastroSegundaEtapa, MedidorSenha } from "@/components/seguranca/SegundaEtapa";
 import { forcaSenha, senhaAceita } from "@/lib/segundaEtapa";
 import { ehVisitanteDemo } from "@/lib/demo";
 
+type Aparelho = { id: string; chave: string; descricao: string; primeiro_acesso: string; ultimo_acesso: string };
 type Pessoa = { profile_id: string; nome: string | null; email: string | null; administrador: boolean; ativa: boolean; ativada_em: string | null };
 const dataBR = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "—");
+const dataHoraBR = (d: string) => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Segurança da conta: confirmação em duas etapas, troca de senha e (administrador) quem já ativou. */
 export default function Seguranca() {
@@ -36,6 +39,9 @@ export default function Seguranca() {
   const [senha, setSenha] = useState("");
   const [confirma, setConfirma] = useState("");
   const [salvandoSenha, setSalvandoSenha] = useState(false);
+  const [aparelhos, setAparelhos] = useState<Aparelho[] | null>(null);
+  const [sairDeTodos, setSairDeTodos] = useState(false);
+  const esteAparelho = chaveDoAparelho();
 
   const carregar = useCallback(async () => {
     const [{ data: fatores }, { data: obrig }] = await Promise.all([
@@ -44,6 +50,10 @@ export default function Seguranca() {
     ]);
     const f = (fatores?.totp || []).find((x: any) => x.status === "verified");
     setMinha({ fatorId: f?.id || null, desde: f?.created_at || null, obrigatoria: !!obrig });
+    const { data: meus } = await (supabase as any)
+      .from("aparelhos_conhecidos").select("id, chave, descricao, primeiro_acesso, ultimo_acesso")
+      .order("ultimo_acesso", { ascending: false });
+    setAparelhos(meus || []);
     if (admin) {
       const { data } = await (supabase as any).rpc("segunda_etapa_usuarios");
       setPessoas(data || []);
@@ -68,6 +78,13 @@ export default function Seguranca() {
     if (error) { toast({ title: "Não foi possível desativar", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Desativada", description: "No próximo acesso a pessoa entra só com a senha (administradores cadastram de novo)." });
     carregar();
+  };
+
+  const confirmarSairDeTodos = async () => {
+    setSairDeTodos(false);
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) { toast({ title: "Não foi possível sair de todos os aparelhos", description: error.message, variant: "destructive" }); return; }
+    window.location.href = "/login";
   };
 
   const trocarSenha = async () => {
@@ -140,6 +157,39 @@ export default function Seguranca() {
         </div>
       </section>
 
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+          <div className="flex items-center gap-2">
+            <MonitorSmartphone className="h-4 w-4 text-primary" />
+            <h2 className="font-semibold">Meus aparelhos</h2>
+          </div>
+          {!ehVisitanteDemo(session?.user?.email) && (
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setSairDeTodos(true)}>
+              <LogOut className="h-4 w-4" /> Sair de todos os aparelhos
+            </Button>
+          )}
+        </div>
+        {!aparelhos ? <Skeleton className="m-4 h-16" /> : aparelhos.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-muted-foreground">Nenhum aparelho registrado ainda.</p>
+        ) : (
+          <ul className="divide-y">
+            {aparelhos.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    {a.descricao}
+                    {a.chave === esteAparelho && <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Este aparelho</span>}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Primeiro acesso em {dataHoraBR(a.primeiro_acesso)}</p>
+                </div>
+                <span className="text-xs text-muted-foreground">Último uso: {dataHoraBR(a.ultimo_acesso)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">Viu um aparelho que não é seu? Troque a senha acima e use "Sair de todos os aparelhos". Por segurança, o Atlas também encerra a sessão depois de 8 horas sem uso.</p>
+      </section>
+
       {admin && (
         <section className="overflow-hidden rounded-xl border bg-card">
           <div className="flex items-center gap-2 border-b px-5 py-3">
@@ -199,6 +249,19 @@ export default function Seguranca() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={confirmarDesativarMinha}>Desativar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={sairDeTodos} onOpenChange={setSairDeTodos}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair de todos os aparelhos?</AlertDialogTitle>
+            <AlertDialogDescription>A sua conta será desconectada em todos os computadores e celulares, inclusive neste. Os outros aparelhos saem em até 1 hora. Depois, é só entrar de novo.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmarSairDeTodos}>Sair de todos</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

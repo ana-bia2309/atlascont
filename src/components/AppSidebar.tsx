@@ -1,7 +1,7 @@
 import {
   Gauge, ClipboardList, CalendarRange, FileStack, MapPinned, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
-  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail,
+  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail, MonitorSmartphone,
   Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award, Truck,
 } from "@/lib/icons";
 
@@ -10,6 +10,7 @@ import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { NavLink } from "@/components/NavLink";
 import { useNavigate, useLocation } from "react-router-dom";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useUserRole } from "@/hooks/use-user-role";
 import { URL_TO_MENU_KEY } from "@/lib/menu-permissions";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -31,6 +32,8 @@ type MenuItem = {
   iconColor?: string;
   requiredPermission?: string;
   menuKey?: string;
+  /** Só aparece para administradores da empresa */
+  adminOnly?: boolean;
 };
 
 type MenuGroup = {
@@ -182,6 +185,7 @@ const configGroup: MenuGroup = {
     { title: "Regras de Prioridade", url: "/regras-prioridade", icon: Timer },
     { title: "Modelos de Checklist", url: "/checklist-templates", icon: ListChecks, requiredPermission: "checklist_templates.visualizar" },
     { title: "E-mails Automáticos", url: "/emails-automaticos", icon: Mail, requiredPermission: "emails_automaticos.visualizar", menuKey: "menu.os.emails" },
+    { title: "Acessos", url: "/acessos", icon: MonitorSmartphone, adminOnly: true },
   ],
 };
 
@@ -298,6 +302,7 @@ export function AppSidebar() {
   console.log("SIDEBAR NOVA CARREGADA");
   const { state } = useSidebar();
   const { can, canMenu } = usePermissions();
+  const { isAdmin } = useUserRole();
   const navigate = useNavigate();
   const location = useLocation();
   const collapsed = state === "collapsed";
@@ -364,12 +369,13 @@ export function AppSidebar() {
   const filterItems = useCallback(
     (items: MenuItem[]) =>
       items.filter((item) => {
+        if (item.adminOnly && !isAdmin) return false;
         if (item.requiredPermission && !can(item.requiredPermission)) return false;
         const menuKey = URL_TO_MENU_KEY[item.url];
         if (menuKey && !canMenu(menuKey)) return false;
         return true;
       }),
-    [can, canMenu],
+    [can, canMenu, isAdmin],
   );
 
   const showDashboard = can("dashboard.visualizar") && canMenu("menu.dashboard");

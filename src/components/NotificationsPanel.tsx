@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Bell, DollarSign, AlertTriangle, Timer } from "@/lib/icons";
+import { Bell, DollarSign, AlertTriangle, Timer, ShieldAlert } from "@/lib/icons";
+import { EVENTO_APARELHO_NOVO } from "@/hooks/use-protecao-sessao";
 import { formatarDuracao } from "@/lib/slaPainel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,13 @@ interface PrazoAlerta {
   limite: string;
 }
 
+/** Entrada na conta por um aparelho que o sistema ainda não conhecia */
+interface AparelhoNovo {
+  id: string;
+  descricao: string;
+  primeiro_acesso: string;
+}
+
 interface PreventivaVencida {
   id: string;
   codigo_op: string;
@@ -72,6 +80,30 @@ export function NotificationsPanel() {
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [diasAlerta, setDiasAlerta] = useState<number>(7);
+  const [aparelhosNovos, setAparelhosNovos] = useState<AparelhoNovo[]>([]);
+
+  const fetchAparelhosNovos = useCallback(async () => {
+    if (!session?.user) return;
+    const { data } = await (supabase as any)
+      .from("aparelhos_conhecidos")
+      .select("id, descricao, primeiro_acesso")
+      .eq("aviso_pendente", true)
+      .order("primeiro_acesso", { ascending: false })
+      .limit(5);
+    setAparelhosNovos(data || []);
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    fetchAparelhosNovos();
+    const aoAvisar = () => fetchAparelhosNovos();
+    window.addEventListener(EVENTO_APARELHO_NOVO, aoAvisar);
+    return () => window.removeEventListener(EVENTO_APARELHO_NOVO, aoAvisar);
+  }, [fetchAparelhosNovos]);
+
+  const confirmarAparelho = async (id: string) => {
+    setAparelhosNovos((prev) => prev.filter((a) => a.id !== id));
+    await (supabase as any).rpc("confirmar_aparelho", { p_id: id });
+  };
 
   useEffect(() => {
     if (!session?.user) return;
@@ -174,10 +206,10 @@ export function NotificationsPanel() {
   useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
   useEffect(() => { fetchBoletosAlerta(); }, [fetchBoletosAlerta]);
   useEffect(() => { fetchAlertas(); }, [fetchAlertas]);
-  useEffect(() => { if (open) { fetchAlertas(); fetchBoletosAlerta(); } }, [open]);
+  useEffect(() => { if (open) { fetchAlertas(); fetchBoletosAlerta(); fetchAparelhosNovos(); } }, [open]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const totalBadge = unreadCount + prazos.length + boletosAlerta.length + osAtrasadas.length + orcamentosPendentes.length + preventivasVencidas.length;
+  const totalBadge = aparelhosNovos.length + unreadCount + prazos.length + boletosAlerta.length + osAtrasadas.length + orcamentosPendentes.length + preventivasVencidas.length;
 
   const markAsRead = async (id: string) => {
     await supabase.from("os_notifications").update({ read: true } as any).eq("id", id);
@@ -234,6 +266,36 @@ export function NotificationsPanel() {
           )}
         </div>
         <div className="max-h-[400px] overflow-y-auto">
+
+          {/* Acesso à conta por um aparelho novo */}
+          {aparelhosNovos.length > 0 && (
+            <div>
+              <div className="px-4 py-2 bg-muted/40 border-b">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wide">Novo acesso à sua conta</p>
+              </div>
+              {aparelhosNovos.map((a) => (
+                <div key={`aparelho-${a.id}`} className="px-4 py-3 border-b">
+                  <div className="flex items-start gap-2">
+                    <ShieldAlert className="h-4 w-4 mt-0.5 text-amber-600 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{a.descricao}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Entrou em {format(new Date(a.primeiro_acesso), "dd/MM/yyyy 'às' HH:mm")}. Se não foi você, troque a senha e saia de todos os aparelhos.
+                      </p>
+                      <div className="mt-2 flex gap-2">
+                        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => confirmarAparelho(a.id)}>
+                          Fui eu
+                        </Button>
+                        <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => { setOpen(false); navigate("/seguranca"); }}>
+                          Não fui eu
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Prazos (SLA) estourados ou vencendo */}
           {prazos.length > 0 && (
@@ -357,7 +419,7 @@ export function NotificationsPanel() {
           )}
 
           {/* Notificações de OS */}
-          {notifications.length === 0 && boletosAlerta.length === 0 ? (
+          {notifications.length === 0 && boletosAlerta.length === 0 && totalBadge === 0 ? (
             <p className="text-sm text-muted-foreground p-4 text-center">Nenhuma notificação</p>
           ) : (
             notifications.map((n) => (

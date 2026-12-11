@@ -20,6 +20,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { definirContextoErros } from "@/lib/registrarErro";
 import { useSegundaEtapa } from "@/hooks/use-segunda-etapa";
 import { TelaSegundaEtapa } from "@/components/seguranca/SegundaEtapa";
+import { useProtecaoSessao } from "@/hooks/use-protecao-sessao";
 
 type ProfileStatus = "loading" | "active" | "inactive" | "no_profile" | "error";
 
@@ -39,6 +40,8 @@ export default function Layout() {
   const { role, loading: roleLoading } = useUserRole();
   // Confirmação em duas etapas: falta o código do app ou o cadastro (administradores)?
   const segundaEtapa = useSegundaEtapa(session?.user?.id, session?.user?.email);
+  // Registro do aparelho e saída automática depois de 8 horas sem uso
+  useProtecaoSessao(!!session && !isRecovery && segundaEtapa.estado === "ok", session);
   const location = useLocation();
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>("loading");
   const profileStatusRef = useRef<ProfileStatus>("loading");
