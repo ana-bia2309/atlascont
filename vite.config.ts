@@ -30,19 +30,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "icons/*.png"],
-      manifest: {
-        name: "Atlas Control",
-        short_name: "Atlas",
-        description: "Sistema de Gestão de Manutenção Predial",
-        start_url: "/",
-        display: "standalone",
-        background_color: "#0a0f1c",
-        theme_color: "#6366F1",
-        icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
-        ],
-      },
+      // O manifesto do app fica em public/manifest.json (é o que o navegador e o pacote da Google Play leem)
+      manifest: false,
       workbox: {
         // Aumentado de 6 para 12 MB -- o bundle principal (6.33 MB) passou
         // do limite anterior depois das dependencias adicionadas hoje

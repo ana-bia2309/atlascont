@@ -1,10 +1,17 @@
 {
+  "id": "/",
   "name": "Atlas Control",
   "short_name": "Atlas",
-  "start_url": "/",
+  "description": "Gestão de manutenção predial: ordens de serviço, preventivas, equipamentos com QR Code, estoque, custos e o portal do cliente em um só lugar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/login",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0a0f1c",
   "theme_color": "#0a0f1c",
+  "categories": ["business", "productivity", "utilities"],
   "icons": [
     { "src": "/icons/icon-48.png?v=10", "sizes": "48x48", "type": "image/png" },
     { "src": "/icons/icon-72.png?v=10", "sizes": "72x72", "type": "image/png" },
@@ -13,5 +20,18 @@
     { "src": "/icons/icon-192.png?v=10", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-256.png?v=10", "sizes": "256x256", "type": "image/png" },
     { "src": "/icons/icon-512.png?v=10", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Minhas ordens de serviço", "short_name": "Minhas O.S.", "url": "/minhas-ordens-servico", "icons": [{ "src": "/icons/icon-192.png?v=10", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Painel de O.S.", "short_name": "Painel de O.S.", "url": "/ordens-servico", "icons": [{ "src": "/icons/icon-192.png?v=10", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Abrir chamado", "short_name": "Abrir chamado", "url": "/chamados-os", "icons": [{ "src": "/icons/icon-192.png?v=10", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/celular-site.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "A manutenção dos seus prédios sob controle" },
+    { "src": "/screenshots/celular-agenda.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "Agenda de manutenção no portal do cliente" },
+    { "src": "/screenshots/celular-relatorio.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "Relatório do mês para o cliente" },
+    { "src": "/screenshots/celular-planta.webp", "sizes": "1080x1920", "type": "image/webp", "form_factor": "narrow", "label": "Planta baixa com a situação dos equipamentos" },
+    { "src": "/screenshots/tela-planta.webp", "sizes": "1920x1147", "type": "image/webp", "form_factor": "wide", "label": "Planta baixa interativa" },
+    { "src": "/screenshots/tela-lista-compras.webp", "sizes": "1920x1140", "type": "image/webp", "form_factor": "wide", "label": "Lista de compras da semana" }
   ]
 }
