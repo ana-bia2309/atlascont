@@ -7,6 +7,8 @@ import { logActivity } from "@/lib/activity-log";
 import { buildPublicAppUrl } from "@/lib/publicAppUrl";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, getFirstAccessibleRoute } from "@/hooks/use-permissions";
+import { usuarioDaSessaoGuardada } from "@/lib/modoCampo";
+import { temPacoteGuardado } from "@/lib/modoCampoArmazenamento";
 import DigitalTwinNetwork from "./DigitalTwinNetwork";
 import { BotaoDemonstracao } from "@/components/BotaoDemonstracao";
 
@@ -44,16 +46,31 @@ export default function Login() {
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
+  // Voltar para o Modo campo depois de entrar (único destino aceito)
+  const [voltarCampo] = useState(() => new URLSearchParams(window.location.search).get("voltar") === "/campo");
+  // Sem internet, com O.S. guardadas no celular: o Modo campo abre direto
+  const [campoDisponivel, setCampoDisponivel] = useState(false);
+  useEffect(() => {
+    const uid = usuarioDaSessaoGuardada(localStorage);
+    if (!uid) return;
+    temPacoteGuardado(uid).then((tem) => {
+      if (!tem) return;
+      setCampoDisponivel(true);
+      if (navigator.onLine === false) navigate("/campo", { replace: true });
+    });
+  }, [navigate]);
+
   // Redirect if already logged in
   useEffect(() => {
     const handleRedirect = async () => {
       if (!session?.user || permissionsLoading) return;
-      const nextRoute =
-        getFirstAccessibleRoute(permissions, menuPermissions) ?? "/solicitar-acesso";
+      const nextRoute = voltarCampo
+        ? "/campo"
+        : getFirstAccessibleRoute(permissions, menuPermissions) ?? "/solicitar-acesso";
       navigate(nextRoute, { replace: true });
     };
     handleRedirect();
-  }, [session?.user?.id, permissionsLoading, permissions, menuPermissions, navigate]);
+  }, [session?.user?.id, permissionsLoading, permissions, menuPermissions, navigate, voltarCampo]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,6 +249,12 @@ export default function Login() {
             ) : (
               /* ── LOGIN MODE ── */
               <form onSubmit={handleLogin} className="space-y-6">
+                {campoDisponivel && !session && (
+                  <div role="status" className="rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-sm text-indigo-900">
+                    Sem internet? Suas O.S. estão guardadas no celular.{" "}
+                    <button type="button" onClick={() => navigate("/campo")} className="font-semibold underline">Abrir o Modo campo</button>
+                  </div>
+                )}
                 {saiuPorInatividade && (
                   <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900">
                     Por segurança, sua sessão foi encerrada depois de 8 horas sem uso. Entre de novo para continuar.

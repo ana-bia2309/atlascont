@@ -111,6 +111,7 @@ const RelatorioSimplificadoOS = lazyPage(() => import("@/pages/RelatorioSimplifi
 const RelatorioGastoEquipamento = lazyPage(() => import("@/pages/RelatorioGastoEquipamento"));
 const GestaoEmprestimos = lazyPage(() => import("@/pages/GestaoEmprestimos"));
 const MeusEmprestimos = lazyPage(() => import("@/pages/MeusEmprestimos"));
+const ModoCampo = lazyPage(() => import("@/pages/ModoCampo"));
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -211,6 +212,8 @@ const App = () => (
               <Route path="/emprestimos" element={<MeusEmprestimos />} />
             </Route>
             <Route path="/login" element={<Login />} />
+            {/* Modo campo: fora do layout para abrir sem internet */}
+            <Route path="/campo" element={<ErrorBoundary fallbackMessage="Erro ao abrir o Modo campo"><ModoCampo /></ErrorBoundary>} />
             <Route path="/termos" element={<TermosUso />} />
             <Route path="/privacidade" element={<PoliticaPrivacidade />} />
             <Route path="/portal-cliente" element={<PortalCliente />} />

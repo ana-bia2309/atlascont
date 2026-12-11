@@ -2,7 +2,7 @@ import {
   Gauge, ClipboardList, CalendarRange, FileStack, MapPinned, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
   CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail, MonitorSmartphone, DatabaseBackup,
-  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award, Truck,
+  Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award, Truck, WifiOff,
 } from "@/lib/icons";
 
 import { usePendingCounts } from "@/hooks/use-pending-counts";
@@ -60,6 +60,7 @@ const osGroup: MenuGroup = {
   items: [
     { title: "Painel de O.S.", url: "/ordens-servico", icon: ClipboardList, requiredPermission: "painel_os.visualizar" },
     { title: "Minhas Ordens de Serviço", url: "/minhas-ordens-servico", icon: User, requiredPermission: "minhas_os.visualizar" },
+    { title: "Modo campo (sem internet)", url: "/campo", icon: WifiOff, requiredPermission: "minhas_os.visualizar" },
     { title: "Modelos de O.S.", url: "/modelos-os", icon: FileStack, requiredPermission: "modelos_os.visualizar" },
     { title: "Programação da semana", url: "/programacao-semana", icon: CalendarRange, requiredPermission: "painel_os.visualizar" },
     { title: "Modo TV", url: "/modo-tv", icon: Tv, requiredPermission: "painel_os.visualizar" },

@@ -9,7 +9,7 @@ import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Search, Eye, RefreshCw, Paperclip } from "@/lib/icons";
+import { Search, Eye, RefreshCw, Paperclip, WifiOff } from "@/lib/icons";
 import { useNavigate } from "react-router-dom";
 import { getStatusTone } from "@/lib/os-status";
 import { PageHeader } from "@/components/ui/page-header";
@@ -258,9 +258,15 @@ const companyId = profile.company_id;
         title="Minhas Ordens de Serviço"
         description="Ordens de serviço atribuídas a você."
         actions={
-          <Button variant="outline" size="icon" onClick={fetchData}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <div className="flex gap-2">
+            {/* Mesmas O.S., guardadas no celular para trabalhar sem sinal */}
+            <Button variant="outline" onClick={() => navigate("/campo")}>
+              <WifiOff className="mr-1.5 h-4 w-4" /> Modo campo
+            </Button>
+            <Button variant="outline" size="icon" onClick={fetchData}>
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
         }
       />
 

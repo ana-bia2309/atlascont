@@ -3,7 +3,7 @@ import { CarregandoTela } from "@/components/CarregandoTela";
 import { Moon, Sun } from "@/lib/icons";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
-import { Outlet, Navigate, useLocation } from "react-router-dom";
+import { Outlet, Navigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, ROUTE_TO_SCREEN, getFirstAccessibleRoute } from "@/hooks/use-permissions";
 import { ROUTE_TO_MENU_KEY } from "@/lib/menu-permissions";
@@ -21,6 +21,7 @@ import { definirContextoErros } from "@/lib/registrarErro";
 import { useSegundaEtapa } from "@/hooks/use-segunda-etapa";
 import { TelaSegundaEtapa } from "@/components/seguranca/SegundaEtapa";
 import { useProtecaoSessao } from "@/hooks/use-protecao-sessao";
+import { EnvioCampoAutomatico } from "@/components/campo/EnvioCampoAutomatico";
 
 type ProfileStatus = "loading" | "active" | "inactive" | "no_profile" | "error";
 
@@ -236,6 +237,11 @@ export default function Layout() {
           >
             Recarregar
           </button>
+          {/* Sem sinal no campo: as O.S. guardadas no celular continuam abrindo */}
+          <p className="text-sm text-muted-foreground">
+            Está sem internet?{" "}
+            <Link to="/campo" className="font-medium text-primary underline">Abrir o Modo campo</Link>
+          </p>
         </div>
       </div>
     );
@@ -334,6 +340,8 @@ return (
               </Suspense>
             </ErrorBoundary>
           </main>
+          {/* Alterações feitas sem internet que ainda estão no celular */}
+          <EnvioCampoAutomatico userId={session?.user?.id} />
           {/* Painel de boas-vindas: só no primeiro acesso de cada usuário */}
           <BoasVindasDialog />
           <AvisoNovaVersao />
