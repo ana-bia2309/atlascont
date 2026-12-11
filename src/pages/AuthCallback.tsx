@@ -77,7 +77,7 @@ const { data: profile }: any =
     .single();
 
 if (!profile?.company_id) {
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
 
   navigate("/login", {
     replace: true,

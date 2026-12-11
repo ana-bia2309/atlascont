@@ -222,7 +222,7 @@ export default function PortalCliente() {
 
   if (!authLoading && !session) return <Navigate to="/login" replace />;
 
-  const sair = async () => { await supabase.auth.signOut(); };
+  const sair = async () => { await supabase.auth.signOut({ scope: "local" }); };
   const nome = inicio?.nome || "";
   const ultimo = inicio?.ultimo_local;
   const abrir = (modo: ModoAbertura) => setTela({ tipo: "abrir", modo });

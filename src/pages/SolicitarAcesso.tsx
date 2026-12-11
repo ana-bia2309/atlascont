@@ -110,7 +110,7 @@ export default function SolicitarAcesso() {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     toast({ title: "Sessão encerrada" });
     navigate("/login");
   };

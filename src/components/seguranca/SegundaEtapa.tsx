@@ -126,7 +126,7 @@ export function PedirCodigo({ fatorId, onConcluido }: { fatorId: string; onConcl
 export function TelaSegundaEtapa({ modo, fatorId, email }: { modo: "codigo" | "cadastrar"; fatorId: string | null; email?: string | null }) {
   // Depois de confirmar, recarrega para o sistema todo carregar com o acesso completo
   const concluir = () => window.location.reload();
-  const sair = async () => { await supabase.auth.signOut(); window.location.href = "/login"; };
+  const sair = async () => { await supabase.auth.signOut({ scope: "local" }); window.location.href = "/login"; };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">

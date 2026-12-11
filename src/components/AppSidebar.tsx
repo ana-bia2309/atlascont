@@ -382,7 +382,7 @@ export function AppSidebar() {
 
   const handleLogout = async () => {
     logActivity({ actionType: "logout", module: "Autenticação", description: "Logout realizado" });
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     toast({ title: "Sessão encerrada" });
     navigate("/login");
   };

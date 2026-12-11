@@ -309,7 +309,7 @@ return (
               <span className="opacity-90">Explore à vontade: dá para ver tudo, mas nada do que fizer aqui é salvo.</span>
               <span className="ml-auto flex gap-2">
                 <a href={LINK_QUERO_O_ATLAS} target="_blank" rel="noopener" className="rounded-md bg-white px-3 py-1 text-xs font-semibold text-primary hover:bg-white/90">Quero para a minha empresa</a>
-                <button onClick={async () => { await supabase.auth.signOut(); window.location.href = "/"; }} className="rounded-md border border-white/40 px-3 py-1 text-xs font-semibold hover:bg-white/10">Sair da demonstração</button>
+                <button onClick={async () => { await supabase.auth.signOut({ scope: "local" }); window.location.href = "/"; }} className="rounded-md border border-white/40 px-3 py-1 text-xs font-semibold hover:bg-white/10">Sair da demonstração</button>
               </span>
             </div>
           )}

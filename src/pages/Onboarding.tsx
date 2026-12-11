@@ -14,7 +14,7 @@ const Onboarding = () => {
   const navigate = useNavigate();
 
   const sair = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     navigate("/login", { replace: true });
   };
 
