@@ -29,13 +29,18 @@ const pctPrev = (r: ResumoContrato) => percentual(r.preventivas_executadas, r.pr
 const pctResp = (r: ResumoContrato) => percentual(r.chamados_respondidos_no_prazo, r.chamados_respondidos_com_prazo);
 
 /** Portal do cliente › Relatório do mês: os números do contrato no mês, com PDF para apresentar. */
-export function RelatorioMesCliente({ buscar, cliente, empresa }: {
+export function RelatorioMesCliente({ buscar, cliente, empresa, mesInicial }: {
   buscar: (query: string) => Promise<any>;
+  /** Mês que abre selecionado (AAAA-MM), por exemplo vindo do link do e-mail */
+  mesInicial?: string | null;
   cliente: string;
   empresa: { nome: string; logo_url: string | null };
 }) {
   const meses = mesesDisponiveis(new Date(), 12);
-  const [mes, setMes] = useState(meses[1]?.valor || meses[0].valor); // mês passado (o atual ainda não fechou)
+  const [mes, setMes] = useState(() => {
+    const pedido = mesInicial && meses.find((m) => m.valor.startsWith(mesInicial));
+    return pedido ? pedido.valor : meses[1]?.valor || meses[0].valor; // mês passado (o atual ainda não fechou)
+  });
   const [dados, setDados] = useState<{ atual: ResumoContrato; anterior: ResumoContrato | null } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [gerando, setGerando] = useState(false);

@@ -25,6 +25,7 @@ type Email = { tipo: string; referencia: string; assunto: string; html: string; 
 const ALERTA_DO_TIPO: Record<string, string> = {
   orcamento: "orcamento", chamado_qr: "chamado_qr", documento: "documentos", os_atrasada: "os_atrasadas", estoque: "estoque_baixo", relatorio_mensal: "relatorio_mensal",
   solicitante: "solicitante", pedido_orcamento: "pedido_orcamento", pedido_orcamento_cliente: "pedido_orcamento",
+  relatorio_contrato: "relatorio_contrato",
 };
 const PADRAO = { ativo: true, enviar_para_admins: true, destinatarios_extras: [] as string[], alertas: {} as Record<string, boolean> };
 
@@ -241,6 +242,63 @@ function emailRelatorioMensal(empresa: string, f: Fila): Email {
   return { tipo: "relatorio_mensal", referencia: f.referencia, assunto, html: modelo(empresa, `Resumo de ${rotulo}`, corpo, { texto: "Abrir o Atlas Control", url: `${SITE}/dashboard` }), itens: [f.id] };
 }
 
+// Relatório do mês para o cliente de um contrato (vai para os e-mails cadastrados no contrato)
+function emailRelatorioContrato(empresa: string, f: Fila): Email {
+  const d = f.dados;
+  const a = d.atual || {};
+  const b = d.anterior || {};
+  const [ano, mes] = String(a.competencia || "").split("-");
+  const [anoAnt, mesAnt] = String(b.competencia || "").split("-");
+  const rotulo = `${MESES[Number(mes) - 1] || ""} de ${ano || ""}`;
+  const rotuloAnt = MESES[Number(mesAnt) - 1] || "mês anterior";
+  const num = (v: unknown) => Number(v || 0);
+  const pctDe = (x: unknown, y: unknown) => (num(y) ? Math.round((num(x) / num(y)) * 1000) / 10 : null);
+  const fmtPct = (v: number | null) => (v == null ? "—" : `${v.toLocaleString("pt-BR")}%`);
+  const dif = (atual: number | null, ant: number | null, sufixo = "") => {
+    if (atual == null || ant == null) return "";
+    const x = Math.round((atual - ant) * 10) / 10;
+    if (x === 0) return `<span style="color:#5F6675">igual a ${esc(rotuloAnt)}</span>`;
+    return `<span style="color:${x > 0 ? "#15803D" : "#B45309"}">${x > 0 ? "+" : ""}${x.toLocaleString("pt-BR")}${sufixo} vs ${esc(rotuloAnt)}</span>`;
+  };
+  const horas = (h: unknown) => {
+    const v = num(h);
+    if (!v) return "—";
+    return v >= 48 ? `${Math.round((v / 24) * 10) / 10} dias`.replace(".", ",") : `${Math.round(v)} h`;
+  };
+  const prazoA = pctDe(a.os_no_prazo, a.os_com_prazo);
+  const prazoB = pctDe(b.os_no_prazo, b.os_com_prazo);
+  const celula = (valor: string, comparacao: string) => `${valor}${comparacao ? `<div style="font-weight:normal;font-size:12px;margin-top:2px">${comparacao}</div>` : ""}`;
+
+  const assunto = `Relatório de manutenção de ${rotulo} — ${d.cliente || ""}`.trim();
+  const servicos: any[] = Array.isArray(a.servicos) ? a.servicos : [];
+  const lista = servicos.length
+    ? `<div style="font-weight:bold;color:#39345B;margin:20px 0 8px">Serviços concluídos no mês</div><ul style="margin:0;padding-left:18px">` +
+      servicos.slice(0, 15).map((s) =>
+        `<li style="margin-bottom:6px"><b>${esc(s.codigo || "")}</b> — ${esc(s.titulo || "")}<br><span style="color:#5F6675">${esc([s.tipo, s.unidade, s.concluida_em ? `concluído em ${data(s.concluida_em)}` : ""].filter(Boolean).join(" · "))}${s.no_prazo === false ? ` · <span style="color:#B45309">fora do prazo</span>` : ""}</span></li>`).join("") +
+      (servicos.length > 15 ? `<li>e mais ${servicos.length - 15} no relatório completo</li>` : "") + `</ul>`
+    : "";
+
+  const corpo = `<p style="margin:0 0 14px">Este é o resumo da manutenção de <b>${esc(rotulo)}</b> do contrato ${esc(d.numero || "")} com a ${esc(empresa)}.</p>` +
+    tabela(
+      linha("O.S. concluídas", celula(esc(num(a.os_concluidas)), dif(num(a.os_concluidas), num(b.os_concluidas)))) +
+      linha("Concluídas no prazo", celula(esc(`${fmtPct(prazoA)}${num(a.os_com_prazo) ? ` (${num(a.os_no_prazo)} de ${num(a.os_com_prazo)})` : ""}`), dif(prazoA, prazoB, " p.p."))) +
+      linha("Preventivas executadas", celula(esc(`${num(a.preventivas_executadas)} de ${num(a.preventivas_previstas)}`), "")) +
+      linha("Chamados recebidos", celula(esc(`${num(a.chamados)}${num(a.chamados_viraram_os) ? ` (${num(a.chamados_viraram_os)} viraram O.S.)` : ""}`), dif(num(a.chamados), num(b.chamados)))) +
+      linha("Avaliação dos serviços", celula(esc(a.avaliacao_media ? `${Number(a.avaliacao_media).toLocaleString("pt-BR")} de 5 (${num(a.avaliacoes)} avaliações)` : "—"), "")) +
+      linha("Tempo médio para concluir", celula(esc(horas(a.tempo_medio_horas)), "")) +
+      linha("O.S. abertas no mês", celula(esc(num(a.os_abertas)), ""))
+    ) + lista +
+    (d.link ? "" : `<p style="margin:18px 0 0;color:#5F6675">Para ver o relatório completo e baixar o PDF, peça à ${esc(empresa)} o link do portal do seu contrato.</p>`);
+
+  return {
+    tipo: "relatorio_contrato", referencia: f.referencia, assunto, itens: [f.id],
+    para: (Array.isArray(d.para) ? d.para : []).map((e: unknown) => String(e || "").trim().toLowerCase()).filter(emailValido).slice(0, 20),
+    html: modelo(empresa, `Relatório de ${rotulo}`, corpo,
+      d.link ? { texto: "Ver o relatório completo e baixar o PDF", url: `${SITE}${d.link}` } : undefined,
+      `Você recebe este relatório todo mês porque está cadastrado no contrato ${d.numero || ""} com a ${empresa}. Para deixar de receber, fale com a ${empresa}.`),
+  };
+}
+
 // ── envio ────────────────────────────────────────────────────────────────────
 async function enviar(para: string[], assunto: string, html: string): Promise<{ status: string; erro?: string }> {
   if (!para.length) return { status: "sem_destinatario" };
@@ -302,6 +360,7 @@ async function processar(admin: SupabaseClient) {
       else if (f.tipo === "pedido_orcamento") lote.push(emailPedidoOrcamento(empresa, f));
       else if (f.tipo === "pedido_orcamento_cliente") lote.push(emailPedidoOrcamentoCliente(empresa, f));
       else if (f.tipo === "acesso_novo") lote.push(emailAcessoNovo(empresa, f));
+      else if (f.tipo === "relatorio_contrato") lote.push(emailRelatorioContrato(empresa, f));
     }
     const diarios = ativos.filter((f) => f.tipo === "documento" || f.tipo === "os_atrasada" || f.tipo === "estoque");
     if (diarios.length) lote.push(emailAvisosDoDia(empresa, diarios));

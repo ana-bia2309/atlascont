@@ -25,6 +25,9 @@ export type Contrato = {
   faixas_imr: FaixaImr[];
   ativo: boolean;
   observacoes: string | null;
+  /** Relatório do mês enviado sozinho por e-mail ao cliente (dia 1º) */
+  relatorio_mensal_ativo?: boolean;
+  relatorio_mensal_emails?: string[];
 };
 
 /** Faixas sugeridas: IMR a partir de 90% sem desconto; abaixo disso, desconto crescente sobre o valor fixo */
@@ -377,4 +380,16 @@ export function exportarMedicaoExcel(contrato: Contrato, m: Medicao) {
       })),
     },
   ]);
+}
+
+/** Lista de e-mails digitada (um por linha, ou separados por vírgula ou ponto e vírgula) */
+export function lerListaEmails(texto: string): { validos: string[]; invalidos: string[] } {
+  const partes = (texto || "").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const validos: string[] = [];
+  const invalidos: string[] = [];
+  for (const e of partes) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { if (!validos.includes(e)) validos.push(e); }
+    else if (!invalidos.includes(e)) invalidos.push(e);
+  }
+  return { validos: validos.slice(0, 20), invalidos };
 }

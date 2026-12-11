@@ -56,8 +56,10 @@ const toneStatus = (s: string): StatusTone => {
 
 export type AbaExtra = { valor: string; rotulo: string; conteudo: React.ReactNode };
 
-export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange, onResponderAcesso, buscar }: {
+export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange, onResponderAcesso, buscar, mesRelatorio }: {
   dados: Portal; abasExtras?: AbaExtra[]; aba?: string; onAbaChange?: (v: string) => void;
+  /** Mês que o Relatório do mês abre selecionado (AAAA-MM) */
+  mesRelatorio?: string | null;
   /** Confirmar acesso / pedir outro horário na agenda (sem isso, a agenda só mostra) */
   onResponderAcesso?: (r: RespostaAcesso) => Promise<void>;
   /** Busca extra no portal (relatório do mês, plantas): recebe a query, ex. "resumo=2026-11" */
@@ -137,7 +139,7 @@ export function PainelContrato({ dados, abasExtras = [], aba, onAbaChange, onRes
 
           {buscar && (
             <TabsContent value="relatorio">
-              {abaAtual === "relatorio" && <RelatorioMesCliente buscar={buscar} cliente={contrato.cliente_nome} empresa={dados.empresa} />}
+              {abaAtual === "relatorio" && <RelatorioMesCliente buscar={buscar} cliente={contrato.cliente_nome} empresa={dados.empresa} mesInicial={mesRelatorio} />}
             </TabsContent>
           )}
           {buscar && dados.tem_plantas && (

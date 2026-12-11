@@ -12,6 +12,12 @@ export default function PortalDoCliente() {
   const { token } = useParams();
   const [dados, setDados] = useState<Portal | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // Link do e-mail mensal: ?aba=relatorio&mes=AAAA-MM abre direto no relatório
+  const [params] = useState(() => new URLSearchParams(window.location.search));
+  const [aba, setAba] = useState(() => {
+    const pedida = params.get("aba") || "";
+    return ["servicos", "agenda", "relatorio", "planta", "medicoes", "documentos"].includes(pedida) ? pedida : "servicos";
+  });
 
   const carregar = () =>
     fetch(`${FUNCAO}?t=${encodeURIComponent(token || "")}`)
@@ -76,7 +82,7 @@ export default function PortalDoCliente() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4">
-        <PainelContrato dados={dados} onResponderAcesso={responderAcesso} buscar={buscar} />
+        <PainelContrato dados={dados} aba={aba} onAbaChange={setAba} mesRelatorio={params.get("mes")} onResponderAcesso={responderAcesso} buscar={buscar} />
 
         <p className="pb-6 text-center text-xs text-muted-foreground">
           Atualizado em {format(new Date(dados.gerado_em), "dd/MM/yyyy 'às' HH:mm")}

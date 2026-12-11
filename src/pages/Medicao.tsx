@@ -24,10 +24,10 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  FileSpreadsheet, FileSignature, FileText, Loader2, Lock, LockOpen, Pencil, Plus, RefreshCw, Save, Trash2, X,
+  FileSpreadsheet, FileSignature, FileText, Loader2, Lock, LockOpen, Mail, Pencil, Plus, RefreshCw, Save, Send, Trash2, X,
 } from "@/lib/icons";
 import {
-  calcularMedicao, exportarMedicaoExcel, FAIXAS_SUGERIDAS, gerarBoletimMedicaoPDF, moeda, periodoDaCompetencia,
+  calcularMedicao, exportarMedicaoExcel, FAIXAS_SUGERIDAS, gerarBoletimMedicaoPDF, lerListaEmails, moeda, periodoDaCompetencia,
   rotuloCompetencia, totalizar, type Contrato, type FaixaImr, type Medicao as MedicaoT,
 } from "@/lib/medicao";
 
@@ -37,6 +37,7 @@ type Historico = { id: string; competencia: string; valor_total: number; status:
 const CONTRATO_VAZIO: Omit<Contrato, "id"> = {
   numero: "", cliente_nome: "", cliente_documento: "", objeto: "", valor_mensal: 0, data_inicio: "", data_fim: "",
   bloco_ids: [], cobrar_materiais: true, faixas_imr: [], ativo: true, observacoes: "",
+  relatorio_mensal_ativo: false, relatorio_mensal_emails: [],
 };
 
 const competenciaPadrao = format(startOfMonth(subMonths(new Date(), 1)), "yyyy-MM-dd");
@@ -486,17 +487,39 @@ function ContratoSheet({ aberto, onAbertoChange, contrato, blocos, onSalvo, onEx
   const { companyId } = useCompany();
   const [form, setForm] = useState<Omit<Contrato, "id">>({ ...CONTRATO_VAZIO });
   const [salvando, setSalvando] = useState(false);
+  const [textoEmails, setTextoEmails] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const emails = lerListaEmails(textoEmails);
+  const emailsSalvos = (contrato?.relatorio_mensal_emails || []).join(",");
 
   useEffect(() => {
     if (!aberto) return;
     setForm(contrato ? { ...CONTRATO_VAZIO, ...contrato, faixas_imr: contrato.faixas_imr || [] } : { ...CONTRATO_VAZIO, faixas_imr: [...FAIXAS_SUGERIDAS] });
+    setTextoEmails((contrato?.relatorio_mensal_emails || []).join("\n"));
   }, [aberto, contrato]);
+
+  const enviarAgora = async () => {
+    if (!contrato) return;
+    setEnviando(true);
+    const { data, error } = await (supabase as any).rpc("enviar_relatorio_contrato_agora", { p_contrato: contrato.id });
+    setEnviando(false);
+    if (error) { toast({ title: "Não foi possível enviar", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Relatório enviado", description: `O relatório do mês passado foi para ${data} ${data === 1 ? "e-mail" : "e-mails"}. Chega em alguns instantes.` });
+  };
 
   const set = <K extends keyof Omit<Contrato, "id">>(k: K, v: Omit<Contrato, "id">[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const salvar = async () => {
     if (!form.numero.trim() || !form.cliente_nome.trim()) {
       toast({ title: "Preencha o número do contrato e o cliente", variant: "destructive" });
+      return;
+    }
+    if (emails.invalidos.length) {
+      toast({ title: "Confira os e-mails do relatório", description: `Não parecem e-mails: ${emails.invalidos.join(", ")}`, variant: "destructive" });
+      return;
+    }
+    if (form.relatorio_mensal_ativo && emails.validos.length === 0) {
+      toast({ title: "Informe pelo menos um e-mail para o relatório do mês", variant: "destructive" });
       return;
     }
     setSalvando(true);
@@ -514,6 +537,8 @@ function ContratoSheet({ aberto, onAbertoChange, contrato, blocos, onSalvo, onEx
       faixas_imr: form.faixas_imr.filter((f) => f.min !== null && !Number.isNaN(Number(f.min))) as unknown as never,
       ativo: form.ativo,
       observacoes: form.observacoes || null,
+      relatorio_mensal_ativo: !!form.relatorio_mensal_ativo,
+      relatorio_mensal_emails: emails.validos,
     };
     const res = contrato
       ? await supabase.from("contratos").update(payload).eq("id", contrato.id).select("id").single()
@@ -604,6 +629,37 @@ function ContratoSheet({ aberto, onAbertoChange, contrato, blocos, onSalvo, onEx
                     <Button variant="ghost" size="icon" className="ml-auto h-8 w-8" onClick={() => set("faixas_imr", form.faixas_imr.filter((_, j) => j !== k))}><X className="h-4 w-4" /></Button>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-lg border p-3">
+            <label className="flex cursor-pointer items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-medium"><Mail className="h-4 w-4 text-primary" /> Enviar o relatório do mês por e-mail</div>
+                <div className="text-xs text-muted-foreground">Todo dia 1º às 8h20, o cliente recebe os números do mês anterior (O.S., prazo, preventivas, chamados e avaliação) e a lista de serviços concluídos.</div>
+              </div>
+              <Switch checked={!!form.relatorio_mensal_ativo} onCheckedChange={(v) => set("relatorio_mensal_ativo", v)} />
+            </label>
+            {form.relatorio_mensal_ativo && (
+              <div className="space-y-1.5">
+                <Label>Quem recebe</Label>
+                <Textarea rows={3} value={textoEmails} onChange={(e) => setTextoEmails(e.target.value)} placeholder={"sindico@condominio.com.br\nadministradora@exemplo.com.br"} />
+                <p className={`text-xs ${emails.invalidos.length ? "text-destructive" : "text-muted-foreground"}`}>
+                  {emails.invalidos.length
+                    ? `Confira: ${emails.invalidos.join(", ")}`
+                    : `${emails.validos.length} ${emails.validos.length === 1 ? "e-mail" : "e-mails"} (um por linha ou separados por vírgula, até 20).`}
+                </p>
+                <p className="text-xs text-muted-foreground">Para o botão do e-mail abrir o relatório completo com o PDF, gere o link do portal deste contrato.</p>
+                {contrato && (
+                  <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={enviarAgora}
+                    disabled={enviando || !contrato.relatorio_mensal_emails?.length || emailsSalvos !== emails.validos.join(",")}>
+                    {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar agora o relatório do mês passado
+                  </Button>
+                )}
+                {contrato && emailsSalvos !== emails.validos.join(",") && (
+                  <p className="text-xs text-muted-foreground">Salve o contrato para poder enviar para esses e-mails.</p>
+                )}
               </div>
             )}
           </div>

@@ -1557,6 +1557,8 @@ export type Database = {
           numero: string
           objeto: string | null
           observacoes: string | null
+          relatorio_mensal_ativo: boolean
+          relatorio_mensal_emails: string[]
           updated_at: string
           valor_mensal: number
         }
@@ -1575,6 +1577,8 @@ export type Database = {
           numero: string
           objeto?: string | null
           observacoes?: string | null
+          relatorio_mensal_ativo?: boolean
+          relatorio_mensal_emails?: string[]
           updated_at?: string
           valor_mensal?: number
         }
@@ -1593,6 +1597,8 @@ export type Database = {
           numero?: string
           objeto?: string | null
           observacoes?: string | null
+          relatorio_mensal_ativo?: boolean
+          relatorio_mensal_emails?: string[]
           updated_at?: string
           valor_mensal?: number
         }

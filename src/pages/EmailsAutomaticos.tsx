@@ -29,6 +29,7 @@ const AVISOS: { chave: string; titulo: string; quando: string }[] = [
   { chave: "os_atrasadas", titulo: "O.S. que passaram do prazo", quando: "Todo dia às 8h, só as que ficaram atrasadas desde o último aviso" },
   { chave: "estoque_baixo", titulo: "Estoque abaixo do mínimo", quando: "Todo dia às 8h, quando um material fica abaixo da quantidade mínima" },
   { chave: "relatorio_mensal", titulo: "Resumo do mês", quando: "Dia 1 de cada mês às 8h, com os números do mês anterior" },
+  { chave: "relatorio_contrato", titulo: "Relatório do mês para o cliente", quando: "Dia 1 de cada mês às 8h20, para os e-mails cadastrados em cada contrato (Medição › contrato)" },
 ];
 
 const STATUS: Record<string, { label: string; tone: "sucesso" | "apagado" | "perigo" | "atencao" }> = {
