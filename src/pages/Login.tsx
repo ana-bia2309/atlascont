@@ -274,7 +274,7 @@ export default function Login() {
                 )}
                 {saiuPorInatividade && (
                   <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900">
-                    Por segurança, sua sessão foi encerrada depois de 8 horas sem uso. Entre de novo para continuar.
+                    Por segurança, sua sessão foi encerrada depois de 24 horas sem uso. Entre de novo para continuar.
                   </div>
                 )}
                 {/* Email */}

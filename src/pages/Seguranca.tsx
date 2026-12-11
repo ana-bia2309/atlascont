@@ -217,7 +217,7 @@ export default function Seguranca() {
             ))}
           </ul>
         )}
-        <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">Viu um aparelho que não é seu? Troque a senha acima e use "Sair de todos os aparelhos". Por segurança, o Atlas também encerra a sessão depois de 8 horas sem uso.</p>
+        <p className="border-t px-5 py-2.5 text-xs text-muted-foreground">Viu um aparelho que não é seu? Troque a senha acima e use "Sair de todos os aparelhos". Por segurança, o Atlas também encerra a sessão depois de 24 horas sem uso.</p>
       </section>
 
       {admin && (

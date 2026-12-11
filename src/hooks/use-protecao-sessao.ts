@@ -23,7 +23,7 @@ const marcarAgora = () => {
 /**
  * Proteção da sessão, ligada depois que a pessoa entrou (e passou pela confirmação em duas etapas):
  * - registra o aparelho (o banco avisa quando é um aparelho novo);
- * - encerra a sessão depois de 8 horas sem nenhum uso. O Modo TV conta como uso.
+ * - encerra a sessão depois de 24 horas sem nenhum uso. O Modo TV conta como uso.
  */
 export function useProtecaoSessao(ativo: boolean, session: Session | null) {
   const location = useLocation();
@@ -63,7 +63,7 @@ export function useProtecaoSessao(ativo: boolean, session: Session | null) {
       if (telaSemInatividade(caminho.current)) { marcarAgora(); return; }
       if (!inativoDemais(lerUltima(), Date.now())) return;
       encerrando = true;
-      logActivity({ actionType: "logout", module: "Autenticação", description: "Sessão encerrada por inatividade (8 horas sem uso)" });
+      logActivity({ actionType: "logout", module: "Autenticação", description: "Sessão encerrada por inatividade (24 horas sem uso)" });
       try { await supabase.auth.signOut({ scope: "local" }); } catch { /* segue para a tela de login */ }
       try { localStorage.removeItem(CHAVE_ULTIMA_ATIVIDADE); } catch { /* idem */ }
       window.location.href = "/login?motivo=inatividade";

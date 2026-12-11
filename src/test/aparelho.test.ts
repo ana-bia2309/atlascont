@@ -18,7 +18,10 @@ describe("descreverAparelho", () => {
 
 describe("inativoDemais", () => {
   const agora = Date.UTC(2026, 11, 11, 18, 0);
-  it("encerra só depois de 8 horas sem uso", () => {
+  it("o limite é de 24 horas", () => {
+    expect(INATIVIDADE_MS).toBe(24 * 60 * 60 * 1000);
+  });
+  it("encerra só depois de 24 horas sem uso", () => {
     expect(inativoDemais(agora - INATIVIDADE_MS + 60_000, agora)).toBe(false);
     expect(inativoDemais(agora - INATIVIDADE_MS, agora)).toBe(true);
     expect(inativoDemais(agora - 2 * INATIVIDADE_MS, agora)).toBe(true);

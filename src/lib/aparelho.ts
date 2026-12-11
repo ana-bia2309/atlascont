@@ -3,7 +3,7 @@
  */
 
 /** Tempo sem nenhum uso até o sistema encerrar a sessão sozinho. */
-export const INATIVIDADE_MS = 8 * 60 * 60 * 1000;
+export const INATIVIDADE_MS = 24 * 60 * 60 * 1000;
 
 /** Chave (no navegador) com o horário da última atividade — vale para todas as abas. */
 export const CHAVE_ULTIMA_ATIVIDADE = "atlas_ultima_atividade";
