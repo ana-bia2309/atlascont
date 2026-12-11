@@ -11,7 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Pencil, MapPin, Cpu, Info, ClipboardList, FileText, History, QrCode, Download, Zap, Users, Thermometer, MessagesSquare, DollarSign, Package, Shield, Wrench } from "@/lib/icons";
+import { ArrowLeft, Pencil, MapPin, Cpu, Info, ClipboardList, FileText, History, QrCode, Download, Zap, Users, Thermometer, MessagesSquare, DollarSign, Package, Shield, Wrench, Wind } from "@/lib/icons";
+import { GasDoEquipamento } from "@/components/gas/GasDoEquipamento";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
@@ -243,6 +244,7 @@ export default function AtivoDetalhes() {
           <TabsTrigger value="pecas" className="gap-1.5 text-xs md:text-sm"><Package className="h-3.5 w-3.5" /> Peças ({pecas.length})</TabsTrigger>
           <TabsTrigger value="custos" className="gap-1.5 text-xs md:text-sm"><DollarSign className="h-3.5 w-3.5" /> Custos</TabsTrigger>
           <TabsTrigger value="chamados" className="gap-1.5 text-xs md:text-sm"><MessagesSquare className="h-3.5 w-3.5" /> Chamados</TabsTrigger>
+          <TabsTrigger value="gas" className="gap-1.5 text-xs md:text-sm"><Wind className="h-3.5 w-3.5" /> Gás</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5 text-xs md:text-sm"><History className="h-3.5 w-3.5" /> Histórico</TabsTrigger>
         </TabsList>
 
@@ -456,6 +458,11 @@ export default function AtivoDetalhes() {
                 </Table>
               </div>}
           </CardContent></Card>
+        </TabsContent>
+
+        {/* Gás refrigerante */}
+        <TabsContent value="gas" className="mt-4">
+          <GasDoEquipamento ativoId={ativo.id} />
         </TabsContent>
 
         {/* Histórico */}

@@ -58,6 +58,7 @@ const IAAtlas = lazyPage(() => import("@/pages/IAAtlas"));
 const OsCamposConfig = lazyPage(() => import("@/pages/OsCamposConfig"));
 const RegrasPrioridade = lazyPage(() => import("@/pages/RegrasPrioridade"));
 const RelatorioSla = lazyPage(() => import("@/pages/RelatorioSla"));
+const RelatorioGas = lazyPage(() => import("@/pages/RelatorioGas"));
 const MuralAvisos = lazyPage(() => import("@/pages/MuralAvisos"));
 const PedidosOrcamento = lazyPage(() => import("@/pages/PedidosOrcamento"));
 const ProgramacaoSemana = lazyPage(() => import("@/pages/ProgramacaoSemana"));
@@ -172,6 +173,7 @@ const App = () => (
               <Route path="/mapa-ativos" element={<MapaAtivos />} />
               <Route path="/relatorio-tecnicos" element={<RelatorioTecnicos />} />
               <Route path="/relatorio-sla" element={<RelatorioSla />} />
+              <Route path="/relatorio-gas" element={<RelatorioGas />} />
               <Route path="/mural-avisos" element={<MuralAvisos />} />
               <Route path="/pedidos-orcamento" element={<PedidosOrcamento />} />
               <Route path="/orcamentos-enviados" element={<OrcamentosEnviados />} />

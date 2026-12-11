@@ -147,6 +147,7 @@ const relatoriosGroup: MenuGroup = {
     { title: "Relatório de Avaliações", url: "/relatorio-avaliacoes", icon: Star, iconColor: "#F59E0B", requiredPermission: "avaliacoes.visualizar" },
     { title: "Desempenho por Técnico", url: "/relatorio-tecnicos", icon: User, iconColor: "#0EA5E9" },
     { title: "Prazos (SLA)", url: "/relatorio-sla", icon: Timer, iconColor: "#DC2626", requiredPermission: "relatorios.visualizar" },
+    { title: "Gás refrigerante", url: "/relatorio-gas", icon: Wind, iconColor: "#0EA5E9", requiredPermission: "relatorios.visualizar" },
   ],
 };
 

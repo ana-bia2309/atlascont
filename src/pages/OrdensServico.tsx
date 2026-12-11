@@ -44,6 +44,7 @@ import AnexosSection, { AnexosSectionHandle } from "@/components/os/AnexosSectio
 import FotosOSSection, { FotosOSSectionHandle } from "@/components/os/FotosOSSection";
 import AtividadesNovaOSSection, { AtividadesNovaOSSectionHandle } from "@/components/os/AtividadesNovaOSSection";
 import TimerOSSection from "@/components/os/TimerOSSection";
+import { GasRefrigeranteSection } from "@/components/gas/GasRefrigeranteSection";
 import CronogramaSection from "@/components/os/CronogramaSection";
 import HistoricoOSSection from "@/components/os/HistoricoOSSection";
 import AvaliacaoResumoSection from "@/components/os/AvaliacaoResumoSection";
@@ -3161,6 +3162,9 @@ export default function OrdensServico() {
               </div>
               <div className="border-t pt-3">
                 <MemorialMateriaisSection osId={viewing.id} readOnly />
+              </div>
+              <div className="border-t pt-3">
+                <GasRefrigeranteSection osId={viewing.id} />
               </div>
               <div className="border-t pt-3">
                 <AnexosSection osId={viewing.id} readOnly canDownload={can("painel_os.baixar")} />
