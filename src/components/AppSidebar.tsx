@@ -1,7 +1,7 @@
 import {
   Gauge, ClipboardList, CalendarRange, FileStack, MapPinned, Wrench, Package, BarChart3, Clock, Activity,
   DollarSign, Timer, ListChecks, Building2, Box, ShieldCheck, KeyRound, LogOut, Bug, FileText, Wind, User, Settings, Settings2, Briefcase, ChevronRight, MessagesSquare,
-  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail, MonitorSmartphone,
+  CheckCircle2, Bot, BookOpen, ShoppingCart, FileSignature, Mail, MonitorSmartphone, DatabaseBackup,
   Users, TrendingUp, Star, ArrowLeftRight, Megaphone, Handshake, Send, Inbox, Sparkles, Tv, Award, Truck,
 } from "@/lib/icons";
 
@@ -186,6 +186,7 @@ const configGroup: MenuGroup = {
     { title: "Modelos de Checklist", url: "/checklist-templates", icon: ListChecks, requiredPermission: "checklist_templates.visualizar" },
     { title: "E-mails Automáticos", url: "/emails-automaticos", icon: Mail, requiredPermission: "emails_automaticos.visualizar", menuKey: "menu.os.emails" },
     { title: "Acessos", url: "/acessos", icon: MonitorSmartphone, adminOnly: true },
+    { title: "Exportar dados", url: "/exportar-dados", icon: DatabaseBackup, adminOnly: true },
   ],
 };
 

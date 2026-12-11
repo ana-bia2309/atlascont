@@ -67,6 +67,7 @@ const Garantias = lazyPage(() => import("@/pages/Garantias"));
 const ListaCompras = lazyPage(() => import("@/pages/ListaCompras"));
 const Seguranca = lazyPage(() => import("@/pages/Seguranca"));
 const Acessos = lazyPage(() => import("@/pages/Acessos"));
+const ExportarDados = lazyPage(() => import("@/pages/ExportarDados"));
 const Fornecedores = lazyPage(() => import("@/pages/Fornecedores"));
 const Certificacoes = lazyPage(() => import("@/pages/Certificacoes"));
 const UsoIA = lazyPage(() => import("@/pages/UsoIA"));
@@ -190,6 +191,7 @@ const App = () => (
               <Route path="/lista-compras" element={<ListaCompras />} />
               <Route path="/seguranca" element={<Seguranca />} />
               <Route path="/acessos" element={<Acessos />} />
+              <Route path="/exportar-dados" element={<ExportarDados />} />
               <Route path="/saude-ativos" element={<RelatorioSaudeAtivos />} />
               <Route path="/confiabilidade" element={<RelatorioConfiabilidade />} />
               <Route path="/documentos" element={<Documentos />} />
