@@ -35,3 +35,24 @@ describe("código", () => {
     expect(traduzirErroMfa("Too many requests")).toMatch(/Muitas tentativas/);
   });
 });
+
+import { codigoRecuperacaoCompleto, formatarCodigoRecuperacao, textoCodigosRecuperacao } from "@/lib/segundaEtapa";
+
+describe("códigos de recuperação", () => {
+  it("formata enquanto digita, em maiúsculas e com traço", () => {
+    expect(formatarCodigoRecuperacao("zsh68")).toBe("ZSH68");
+    expect(formatarCodigoRecuperacao("zsh68dew")).toBe("ZSH68-DEW");
+    expect(formatarCodigoRecuperacao(" zsh68-dewp6 extra")).toBe("ZSH68-DEWP6");
+  });
+  it("só considera completo com 10 letras ou números", () => {
+    expect(codigoRecuperacaoCompleto("ZSH68-DEWP6")).toBe(true);
+    expect(codigoRecuperacaoCompleto("zsh68dewp6")).toBe(true);
+    expect(codigoRecuperacaoCompleto("ZSH68-DEW")).toBe(false);
+  });
+  it("monta o arquivo com a conta e os 8 códigos", () => {
+    const t = textoCodigosRecuperacao(["AAAAA-BBBBB", "CCCCC-DDDDD"], "ana@apa.com.br", new Date(2026, 11, 11, 14, 0));
+    expect(t).toContain("Conta: ana@apa.com.br");
+    expect(t).toContain(" 1. AAAAA-BBBBB");
+    expect(t).toContain(" 2. CCCCC-DDDDD");
+  });
+});

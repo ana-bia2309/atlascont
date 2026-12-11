@@ -50,3 +50,26 @@ export function traduzirErroMfa(msg: string | undefined | null): string {
   if (m.includes("aal2")) return "Por segurança, confirme o código do app antes de continuar.";
   return msg || "Não foi possível concluir. Tente de novo.";
 }
+
+/** Código de recuperação: 10 letras/números, mostrado como XXXXX-XXXXX */
+export function formatarCodigoRecuperacao(c: string): string {
+  const limpo = (c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+  return limpo.length > 5 ? `${limpo.slice(0, 5)}-${limpo.slice(5)}` : limpo;
+}
+
+export const codigoRecuperacaoCompleto = (c: string) => (c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").length === 10;
+
+/** Texto do arquivo .txt com os códigos de recuperação */
+export function textoCodigosRecuperacao(codigos: string[], email: string | null | undefined, geradoEm = new Date()): string {
+  return [
+    "Atlas Control — códigos de recuperação",
+    email ? `Conta: ${email}` : null,
+    `Gerados em: ${geradoEm.toLocaleString("pt-BR")}`,
+    "",
+    "Use um destes códigos para entrar se perder o celular. Cada código vale uma vez só.",
+    "Guarde num lugar seguro e não compartilhe.",
+    "",
+    ...codigos.map((c, i) => `${String(i + 1).padStart(2, " ")}. ${c}`),
+    "",
+  ].filter((l) => l !== null).join("\n");
+}

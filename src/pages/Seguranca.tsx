@@ -15,9 +15,9 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { KeyRound, Loader2, LogOut, MonitorSmartphone, ShieldCheck, Smartphone, Users } from "@/lib/icons";
+import { KeyRound, LifeBuoy, Loader2, LogOut, MonitorSmartphone, ShieldCheck, Smartphone, Users } from "@/lib/icons";
 import { chaveDoAparelho } from "@/lib/aparelho";
-import { CadastroSegundaEtapa, MedidorSenha } from "@/components/seguranca/SegundaEtapa";
+import { CadastroSegundaEtapa, CodigosRecuperacao, MedidorSenha } from "@/components/seguranca/SegundaEtapa";
 import { forcaSenha, senhaAceita } from "@/lib/segundaEtapa";
 import { ehVisitanteDemo } from "@/lib/demo";
 
@@ -41,6 +41,9 @@ export default function Seguranca() {
   const [salvandoSenha, setSalvandoSenha] = useState(false);
   const [aparelhos, setAparelhos] = useState<Aparelho[] | null>(null);
   const [sairDeTodos, setSairDeTodos] = useState(false);
+  const [restantes, setRestantes] = useState<number | null>(null);
+  const [gerandoCodigos, setGerandoCodigos] = useState(false);
+  const [confirmarNovosCodigos, setConfirmarNovosCodigos] = useState(false);
   const esteAparelho = chaveDoAparelho();
 
   const carregar = useCallback(async () => {
@@ -50,6 +53,12 @@ export default function Seguranca() {
     ]);
     const f = (fatores?.totp || []).find((x: any) => x.status === "verified");
     setMinha({ fatorId: f?.id || null, desde: f?.created_at || null, obrigatoria: !!obrig });
+    if (f) {
+      const { data: n } = await (supabase as any).rpc("codigos_recuperacao_restantes");
+      setRestantes(typeof n === "number" ? n : 0);
+    } else {
+      setRestantes(null);
+    }
     const { data: meus } = await (supabase as any)
       .from("aparelhos_conhecidos").select("id, chave, descricao, primeiro_acesso, ultimo_acesso")
       .order("ultimo_acesso", { ascending: false });
@@ -131,6 +140,27 @@ export default function Seguranca() {
             <Button className="gap-1.5" onClick={() => setCadastrando(true)}><ShieldCheck className="h-4 w-4" /> Ativar</Button>
           )}
         </div>
+
+        {minha?.fatorId && restantes !== null && !ehVisitanteDemo(session?.user?.email) && (
+          <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 ${restantes <= 2 ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40" : "bg-muted/30"}`}>
+            <div className="flex min-w-0 flex-1 basis-72 items-start gap-2.5">
+              <LifeBuoy className={`mt-0.5 h-4 w-4 shrink-0 ${restantes <= 2 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`} />
+              <div>
+                <p className="text-sm font-medium">Códigos de recuperação</p>
+                <p className="text-sm text-muted-foreground">
+                  {restantes === 0
+                    ? "Você ainda não tem códigos de recuperação. Gere agora e guarde num lugar seguro: são eles que liberam a sua conta se você perder o celular."
+                    : restantes <= 2
+                      ? `Restam só ${restantes} ${restantes === 1 ? "código" : "códigos"}. Gere novos para não ficar sem.`
+                      : `${restantes} códigos disponíveis para entrar se você perder o celular.`}
+                </p>
+              </div>
+            </div>
+            <Button size="sm" variant={restantes <= 2 ? "default" : "outline"} onClick={() => (restantes === 0 ? setGerandoCodigos(true) : setConfirmarNovosCodigos(true))}>
+              {restantes === 0 ? "Gerar códigos" : "Gerar novos códigos"}
+            </Button>
+          </div>
+        )}
       </section>
 
       <section className="rounded-xl border bg-card p-5">
@@ -239,6 +269,31 @@ export default function Seguranca() {
           )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={gerandoCodigos} onOpenChange={(o) => { if (!o) { setGerandoCodigos(false); carregar(); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Códigos de recuperação</DialogTitle>
+            <DialogDescription>Guarde estes códigos num lugar seguro.</DialogDescription>
+          </DialogHeader>
+          {gerandoCodigos && (
+            <CodigosRecuperacao textoBotao="Pronto" onConcluido={() => { setGerandoCodigos(false); carregar(); }} />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={confirmarNovosCodigos} onOpenChange={setConfirmarNovosCodigos}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Gerar novos códigos de recuperação?</AlertDialogTitle>
+            <AlertDialogDescription>Os códigos que você guardou antes deixam de valer. Guarde os novos assim que aparecerem.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setConfirmarNovosCodigos(false); setGerandoCodigos(true); }}>Gerar novos</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={desativarMinha} onOpenChange={setDesativarMinha}>
         <AlertDialogContent>
